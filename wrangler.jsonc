@@ -9,6 +9,7 @@
   "kv_namespaces": [
     { "binding": "MEDIA", "id": "966c0f996f95438694039cdac819f3a6" }
   ],
+  "triggers": { "crons": ["17 7 * * *"] },
   "vars": {
     "BRAND_NAME": "ssite",
     "ROOT_DOMAIN": "ssite.com.br",

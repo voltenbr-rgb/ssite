@@ -351,7 +351,7 @@
   /* ---------- Agendamentos ---------- */
   async function pageAgendamentos() {
     const box = h('div'); layout(box);
-    box.append(topline('Agendamentos', 'Pedidos feitos pela sua página.'));
+    box.append(topline('Agendamentos', 'Pedidos feitos pela sua página. Ficam guardados por 60 dias depois do atendimento e depois são apagados sozinhos.'));
     const list = h('div', { class: 'bks' }, h('p', { class: 'muted' }, 'Carregando…'));
     const chipsEl = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar' });
     box.append(chipsEl, list);

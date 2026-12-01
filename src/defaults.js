@@ -35,7 +35,7 @@ export function defaultConfig({ businessName, ownerName, whatsapp, city = '' }) 
     homeService: { enabled: false, title: 'Atendimento a domicílio', text: 'Vou até você. O valor inclui o serviço + taxa de deslocamento.', button: 'Quero em casa' },
     info: { enabled: false, eyebrow: 'Informações importantes', title: 'Antes e depois', highlight: 'do atendimento', tabs: [] },
     feedback: { enabled: false, eyebrow: 'Feedback', title: 'Quem fez,', highlight: 'amou', items: [] },
-    booking: { enabled: true, title: 'Agende seu horário', times: DEFAULT_TIMES, closedWeekdays: [0] },
+    booking: { enabled: true, mode: 'form', thenWhatsapp: true, title: 'Agende seu horário', times: DEFAULT_TIMES, closedWeekdays: [0] },
     contact: { title: 'Seu horário', highlight: 'te espera', address: '', instagram: '', whatsapp: whatsapp || '' },
   };
 }

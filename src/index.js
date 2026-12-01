@@ -559,7 +559,19 @@ async function adminApi(request, env, url, secure) {
 }
 
 /* ---------------- roteamento ---------------- */
+// Agendamentos ficam guardados por este tempo e depois são apagados sozinhos (para não ocupar espaço)
+export const BOOKING_KEEP_DAYS = 60;
+export async function cleanupBookings(env) {
+  // apaga só quando o dia do atendimento E o dia em que o pedido foi feito já passaram do prazo
+  return env.DB.prepare(`DELETE FROM bookings WHERE created_at < datetime('now', ?) AND COALESCE(NULLIF(date, ''), substr(created_at, 1, 10)) < date('now', ?)`)
+    .bind(`-${BOOKING_KEEP_DAYS} days`, `-${BOOKING_KEEP_DAYS} days`).run();
+}
+
 export default {
+  // roda sozinho uma vez por dia (configurado em wrangler.jsonc → triggers)
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(cleanupBookings(env));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
