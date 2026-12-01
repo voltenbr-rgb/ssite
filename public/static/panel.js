@@ -214,8 +214,7 @@
       agenda,
       h('div', { class: 'top-icons' },
         installBtn('btn btn-lime btn-sm install-top'),
-        h('a', { href: '#agendamentos', class: 'circle', 'aria-label': pendingCount ? pendingCount + ' agendamentos novos' : 'Agendamentos', title: 'Agendamentos' }, icon(IC.bell, 19), pendingCount ? h('span', { class: 'dot' }) : null),
-        h('a', { href: '#conta', class: 'user', 'aria-label': 'Minha conta' }, avatarBox(S.me.avatar, initialsOf(S.me.owner_name || S.me.business_name), 'avatar'), h('span', { class: 'nm' }, (S.me.owner_name || '').split(' ')[0]))));
+        h('a', { href: '#agendamentos', class: 'circle', 'aria-label': pendingCount ? pendingCount + ' agendamentos novos' : 'Agendamentos', title: 'Agendamentos' }, icon(IC.bell, 19), pendingCount ? h('span', { class: 'dot' }) : null)));
     const side = h('nav', { class: 'side', 'aria-label': 'Menu do painel' },
       NAV.map(([id, label, ic]) => h('a', { href: '#' + id, class: 'navi', 'aria-label': label, 'aria-current': S.page === id ? 'page' : null }, icon(ic, 20), h('span', { class: 'lbl', 'aria-hidden': 'true' }, label), id === 'agendamentos' && pendingCount ? h('span', { class: 'count', 'aria-label': pendingCount + ' novos' }, pendingCount) : null)),
       h('div', { class: 'side-foot' },
