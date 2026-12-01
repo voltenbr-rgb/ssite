@@ -575,11 +575,11 @@ export default {
         const B = brand(env);
         return new Response(JSON.stringify({
           name: `${B} · Painel`, short_name: B, description: 'Seu painel: agendamentos, métricas e edição da sua página.',
-          id: '/painel', start_url: '/painel', scope: '/', display: 'standalone', orientation: 'any', background_color: '#ECECEC', theme_color: '#ECECEC', lang: 'pt-BR',
+          id: '/painel', start_url: '/painel', scope: '/', display: 'standalone', orientation: 'any', background_color: '#ACFA0D', theme_color: '#ECECEC', lang: 'pt-BR',
           icons: [
-            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-            { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/icons/icon-192.png?v=3', sizes: '192x192', type: 'image/png' },
+            { src: '/icons/icon-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'any' },
+            { src: '/icons/maskable-512.png?v=3', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
           shortcuts: [
             { name: 'Agendamentos', url: '/painel#agendamentos', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },

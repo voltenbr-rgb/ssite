@@ -101,21 +101,7 @@
       if (r && r.outcome === 'accepted') installEvt = null;
       return;
     }
-    const steps = isIOS
-      ? [['1', 'Abra este painel no Safari.'], ['2', 'Toque no botão Compartilhar (quadrado com seta para cima).'], ['3', 'Escolha "Adicionar à Tela de Início" e toque em Adicionar.']]
-      : /android/i.test(navigator.userAgent)
-        ? [['1', 'Abra este painel no Chrome.'], ['2', 'Toque no menu ⋮ no canto de cima.'], ['3', 'Escolha "Instalar app" ou "Adicionar à tela inicial".']]
-        : [['1', 'Use o Chrome ou o Edge no computador.'], ['2', 'Clique no ícone de instalar no canto direito da barra de endereço.'], ['3', 'Confirme em "Instalar". O painel abre como um programa.']];
-    const close = () => { modal.remove(); document.removeEventListener('keydown', esc); };
-    const esc = (e) => { if (e.key === 'Escape') close(); };
-    const modal = h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'instT', onclick: (e) => { if (e.target === modal) close(); } },
-      h('div', { class: 'modal-card', style: 'max-width:440px' },
-        h('div', { class: 'modal-h' }, h('h2', { id: 'instT' }, 'Instalar o app do painel'), h('button', { class: 'tbtn', type: 'button', 'aria-label': 'Fechar', onclick: close }, icon(IC.x, 16))),
-        h('p', { class: 'muted', style: 'margin:0' }, 'Fica com ícone na tela, abre direto no painel e sem barra do navegador.'),
-        h('ol', { class: 'inst' }, steps.map(([n, t]) => h('li', {}, h('span', { class: 'inst-n' }, n), h('span', {}, t)))),
-        h('button', { class: 'btn btn-main', type: 'button', onclick: close }, 'Entendi')));
-    document.addEventListener('keydown', esc);
-    document.body.append(modal);
+    tutorial('install');
   }
   const installBtn = (cls = 'btn btn-sky btn-sm') => h('button', { type: 'button', class: cls, 'data-install': '', hidden: isStandalone(), onclick: installApp }, icon(IC.download, 16), 'Instalar app');
 
@@ -1012,7 +998,10 @@
     });
     return h('div', { class: 'card notif-card' },
       h('div', { class: 'nc-head' }, h('span', { class: 'nb-ic small', 'aria-hidden': 'true' }, icon(IC.bell, 20)), h('div', {}, h('h2', {}, 'Avisos de novo agendamento'), note), h('label', { class: 'switch' }, cb, h('span'))),
-      permBtn, permInfo);
+      permBtn, permInfo,
+      h('div', { class: 'prof-btns' },
+        h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => tutorial('avisos') }, 'Como ligar o som dos avisos'),
+        isStandalone() ? null : h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => tutorial('install') }, 'Como instalar o app')));
   }
   function warnOff(onYes) {
     const close = () => modal.remove();
@@ -1028,6 +1017,91 @@
     modal.querySelector('.btn-lime').focus();
   }
 
+  // ===== Tutorial: instalar o app e ligar os avisos com som =====
+  const isAndroid = /android/i.test(navigator.userAgent);
+  const isSamsung = /samsungbrowser/i.test(navigator.userAgent);
+  const tutKey = (k) => 'ss_tut_' + k;
+  const tutDone = (k) => { try { return localStorage.getItem(tutKey(k)) === '1'; } catch (_) { return true; } };
+  const tutMark = (k) => { try { localStorage.setItem(tutKey(k), '1'); } catch (_) {} };
+  function tutorial(kind) {
+    document.querySelector('.tut')?.remove();
+    const perm = () => ('Notification' in window ? Notification.permission : 'unsupported');
+    const L = (items) => h('ol', { class: 'inst' }, items.map((t, i) => h('li', {}, h('span', { class: 'inst-n' }, String(i + 1)), h('span', { html: t }))));
+    const tip = (t) => h('p', { class: 'tut-tip', html: t });
+    const steps = [];
+    if (kind === 'install') {
+      steps.push({ ic: IC.download, title: 'Instale o app do seu painel', body: () => [
+        h('p', { class: 'muted' }, 'Fica com o ícone verde do ' + BRAND + ' na tela inicial, abre direto no painel e avisa quando chegar agendamento.'),
+        installEvt ? h('button', { type: 'button', class: 'btn btn-lime tut-big', onclick: async () => { await installApp(); } }, icon(IC.download, 18), 'Instalar agora') : null,
+        installEvt ? h('p', { class: 'muted', style: 'margin:0' }, 'Se o botão acima não funcionar, faça pelo navegador:') : null,
+        isIOS ? L(['Abra este painel no <b>Safari</b>.', 'Toque em <b>Compartilhar</b> (quadrado com seta para cima, embaixo da tela).', 'Role e toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.'])
+          : isSamsung ? L(['Toque no menu <b>☰</b> no canto de baixo.', 'Toque em <b>Adicionar página a</b>.', 'Escolha <b>Tela inicial</b> e confirme.'])
+          : isAndroid ? L(['Toque no menu <b>⋮</b> no canto de cima do Chrome.', 'Toque em <b>Instalar app</b>.', 'Confirme em <b>Instalar</b>.'])
+          : L(['Use o <b>Chrome</b> ou o <b>Edge</b>.', 'Clique no ícone de instalar <b>⊕</b> no canto direito da barra de endereço.', 'Confirme em <b>Instalar</b>.']),
+        isIOS ? tip('No Chrome do iPhone: toque em <b>Compartilhar</b> ao lado do endereço e depois em <b>Adicionar à Tela de Início</b>.')
+          : isAndroid ? tip('Não aparece "Instalar app"? No mesmo menu ⋮, use <b>Adicionar à tela inicial</b>. Se ainda não aparecer, abra o painel pelo <b>Chrome</b>.')
+          : tip('Não aparece o ícone? Abra o menu <b>⋮</b> → <b>Transmitir, salvar e compartilhar</b> → <b>Instalar página como app</b>.'),
+      ] });
+      steps.push({ ic: IC.bell, title: 'Depois de instalar', body: () => [
+        h('p', {}, 'Feche o navegador e abra o painel pelo ', h('b', {}, 'ícone verde do ' + BRAND), ' na sua tela inicial.'),
+        h('div', { class: 'tut-icon' }, h('img', { src: '/icons/icon-192.png?v=3', alt: '' }), h('span', {}, BRAND)),
+        h('p', { class: 'muted' }, 'Na primeira vez que abrir o app, vamos te mostrar como ligar os avisos com som para não perder nenhum agendamento.'),
+      ] });
+    } else {
+      steps.push({ ic: IC.bell, title: 'Ative os avisos', body: () => {
+        const st = perm();
+        return [
+          h('p', { class: 'muted' }, 'Assim o celular avisa com som quando um cliente agendar.'),
+          st === 'granted' ? h('p', { class: 'tut-ok' }, '✓ Avisos permitidos neste aparelho.')
+            : st === 'denied' ? h('div', {}, h('p', { class: 'tut-bad' }, 'Os avisos estão bloqueados.'), isIOS ? L(['Abra <b>Ajustes</b> do iPhone.', 'Toque em <b>Notificações</b> e depois em <b>' + BRAND + '</b>.', 'Ative <b>Permitir Notificações</b>.']) : L(['Toque e segure o ícone do <b>' + BRAND + '</b> na tela inicial e toque em <b>ⓘ Informações do app</b>.', 'Toque em <b>Notificações</b>.', 'Ative <b>Permitir notificações</b>.']))
+            : st === 'unsupported' ? tip(isIOS ? 'No iPhone, os avisos só funcionam com o app instalado pela Tela de Início e com o iOS 16.4 ou mais novo.' : 'Este navegador não mostra avisos. O aviso grande dentro do painel continua funcionando.')
+            : h('button', { type: 'button', class: 'btn btn-lime tut-big', onclick: async () => { try { await Notification.requestPermission(); } catch (_) {} draw(); } }, icon(IC.bell, 18), 'Permitir avisos'),
+          st === 'default' ? tip('Vai aparecer uma janelinha do celular: toque em <b>Permitir</b>.') : null,
+        ];
+      } });
+      steps.push({ ic: IC.wave, title: 'Deixe o som ligado', body: () => [
+        isIOS ? L(['Abra <b>Ajustes</b> → <b>Notificações</b> → <b>' + BRAND + '</b>.', 'Ative <b>Sons</b> e <b>Banners</b> (escolha "Persistente" para o aviso ficar na tela).', 'Confira se o botão lateral do iPhone não está no silencioso.'])
+          : isAndroid ? L(['Toque e segure o ícone do <b>' + BRAND + '</b> → <b>ⓘ Informações do app</b> → <b>Notificações</b>.', 'Ative <b>Permitir som e vibração</b> (ou "Alertar") e <b>Mostrar como pop-up</b>.', 'Confira se o celular não está no silencioso ou em <b>Não perturbe</b>.'])
+          : L(['Nas configurações do computador, procure <b>Notificações</b>.', 'Permita notificações do <b>Chrome</b>/<b>Edge</b> ou do app <b>' + BRAND + '</b>, com som.', 'Deixe o painel aberto (pode ficar minimizado).']),
+        tip('Os avisos funcionam enquanto o app estiver aberto, mesmo minimizado. Se fechar o app de vez, você vê os agendamentos ao abrir de novo.'),
+      ] });
+      steps.push({ ic: IC.click, title: 'Teste agora', body: () => [
+        h('p', { class: 'muted' }, 'Toque no botão: deve tocar o som, vibrar e aparecer o aviso.'),
+        h('button', { type: 'button', class: 'btn btn-lime tut-big', onclick: () => {
+          const demo = [{ id: Date.now(), client_name: 'Cliente de teste', service: 'Seu serviço', date: brToday(), time: '10:00' }];
+          chime(); try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 800]); } catch (_) {}
+          bigAlert(demo); systemNotify(demo);
+        } }, icon(IC.bell, 18), 'Testar aviso'),
+        tip('Não ouviu o som? Aumente o volume, saia do silencioso e confira o passo anterior.'),
+      ] });
+    }
+    let cur = 0;
+    const finish = () => { tutMark(kind); el.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') finish(); };
+    const card = h('div', { class: 'modal-card tut-card' });
+    const el = h('div', { class: 'modal tut', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tutT' }, card);
+    function draw() {
+      const st = steps[cur];
+      card.replaceChildren(
+        h('div', { class: 'modal-h' }, h('span', { class: 'tut-count' }, 'Passo ' + (cur + 1) + ' de ' + steps.length), h('button', { class: 'tbtn', type: 'button', 'aria-label': 'Fechar tutorial', onclick: finish }, icon(IC.x, 16))),
+        h('div', { class: 'tut-ic', 'aria-hidden': 'true' }, icon(st.ic, 26)),
+        h('h2', { id: 'tutT' }, st.title),
+        h('div', { class: 'tut-body' }, st.body()),
+        h('div', { class: 'tut-dots', 'aria-hidden': 'true' }, steps.map((_, i) => h('span', { class: i === cur ? 'on' : '' }))),
+        h('div', { class: 'modal-btns' },
+          cur ? h('button', { type: 'button', class: 'btn btn-line', onclick: () => { cur--; draw(); } }, 'Voltar') : null,
+          h('button', { type: 'button', class: 'btn btn-main', onclick: () => { if (cur < steps.length - 1) { cur++; draw(); } else finish(); } }, cur < steps.length - 1 ? 'Próximo' : 'Concluir')));
+    }
+    draw();
+    document.addEventListener('keydown', esc);
+    document.body.append(el);
+  }
+  // Mostra sozinho: no app instalado (primeira vez), o tutorial dos avisos; no navegador do celular, o de instalar
+  function autoTutorial() {
+    if (isStandalone()) { if (!tutDone('avisos')) setTimeout(() => tutorial('avisos'), 900); }
+    else if ((isIOS || isAndroid) && !tutDone('install')) setTimeout(() => tutorial('install'), 1500);
+  }
+
   window.addEventListener('hashchange', () => route());
   window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
   (async () => {
@@ -1035,6 +1109,7 @@
     await loadPages();
     try { const b = await api('/api/bookings'); S.bk = b.bookings || []; pendingCount = (b.counts || {}).novo || 0; } catch (_) {}
     startNotif();
+    autoTutorial();
     if (new URLSearchParams(location.search).get('bemvinda')) { history.replaceState(null, '', '/painel#pagina'); setTimeout(() => toast('Conta criada! Comece colocando sua foto e seus serviços.'), 400); }
     route();
   })();

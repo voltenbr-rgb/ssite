@@ -482,3 +482,22 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .warn-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#FDE68A;color:#92400E;font:700 28px Outfit,sans-serif}
 .modal-btns{display:flex;gap:10px;flex-wrap:wrap}
 .modal-btns .btn{flex:1;justify-content:center}
+
+/* Tutorial */
+.tut-card{max-width:460px;align-items:stretch}
+.tut-count{font-size:13px;font-weight:600;color:#777}
+.tut-ic{width:56px;height:56px;border-radius:18px;background:var(--lime,#CDF56A);color:#111;display:grid;place-items:center}
+.tut-card h2{margin:0;font-size:24px}
+.tut-body{display:flex;flex-direction:column;gap:12px}
+.tut-body p{margin:0;line-height:1.5}
+.tut-body .inst{margin:0}
+.tut-big{width:100%;justify-content:center;padding:16px;font-size:16px}
+.tut-tip{padding:10px 12px;border-radius:12px;background:#F4F4F4;font-size:14px;color:#333}
+.tut-ok{color:#15803D;font-weight:600}
+.tut-bad{color:#B91C1C;font-weight:600}
+.tut-icon{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600}
+.tut-icon img{width:72px;height:72px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.tut-dots{display:flex;justify-content:center;gap:6px}
+.tut-dots span{width:8px;height:8px;border-radius:99px;background:#D4D4D4;transition:width .2s}
+.tut-dots span.on{width:22px;background:#111}
+.tut .modal-btns{margin-top:2px}
