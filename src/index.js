@@ -361,6 +361,21 @@ async function api(request, env, url) {
     return json({ ok: true });
   }
 
+  // Avisos de novos agendamentos (todas as páginas da conta). Resposta pequena para gastar pouca internet.
+  if (p === '/api/bookings/new' && m === 'GET') {
+    const pages = await accountPages(env, acc);
+    const ids = pages.map((x) => x.id);
+    const qs = ids.map(() => '?').join(',');
+    const after = Math.max(0, Number(url.searchParams.get('after')) || 0);
+    if (!url.searchParams.has('after')) {
+      const r = await env.DB.prepare(`SELECT MAX(id) AS last FROM bookings WHERE tenant_id IN (${qs})`).bind(...ids).first();
+      return json({ last: r?.last || 0, items: [] });
+    }
+    const r = await env.DB.prepare(`SELECT id, tenant_id, client_name, service, date, time FROM bookings WHERE tenant_id IN (${qs}) AND id > ? ORDER BY id LIMIT 10`).bind(...ids, after).all();
+    const names = Object.fromEntries(pages.map((x) => [x.id, x.business_name]));
+    const items = r.results.map((x) => ({ ...x, page: names[x.tenant_id] }));
+    return json({ last: items.length ? items[items.length - 1].id : after, items });
+  }
   if (p === '/api/bookings' && m === 'GET') {
     const st = url.searchParams.get('status');
     const r = BOOKING_STATUS.has(st)

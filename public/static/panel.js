@@ -884,7 +884,7 @@
           h('button', { type: 'button', class: 'btn btn-lime btn-sm', onclick: async () => { const r = await pickMedia({ kind: 'image' }); const v = Array.isArray(r) ? r[0] : r; const src = v && (typeof v === 'string' ? v : v.url || v.src); if (src) setAvatar(src); } }, 'Trocar foto'),
           me.avatar_custom ? h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => setAvatar('') }, 'Usar foto da capa') : null)),
       h('button', { type: 'button', class: 'btn btn-line btn-sm prof-out', onclick: logout }, icon(IC.out, 16), 'Sair da conta'));
-    box.append(prof);
+    box.append(prof, notifCard());
     const form = h('form', { class: 'card', style: 'display:flex;flex-direction:column;gap:14px;margin-bottom:16px' },
       h('h2', {}, 'Seus dados'),
       h('div', { class: 'formgrid' }, F('business_name', 'Nome do negócio', me.business_name), F('owner_name', 'Seu nome', me.owner_name), F('email', 'E-mail', me.email, { type: 'email' }), F('whatsapp', 'WhatsApp', phoneFmt(me.whatsapp), { inputmode: 'tel' }), h('div', { class: 'f' }, h('label', { for: 'c_segment' }, 'Segmento'), segSel),
@@ -924,12 +924,117 @@
     window.scrollTo(0, 0); const mm = document.getElementById('main'); if (mm) mm.scrollTop = 0;
     try { await PAGES[S.page](); } catch (e) { if (e.message !== 'Sessão expirada') toast(e.message, true); }
   }
+  // ===== Avisos de novo agendamento =====
+  // Confere a cada 30 s (com a tela aberta) se chegou agendamento em qualquer página da conta.
+  // Mostra um aviso grande que fica na tela até a pessoa fechar, com som e vibração,
+  // e também o aviso do celular/computador (fica até tocar nele), se a pessoa permitiu.
+  const NOTIF = {
+    key: () => 'ss_notif_' + (S.me?.account_id || S.me?.id || ''),
+    on() { try { return localStorage.getItem(this.key()) !== 'off'; } catch (_) { return true; } },
+    set(v) { try { localStorage.setItem(this.key(), v ? 'on' : 'off'); } catch (_) {} },
+    last: 0, ready: false, timer: null,
+  };
+  const fmtDay = (d) => (d ? d.split('-').reverse().slice(0, 2).join('/') : '');
+  function chime() {
+    try {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      const ctx = new A(); const now = ctx.currentTime;
+      [[880, 0], [1175, 0.18], [1568, 0.36]].forEach(([f, t0]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, now + t0); g.gain.exponentialRampToValueAtTime(0.25, now + t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, now + t0 + 0.5);
+        o.connect(g).connect(ctx.destination); o.start(now + t0); o.stop(now + t0 + 0.55);
+      });
+      setTimeout(() => ctx.close(), 1500);
+    } catch (_) {}
+  }
+  function bigAlert(items) {
+    document.querySelector('.nb-alert')?.remove();
+    const first = items[0];
+    const more = items.length > 1 ? ' e mais ' + (items.length - 1) : '';
+    const close = () => { el.classList.remove('show'); setTimeout(() => el.remove(), 300); };
+    const el = h('div', { class: 'nb-alert', role: 'alertdialog', 'aria-live': 'assertive', 'aria-label': 'Novo agendamento' },
+      h('div', { class: 'nb-ic', 'aria-hidden': 'true' }, icon(IC.bell, 26)),
+      h('div', { class: 'nb-t' },
+        h('b', {}, 'Novo agendamento!' + more),
+        h('span', {}, first.client_name + (first.service ? ' · ' + first.service : '')),
+        h('span', { class: 'nb-when' }, [fmtDay(first.date), first.time].filter(Boolean).join(' às ') + (S.pages && S.pages.pages && S.pages.pages.length > 1 && first.page ? ' · ' + first.page : ''))),
+      h('div', { class: 'nb-btns' },
+        h('button', { type: 'button', class: 'btn btn-lime btn-sm', onclick: () => { close(); if (location.hash === '#agendamentos') route(true); else location.hash = '#agendamentos'; } }, 'Ver agendamento'),
+        h('button', { type: 'button', class: 'nb-x', 'aria-label': 'Fechar aviso', onclick: close }, icon(IC.x, 18))));
+    document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+  }
+  async function systemNotify(items) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const first = items[0];
+    const title = items.length > 1 ? items.length + ' novos agendamentos' : 'Novo agendamento!';
+    const bodyTxt = first.client_name + (first.service ? ' · ' + first.service : '') + (first.date ? '\n' + [fmtDay(first.date), first.time].filter(Boolean).join(' às ') : '');
+    const opts = { body: bodyTxt, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: 'ss-agendamento-' + first.id, requireInteraction: true, renotify: true, vibrate: [400, 150, 400, 150, 800] };
+    try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) return reg.showNotification(title, opts); new Notification(title, opts); } catch (_) {}
+  }
+  async function checkNew() {
+    if (!NOTIF.on()) return;
+    try {
+      const r = await api('/api/bookings/new' + (NOTIF.ready ? '?after=' + NOTIF.last : ''));
+      if (!NOTIF.ready) { NOTIF.last = r.last; NOTIF.ready = true; return; }
+      if (r.items && r.items.length) {
+        NOTIF.last = r.last;
+        pendingCount += r.items.length;
+        bigAlert(r.items); chime();
+        try { navigator.vibrate && navigator.vibrate([400, 150, 400, 150, 800]); } catch (_) {}
+        if (document.hidden || !document.hasFocus()) systemNotify(r.items);
+        const bell = document.querySelector('.ws-top a[href="#agendamentos"].circle');
+        if (bell) { if (!bell.querySelector('.dot')) bell.append(h('span', { class: 'dot' })); bell.classList.add('ring'); setTimeout(() => bell.classList.remove('ring'), 1200); }
+        if (S.page === 'agendamentos' || S.page === 'inicio') route(true);
+      }
+    } catch (_) {}
+  }
+  function startNotif() {
+    clearInterval(NOTIF.timer);
+    if (!NOTIF.on()) return;
+    checkNew();
+    NOTIF.timer = setInterval(() => { if (!document.hidden) checkNew(); }, 30000);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNew(); });
+  navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.type === 'open-bookings') location.hash = '#agendamentos'; });
+
+  // Cartão em "Minha conta": ligar/desligar avisos (desligar pede confirmação)
+  function notifCard() {
+    const perm = 'Notification' in window ? Notification.permission : 'unsupported';
+    const cb = h('input', { type: 'checkbox', checked: NOTIF.on(), 'aria-label': 'Avisos de novo agendamento' });
+    const note = h('small', { class: 'muted' }, NOTIF.on() ? 'Ligado: quando chegar um agendamento, aparece um aviso grande com som, que fica na tela até você fechar.' : 'Desligado: você não será avisada quando chegar um agendamento.');
+    const permBtn = perm === 'default' ? h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await Notification.requestPermission(); } catch (_) {} pageConta(); } }, 'Permitir avisos também com o app fechado em segundo plano') : null;
+    const permInfo = perm === 'denied' ? h('small', { class: 'muted' }, 'Os avisos do celular estão bloqueados nas configurações do navegador. Para liberar, toque no cadeado ao lado do endereço e permita Notificações.') : null;
+    cb.addEventListener('change', () => {
+      if (cb.checked) { NOTIF.set(true); NOTIF.ready = false; startNotif(); toast('Avisos de agendamento ligados.'); pageConta(); return; }
+      cb.checked = true;
+      warnOff(() => { NOTIF.set(false); clearInterval(NOTIF.timer); toast('Avisos de agendamento desligados.'); pageConta(); });
+    });
+    return h('div', { class: 'card notif-card' },
+      h('div', { class: 'nc-head' }, h('span', { class: 'nb-ic small', 'aria-hidden': 'true' }, icon(IC.bell, 20)), h('div', {}, h('h2', {}, 'Avisos de novo agendamento'), note), h('label', { class: 'switch' }, cb, h('span'))),
+      permBtn, permInfo);
+  }
+  function warnOff(onYes) {
+    const close = () => modal.remove();
+    const modal = h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'woT', onclick: (e) => { if (e.target === modal) close(); } },
+      h('div', { class: 'modal-card' },
+        h('div', { class: 'warn-ic', 'aria-hidden': 'true' }, '!'),
+        h('h2', { id: 'woT' }, 'Desligar os avisos?'),
+        h('p', {}, 'Você não vai mais ser avisada quando um cliente agendar. Os agendamentos continuam chegando em Agendamentos, mas você só vai ver quando abrir o painel. Pode perder um horário importante.'),
+        h('div', { class: 'modal-btns' },
+          h('button', { type: 'button', class: 'btn btn-lime', onclick: close }, 'Manter ligado'),
+          h('button', { type: 'button', class: 'btn btn-danger', onclick: () => { close(); onYes(); } }, 'Desligar mesmo assim'))));
+    document.body.append(modal);
+    modal.querySelector('.btn-lime').focus();
+  }
+
   window.addEventListener('hashchange', () => route());
   window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
   (async () => {
     try { await loadMe(); } catch (_) { return; }
     await loadPages();
     try { const b = await api('/api/bookings'); S.bk = b.bookings || []; pendingCount = (b.counts || {}).novo || 0; } catch (_) {}
+    startNotif();
     if (new URLSearchParams(location.search).get('bemvinda')) { history.replaceState(null, '', '/painel#pagina'); setTimeout(() => toast('Conta criada! Comece colocando sua foto e seus serviços.'), 400); }
     route();
   })();

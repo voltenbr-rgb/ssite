@@ -456,3 +456,29 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .cm-opt.on .cm-dot{background:#111;box-shadow:inset 0 0 0 3px var(--lime,#CDF56A)}
 .cm-info{margin:10px 0 0;padding:12px 14px;border-radius:14px;background:#111;color:#fff;font-size:14px;line-height:1.45}
 @media (max-width:600px){.cm-opts{grid-template-columns:1fr}}
+
+/* Aviso grande de novo agendamento */
+.nb-alert{position:fixed;z-index:90;left:50%;top:max(14px,env(safe-area-inset-top));transform:translate(-50%,-140%);width:min(560px,calc(100vw - 24px));display:flex;align-items:center;gap:14px;padding:16px 16px 16px 18px;border-radius:24px;background:#111;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.35);border:2px solid var(--lime,#CDF56A);transition:transform .35s cubic-bezier(.2,1.2,.4,1)}
+.nb-alert.show{transform:translate(-50%,0)}
+.nb-ic{flex:none;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--lime,#CDF56A);color:#111}
+.nb-ic.small{width:42px;height:42px;border-radius:14px}
+.nb-alert .nb-ic{animation:nbshake 1s ease-in-out 3}
+.nb-t{flex:1;min-width:0;display:grid;gap:2px}
+.nb-t b{font-size:18px}
+.nb-t span{color:#E5E5E5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nb-t .nb-when{color:var(--lime,#CDF56A);font-weight:600}
+.nb-btns{display:flex;align-items:center;gap:6px}
+.nb-x{width:36px;height:36px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;display:grid;place-items:center;cursor:pointer}
+@media (max-width:560px){.nb-alert{flex-wrap:wrap}.nb-btns{width:100%}.nb-btns .btn{flex:1;justify-content:center}}
+@keyframes nbshake{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}80%{transform:rotate(5deg)}}
+.circle.ring{animation:nbshake .9s ease-in-out}
+@media (prefers-reduced-motion:reduce){.nb-alert,.nb-alert .nb-ic,.circle.ring{transition:none;animation:none}}
+/* Cartão de avisos em Minha conta */
+.notif-card{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.nc-head{display:flex;align-items:center;gap:14px}
+.nc-head>div{flex:1;min-width:0;display:grid;gap:4px}
+.nc-head h2{margin:0;font-size:18px}
+.notif-card>.btn{align-self:flex-start}
+.warn-ic{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#FDE68A;color:#92400E;font:700 28px Outfit,sans-serif}
+.modal-btns{display:flex;gap:10px;flex-wrap:wrap}
+.modal-btns .btn{flex:1;justify-content:center}

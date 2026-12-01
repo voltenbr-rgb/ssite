@@ -121,6 +121,7 @@
     }
     track('booking_open', service || '');
     lastFocus = document.activeElement;
+    { const fm = bk.querySelector('form'), dn = bk.querySelector('.bk-done'); if (fm) fm.hidden = false; if (dn) dn.hidden = true; }
     bk.hidden = false; document.body.style.overflow = 'hidden';
     const sel = form.querySelector('[name=service]');
     if (service && sel && sel.tagName === 'SELECT') sel.value = [...sel.options].some((o) => o.value === service) ? service : sel.value;
@@ -143,6 +144,28 @@
     bk.querySelector('.bk-x').addEventListener('click', closeBooking);
     bk.addEventListener('click', (e) => { if (e.target === bk) closeBooking(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !bk.hidden) closeBooking(); });
+    // Confirmação para o modo "só no painel": o cliente fica sabendo que será chamado no WhatsApp que deixou
+    function showDone(f, phone, dateBR) {
+      const local = phone.length >= 11 ? phone.slice(-9, -4) + '-' + phone.slice(-4) : phone.slice(-8, -4) + '-' + phone.slice(-4);
+      const ddd = phone.length >= 11 ? phone.slice(-11, -9) : phone.slice(-10, -8);
+      let done = form.parentElement.querySelector('.bk-done');
+      if (!done) {
+        done = document.createElement('div');
+        done.className = 'bk-card bk-done';
+        done.setAttribute('role', 'status');
+        done.innerHTML = '<div class="bk-ok" aria-hidden="true">✓</div><h3>Agendamento enviado!</h3><ul class="bk-sum"></ul><p class="bk-next"></p><button type="button" class="btn btn-main bk-close-done">Fechar</button>';
+        form.after(done);
+        done.querySelector('.bk-close-done').addEventListener('click', () => { closeBooking(); });
+      }
+      const ul = done.querySelector('.bk-sum'); ul.textContent = '';
+      [['Nome', f.name.trim()], ['Serviço', f.service], ['Dia', dateBR + (f.time ? ' às ' + f.time : '')]].forEach(([k, v]) => {
+        if (!v) return; const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = k + ': '; li.append(b, document.createTextNode(v)); ul.append(li);
+      });
+      done.querySelector('.bk-next').textContent = (SS.name || 'O profissional') + ' vai entrar em contato com você pelo WhatsApp (' + ddd + ') ' + local + ' para confirmar o horário.';
+      form.hidden = true; done.hidden = false;
+      form.reset();
+      done.querySelector('.bk-close-done').focus();
+    }
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = form.querySelector('.bk-msg');
@@ -164,17 +187,22 @@
         (f.note ? 'Obs.: ' + f.note.trim() + '\n' : '');
       // abre a janela já no clique (celulares bloqueiam janelas abertas depois de esperar a rede)
       const win = SS.preview || SS.thenWa === false ? null : window.open('', '_blank');
+      let saved = !!SS.preview;
       if (!SS.preview) {
         try {
           const r = await fetch('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: SS.slug, ...f, phone }) });
-          if (!r.ok) throw new Error();
+          saved = r.ok;
         } catch (_) { /* mesmo se falhar, segue para o WhatsApp */ }
       }
-      msg.className = 'bk-msg ok';
       if (SS.thenWa === false) {
-        msg.textContent = SS.preview ? 'Pré-visualização: na página real o pedido seria enviado agora.' : 'Pedido enviado! Em breve entraremos em contato para confirmar.';
-        if (!SS.preview) form.reset();
-      } else {
+        // Só no painel: o pedido precisa ter sido salvo; mostra a confirmação com o resumo
+        btn.disabled = false;
+        if (!saved) { msg.className = 'bk-msg'; msg.textContent = 'Não foi possível enviar agora. Verifique sua internet e tente de novo.'; return; }
+        showDone(f, phone, dateBR);
+        return;
+      }
+      msg.className = 'bk-msg ok';
+      {
         msg.textContent = SS.preview ? 'Pré-visualização: na página real o WhatsApp abriria agora.' : 'Pedido enviado! Confirme a mensagem no WhatsApp.';
         if (win) win.location.href = waLink(text); else if (!SS.preview) location.href = waLink(text);
       }

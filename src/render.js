@@ -208,7 +208,7 @@ export function bookingInfo(tenant, c) {
   const mode = b.mode || (b.enabled ? 'form' : 'whatsapp');
   const raw = digits(b.whatsapp || c.contact?.whatsapp || tenant.whatsapp);
   const wa = raw.length >= 10 && raw.length <= 11 ? '55' + raw : raw;
-  return { wa, booking: mode === 'form' && !safeUrl(c.cta?.url), msg: String(b.message || '').slice(0, 600), thenWa: b.thenWhatsapp !== false };
+  return { wa, booking: mode === 'form' && !safeUrl(c.cta?.url), msg: String(b.message || '').slice(0, 600), thenWa: b.thenWhatsapp !== false, name: c.brand?.name || tenant.business_name };
 }
 
 function bookingModal(c) {
@@ -221,7 +221,7 @@ function bookingModal(c) {
 <form class="bk-card" id="bkForm" novalidate>
 <button type="button" class="bk-x" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
 <h2 id="bkTitle">${e(b.title || 'Agende seu horário')}</h2>
-<p class="bk-sub">Preencha e envie. Abriremos o WhatsApp com tudo pronto para confirmar.</p>
+<p class="bk-sub">${b.thenWhatsapp === false ? 'Preencha e envie. Entraremos em contato pelo seu WhatsApp para confirmar.' : 'Preencha e envie. Abriremos o WhatsApp com tudo pronto para confirmar.'}</p>
 <label>Seu nome<input name="name" required autocomplete="name" maxlength="80"></label>
 <label>Seu WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="(67) 99999-9999" maxlength="20"></label>
 ${svc.length ? `<label>Serviço<select name="service">${svc.map((x) => `<option>${e(x.name)}</option>`).join('')}<option value="Outro">Outro / ainda não sei</option></select></label>` : '<input type="hidden" name="service" value="">'}
@@ -231,7 +231,7 @@ ${svc.length ? `<label>Serviço<select name="service">${svc.map((x) => `<option>
 </div>
 <label>Observação <span class="opt">(opcional)</span><textarea name="note" rows="2" maxlength="300"></textarea></label>
 <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button type="submit" class="btn btn-main bk-send">${CHAT()} Enviar e abrir WhatsApp</button>
+<button type="submit" class="btn btn-main bk-send">${b.thenWhatsapp === false ? 'Enviar agendamento' : `${CHAT()} Enviar e abrir WhatsApp`}</button>
 <p class="bk-msg" role="status" aria-live="polite"></p>
 </form>
 </div>`;

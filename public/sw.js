@@ -1,5 +1,5 @@
 /* Service worker do painel: deixa o app instalável e abre mesmo com internet fraca. */
-const CACHE = 'ssite-painel-v3';
+const CACHE = 'ssite-painel-v4';
 const SHELL = ['/painel', '/static/app.css', '/static/panel.css', '/static/panel.js', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,4 +20,16 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/static/') || url.pathname.startsWith('/icons/')) {
     e.respondWith(fetch(e.request).then((r) => { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r; }).catch(() => caches.match(e.request)));
   }
+});
+
+// Toque no aviso de novo agendamento: abre (ou traz para frente) o painel em Agendamentos
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = '/painel#agendamentos';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) {
+      if (new URL(c.url).pathname.startsWith('/painel')) { c.focus(); c.postMessage({ type: 'open-bookings' }); return; }
+    }
+    return self.clients.openWindow(target);
+  }));
 });
