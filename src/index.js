@@ -37,7 +37,8 @@ function rootDomain(env) { return (env.ROOT_DOMAIN || '').toLowerCase(); }
 
 function publicUrl(env, url, slug) {
   const root = rootDomain(env);
-  if (root && url.hostname.endsWith(root)) return `https://${slug}.${root}`;
+  // o link mostrado é sempre o oficial (slug.ssite.com.br), mesmo abrindo pelo endereço técnico da hospedagem
+  if (root && !/^(localhost|127\.|\[::1\])/.test(url.hostname)) return `https://${slug}.${root}`;
   return `${url.origin}/s/${slug}`;
 }
 
@@ -613,6 +614,10 @@ export default {
     const p = url.pathname;
 
     try {
+      // endereço técnico da hospedagem (*.workers.dev): leva as telas para o domínio oficial
+      if (root && host.endsWith('.workers.dev') && request.method === 'GET' && !p.startsWith('/api/') && !p.startsWith('/m/')) {
+        return Response.redirect(`https://${root}${p}${url.search}`, 302);
+      }
       // arquivos estáticos
       if (p.startsWith('/static/') || p.startsWith('/seed/') || p.startsWith('/icons/') || p === '/sw.js' || p === '/favicon.ico' || p === '/robots.txt') return env.ASSETS.fetch(request);
 
