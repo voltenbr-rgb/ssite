@@ -1,6 +1,7 @@
 // ssite — Worker principal (Cloudflare Workers + D1 + KV)
 import { hashPassword, verifyPassword, createSession, readSession, destroySession, cookie, randomToken } from './auth.js';
 import { renderPage, renderLegalPage, TEMPLATES, templateList } from './render.js';
+import { freeSlots, durationOf, toMin } from './agenda.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 
@@ -15,6 +16,7 @@ const html = (body, status = 200, headers = {}) => new Response(body, { status, 
 const err = (message, status = 400) => json({ error: message }, status);
 const slugify = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 const validSlug = (s) => /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/.test(s) && !RESERVED.has(s);
+const nowBR = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 16); // AAAA-MM-DDTHH:MM (horário de MS)
 const brDay = (d = new Date()) => new Date(d.getTime() - 4 * 3600 * 1000).toISOString().slice(0, 10); // America/Campo_Grande
 const clean = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const PASS_MIN = 4, PASS_MAX = 8;
@@ -149,6 +151,15 @@ async function api(request, env, url) {
     if (t) await env.DB.prepare('INSERT INTO events (tenant_id, type, label, day) VALUES (?, ?, ?, ?)').bind(t.id, d.type, clean(d.label, 80), brDay()).run();
     return new Response(null, { status: 204 });
   }
+  // Horários livres de um dia (página pública)
+  if (p === '/api/slots' && m === 'GET') {
+    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
+    const date = url.searchParams.get('date') || '';
+    if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('Dados inválidos.');
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+    const c = row ? JSON.parse(row.config) : {};
+    return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
+  }
   if (p === '/api/book' && m === 'POST') {
     const d = await body(request);
     if (d.website) return json({ ok: true }); // robô (campo escondido preenchido)
@@ -158,10 +169,33 @@ async function api(request, env, url) {
     if (!name || phone.length < 10) return err('Nome e WhatsApp são obrigatórios.');
     const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') ? d.date : null;
     const time = /^\d{2}:\d{2}$/.test(d.time || '') ? d.time : null;
-    await env.DB.batch([
-      env.DB.prepare('INSERT INTO bookings (tenant_id, client_name, client_phone, service, date, time, note) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(t.id, name, phone, clean(d.service, 80), date, time, clean(d.note, 300)),
-      env.DB.prepare('INSERT INTO events (tenant_id, type, label, day) VALUES (?, ?, ?, ?)').bind(t.id, 'booking', clean(d.service, 80), brDay()),
-    ]);
+    const service = clean(d.service, 80);
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+    const c = row ? JSON.parse(row.config) : {};
+    // no máximo 3 agendamentos em aberto por celular nesta página
+    const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ? AND client_phone = ? AND status IN ('novo', 'confirmado') AND (date IS NULL OR date >= ?)").bind(t.id, phone, brDay()).first();
+    if ((open?.n || 0) >= 3) return err('Você já tem 3 agendamentos em aberto aqui. Fale com o profissional pelo WhatsApp.', 429);
+    // confere de novo se o horário está livre (o cliente pode ter demorado para enviar)
+    let dur = null;
+    if (date && time) {
+      const fs = await freeSlots(env, t.id, c, date, service, nowBR());
+      if (fs.closed) return err(fs.reason || 'Não há atendimento nesse dia.', 409);
+      if (!fs.free) {
+        if (!fs.times.includes(time)) return err('Esse horário acabou de ser ocupado. Escolha outro, por favor.', 409);
+        dur = fs.duration;
+      }
+    }
+    const ins = await env.DB.prepare('INSERT INTO bookings (tenant_id, client_name, client_phone, service, date, time, note, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(t.id, name, phone, service, date, time, clean(d.note, 300), dur).first();
+    if (dur && ins) {
+      // duas pessoas no mesmo segundo: fica quem chegou primeiro
+      const others = (await env.DB.prepare("SELECT id, time, service, duration FROM bookings WHERE tenant_id = ? AND date = ? AND status != 'cancelado' AND id < ? AND time IS NOT NULL").bind(t.id, date, ins.id).all()).results;
+      const s0 = toMin(time), e0 = s0 + dur;
+      if (others.some((o) => { const s1 = toMin(o.time); const e1 = s1 + (Number(o.duration) || durationOf(c, o.service)); return s0 < e1 && e0 > s1; })) {
+        await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(ins.id).run();
+        return err('Esse horário acabou de ser ocupado. Escolha outro, por favor.', 409);
+      }
+    }
+    await env.DB.prepare('INSERT INTO events (tenant_id, type, label, day) VALUES (?, ?, ?, ?)').bind(t.id, 'booking', service, brDay()).run();
     return json({ ok: true });
   }
 

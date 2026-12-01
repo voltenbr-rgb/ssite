@@ -227,8 +227,9 @@ function bookingModal(c) {
 ${svc.length ? `<label>Serviço<select name="service">${svc.map((x) => `<option>${e(x.name)}</option>`).join('')}<option value="Outro">Outro / ainda não sei</option></select></label>` : '<input type="hidden" name="service" value="">'}
 <div class="bk-row">
 <label>Data<input type="date" name="date" required></label>
-<label>Horário${times.length ? `<select name="time">${times.map((t) => `<option>${e(t)}</option>`).join('')}</select>` : '<input type="time" name="time" required>'}</label>
+<label>Horário${b.schedule?.days ? '<select name="time" data-slots><option value="">Escolha a data</option></select>' : times.length ? `<select name="time" data-slots>${times.map((t) => `<option>${e(t)}</option>`).join('')}</select>` : '<input type="time" name="time" required>'}</label>
 </div>
+<p class="bk-slot" aria-live="polite"></p>
 <label>Observação <span class="opt">(opcional)</span><textarea name="note" rows="2" maxlength="300"></textarea></label>
 <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button type="submit" class="btn btn-main bk-send">${b.thenWhatsapp === false ? 'Enviar agendamento' : `${CHAT()} Enviar e abrir WhatsApp`}</button>

@@ -527,8 +527,7 @@
       { ...T('booking.whatsapp', 'Seu WhatsApp', { hint: 'Com DDD. Ex.: 67 99999-9999. Vazio = usa o WhatsApp de Contato e rodapé.' }), when: (c) => contactMode(c) !== 'panel' },
       { ...T('booking.message', 'Mensagem que o cliente manda para você', { area: true, placeholder: 'Olá! Vim pelo site e quero agendar {serviço}.', hint: 'Escreva {serviço} para incluir o serviço que o cliente escolheu.' }), when: (c) => contactMode(c) === 'whatsapp' },
       { ...T('booking.title', 'Título do formulário de agendamento'), when: (c) => contactMode(c) !== 'whatsapp' },
-      { type: 'strings', path: 'booking.times', label: 'Horários oferecidos', placeholder: 'Ex.: 14:30', time: true, when: (c) => contactMode(c) !== 'whatsapp' },
-      { type: 'weekdays', path: 'booking.closedWeekdays', label: 'Dias sem atendimento', when: (c) => contactMode(c) !== 'whatsapp' }] },
+      { type: 'schedule', when: (c) => contactMode(c) !== 'whatsapp' }] },
     { key: 'template', title: 'Modelo da página', ic: IC.layout, fields: [{ type: 'template' }] },
     { key: 'theme', title: 'Cores', ic: IC.palette, fields: [{ type: 'theme' }] },
     { key: 'brand', title: 'Nome, topo e compartilhamento', ic: IC.tag, fields: [T('brand.name', 'Nome que aparece no topo'), T('brand.tagline', 'Subtítulo pequeno', { hint: 'Ex.: Lash Designer' }),
@@ -584,7 +583,7 @@
       { type: 'list', path: 'steps.items', label: 'Passos', itemLabel: (x, i) => x.t || 'Passo ' + (i + 1), add: () => ({ t: '', d: '' }), fields: [T('t', 'Título'), T('d', 'Texto', { area: true })] }] },
     { tpl: ['atelie'], key: 'spotlight', title: 'Destaque (faixa)', ic: IC.info, toggle: true, fields: [T('spotlight.eyebrow', 'Chamada'), T('spotlight.title', 'Título'), T('spotlight.highlight', 'Destaque'), T('spotlight.text', 'Texto', { area: true }), T('spotlight.icon', 'Emoji grande', { hint: 'Ex.: 🤟' })] },
     { key: 'services', title: 'Serviços e preços', ic: IC.list, toggle: true, fields: [
-      { type: 'list', path: 'services.items', label: 'Serviços', itemLabel: (x, i) => (x.name || 'Serviço ' + (i + 1)) + (x.price ? ' · R$ ' + x.price : ''), add: () => ({ name: '', price: '', desc: '', photo: '' }), fields: [T('name', 'Nome do serviço'), T('price', 'Preço', { hint: 'Ex.: 120,00' }), T('desc', 'Descrição curta', { area: true }), { type: 'image', path: 'photo', label: 'Foto do resultado' }, { type: 'strings', path: 'tags', label: 'Etiquetas', placeholder: 'Ex.: Balayage', tpl: ['atelie'] }, { ...T('cta', 'Texto do link', { hint: 'Ex.: Pedir valores ↗' }), tpl: ['atelie'] }, { ...T('msg', 'Mensagem do WhatsApp'), tpl: ['atelie'] }] },
+      { type: 'list', path: 'services.items', label: 'Serviços', itemLabel: (x, i) => (x.name || 'Serviço ' + (i + 1)) + (x.price ? ' · R$ ' + x.price : ''), add: () => ({ name: '', price: '', desc: '', photo: '' }), fields: [T('name', 'Nome do serviço'), T('price', 'Preço', { hint: 'Ex.: 120,00' }), { type: 'select', path: 'duration', label: 'Quanto tempo leva', options: [['60', '1 hora'], ['15', '15 minutos'], ['30', '30 minutos'], ['45', '45 minutos'], ['90', '1h30'], ['120', '2 horas'], ['150', '2h30'], ['180', '3 horas'], ['240', '4 horas'], ['300', '5 horas']], hint: 'Quando alguém marca, a agenda fica ocupada por esse tempo.' }, T('desc', 'Descrição curta', { area: true }), { type: 'image', path: 'photo', label: 'Foto do resultado' }, { type: 'strings', path: 'tags', label: 'Etiquetas', placeholder: 'Ex.: Balayage', tpl: ['atelie'] }, { ...T('cta', 'Texto do link', { hint: 'Ex.: Pedir valores ↗' }), tpl: ['atelie'] }, { ...T('msg', 'Mensagem do WhatsApp'), tpl: ['atelie'] }] },
       T('services.eyebrow', 'Chamada'), T('services.title', 'Título'), T('services.highlight', 'Destaque'), T('services.intro', 'Texto de introdução', { area: true }), T('services.note', 'Observação abaixo do carrossel')] },
     { not: ['atelie'], key: 'homeService', title: 'Atendimento a domicílio', ic: IC.pin, toggle: true, fields: [T('homeService.title', 'Título'), T('homeService.text', 'Texto', { area: true }), T('homeService.button', 'Texto do botão')] },
     { not: ['atelie'], key: 'info', title: 'Informações (abas)', ic: IC.info, toggle: true, fields: [
@@ -702,6 +701,50 @@
     draw();
     return wrap;
   }
+  // Horário de funcionamento: dias, abre/fecha, almoço, intervalo e feriados
+  const WD = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  function ensureSchedule(obj) {
+    obj.booking = obj.booking || {};
+    const b = obj.booking;
+    if (b.schedule && Array.isArray(b.schedule.days)) return b.schedule;
+    // primeira vez: monta a partir dos horários antigos da página
+    const mins = (b.times || []).map((t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }).filter((x) => x != null).sort((x, y) => x - y);
+    const hh = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const start = mins.length ? hh(mins[0]) : '08:00', end = mins.length ? hh(Math.min(mins[mins.length - 1] + 60, 23 * 60 + 59)) : '18:00';
+    let lunch = { on: false, start: '12:00', end: '13:00' };
+    for (let i = 1; i < mins.length; i++) if (mins[i] - mins[i - 1] >= 120) { lunch = { on: true, start: hh(mins[i - 1] + 60), end: hh(mins[i]) }; break; }
+    const closed = b.closedWeekdays || [0];
+    return { days: WD.map((_, i) => ({ on: !closed.includes(i), start, end })), lunch, step: 60, _new: true };
+  }
+  function fieldSchedule(obj) {
+    const sc = ensureSchedule(obj);
+    const save = () => { delete sc._new; obj.booking.schedule = sc; obj.booking.closedWeekdays = sc.days.map((d, i) => (d.on ? null : i)).filter((x) => x != null); changed(); };
+    const time = (val, onv, label) => { const i = h('input', { type: 'time', value: val, step: 300, 'aria-label': label }); i.addEventListener('change', () => { onv(i.value); save(); }); return i; };
+    const rows = sc.days.map((d, i) => {
+      const cb = h('input', { type: 'checkbox', checked: d.on, 'aria-label': 'Atende ' + WD[i] });
+      const st = time(d.start, (v) => { d.start = v; }, 'Abre ' + WD[i]);
+      const en = time(d.end, (v) => { d.end = v; }, 'Fecha ' + WD[i]);
+      const row = h('div', { class: 'sch-row' + (d.on ? '' : ' off') }, h('label', { class: 'switch sm' }, cb, h('span')), h('b', {}, WD[i]), h('span', { class: 'sch-t' }, st, h('i', {}, 'às'), en), h('span', { class: 'sch-closed' }, 'Fechado'));
+      cb.addEventListener('change', () => { d.on = cb.checked; row.classList.toggle('off', !d.on); save(); });
+      return row;
+    });
+    const copyBtn = h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { const f = sc.days.find((x) => x.on) || sc.days[1]; sc.days.forEach((x) => { if (x.on) { x.start = f.start; x.end = f.end; } }); save(); pagePagina(); } }, 'Usar o mesmo horário em todos os dias abertos');
+    const lcb = h('input', { type: 'checkbox', checked: !!sc.lunch?.on, 'aria-label': 'Pausa para almoço' });
+    sc.lunch = sc.lunch || { on: false, start: '12:00', end: '13:00' };
+    const lrow = h('div', { class: 'sch-row' + (sc.lunch.on ? '' : ' off') }, h('label', { class: 'switch sm' }, lcb, h('span')), h('b', {}, 'Almoço'), h('span', { class: 'sch-t' }, time(sc.lunch.start, (v) => { sc.lunch.start = v; }, 'Início do almoço'), h('i', {}, 'às'), time(sc.lunch.end, (v) => { sc.lunch.end = v; }, 'Fim do almoço')), h('span', { class: 'sch-closed' }, 'Sem pausa'));
+    lcb.addEventListener('change', () => { sc.lunch.on = lcb.checked; lrow.classList.toggle('off', !lcb.checked); save(); });
+    const step = h('select', { 'aria-label': 'Intervalo entre horários' }, [15, 20, 30, 45, 60].map((n) => h('option', { value: n, selected: Number(sc.step || 60) === n }, n === 60 ? 'De 1 em 1 hora' : 'A cada ' + n + ' minutos')));
+    step.addEventListener('change', () => { sc.step = Number(step.value); save(); });
+    const hol = h('input', { type: 'checkbox', checked: !!obj.booking.noHolidays, 'aria-label': 'Não atendo em feriados' });
+    hol.addEventListener('change', () => { obj.booking.noHolidays = hol.checked; changed(); });
+    return h('div', { class: 'f sch' },
+      h('label', {}, 'Dias e horário de atendimento'),
+      h('div', { class: 'sch-list' }, rows), copyBtn,
+      h('label', { style: 'margin-top:8px' }, 'Pausa'), h('div', { class: 'sch-list' }, lrow),
+      h('label', { style: 'margin-top:8px' }, 'Horários oferecidos ao cliente'), step,
+      h('small', {}, 'O cliente só vê horários livres: quando alguém marca, o horário some pelo tempo que o serviço dura (veja a duração em Serviços e preços).'),
+      h('label', { class: 'toggle', style: 'margin-top:8px' }, h('span', {}, 'Não atendo em feriados', h('small', { class: 'muted', style: 'display:block;font-weight:400' }, 'Feriados nacionais (Natal, Carnaval, Sexta-feira Santa, Corpus Christi…) ficam fechados para agendamento.')), h('span', { class: 'switch' }, hol, h('span'))));
+  }
   function fieldContactMode(obj) {
     const cur = contactMode(obj);
     const info = h('p', { class: 'cm-info', role: 'status' }, CONTACT_MODES.find((m) => m[0] === cur)[2]);
@@ -783,6 +826,7 @@
       case 'theme': return fieldTheme(obj);
       case 'template': return fieldTemplate(obj);
       case 'contactMode': return fieldContactMode(obj);
+      case 'schedule': return fieldSchedule(obj);
       case 'bool': return fieldBool(obj, f);
       case 'select': return fieldSelect(obj, f);
       case 'list': return fieldList(obj, f);

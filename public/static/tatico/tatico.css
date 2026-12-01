@@ -357,3 +357,7 @@ html{overflow-x:hidden}
 @media (prefers-reduced-motion:no-preference){.bk-done:not([hidden]) .bk-ok{animation:bkpop .45s cubic-bezier(.2,1.4,.4,1)}}
 @keyframes bkpop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .bk-card[hidden]{display:none!important}.bk-done{align-items:center;text-align:center}
+
+.bk-slot{margin:-6px 0 0;font-size:13px;opacity:.8;min-height:1em}
+.bk-slot.warn{color:#F59E0B;opacity:1;font-weight:600}
+.bk select:disabled{opacity:.6}

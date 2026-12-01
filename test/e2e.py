@@ -21,7 +21,7 @@ with sync_playwright() as p:
     log('modal visible', pg.is_visible('#bk'), 'service', pg.input_value('#bkForm [name=service]'))
     pg.fill('[name=name]','Maria Teste'); pg.fill('[name=phone]','(67) 98888-7777')
     # garante dia útil
-    pg.evaluate("""()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));document.querySelector('[name=date]').value=d.toISOString().slice(0,10)}""")
+    pg.evaluate("""()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));const i=document.querySelector('[name=date]');i.value=d.toISOString().slice(0,10);i.dispatchEvent(new Event('change'))}"""); pg.wait_for_timeout(800)
     pg.screenshot(path=S+'bk_m.png')
     pg.click('.bk-send'); pg.wait_for_timeout(1000)
     log('msg', pg.text_content('.bk-msg')); log('opened', pg.evaluate('window.__opened'))

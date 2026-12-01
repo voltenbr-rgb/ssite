@@ -109,6 +109,44 @@
   const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   let lastFocus = null;
 
+  // Horários livres: pergunta ao servidor quais horários ainda estão vagos no dia e serviço escolhidos
+  let slotReq = 0;
+  async function loadSlots() {
+    if (!form) return;
+    const sel = form.querySelector('select[data-slots]'); if (!sel) return;
+    const info = form.querySelector('.bk-slot');
+    const date = form.querySelector('[name=date]').value;
+    const service = (form.querySelector('[name=service]') || {}).value || '';
+    if (!date) return;
+    const my = ++slotReq;
+    const keep = sel.value;
+    sel.disabled = true; info.textContent = 'Procurando horários livres…'; info.className = 'bk-slot';
+    try {
+      const r = await fetch('/api/slots?slug=' + encodeURIComponent(SS.slug) + '&date=' + date + '&service=' + encodeURIComponent(service));
+      const d = await r.json();
+      if (my !== slotReq) return;
+      if (d.free) { sel.disabled = false; info.textContent = ''; return; }
+      sel.textContent = '';
+      if (d.closed || !d.times.length) {
+        const o = document.createElement('option'); o.value = ''; o.textContent = d.closed ? 'Fechado' : 'Sem horários'; sel.append(o);
+        info.textContent = d.closed ? (d.reason || 'Fechado neste dia') + '. Escolha outra data.' : 'Todos os horários deste dia já estão ocupados. Escolha outra data.';
+        info.className = 'bk-slot warn';
+        sel.disabled = true;
+        return;
+      }
+      d.times.forEach((t) => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.append(o); });
+      if (d.times.includes(keep)) sel.value = keep;
+      sel.disabled = false;
+      info.textContent = d.times.length === 1 ? 'Só 1 horário livre neste dia.' : d.times.length + ' horários livres' + (d.duration ? ' · duração de ' + (d.duration >= 60 ? (d.duration / 60).toString().replace('.', ',') + 'h' : d.duration + ' min') : '') + '.';
+    } catch (_) {
+      if (my === slotReq) { sel.disabled = false; info.textContent = ''; }
+    }
+  }
+  if (form) {
+    form.querySelector('[name=date]')?.addEventListener('change', loadSlots);
+    form.querySelector('[name=service]')?.addEventListener('change', loadSlots);
+  }
+
   function openBooking(service, note) {
     if (SS.cta) { track('whatsapp', service || 'botão'); if (!SS.preview) window.open(SS.cta, '_blank', 'noopener'); return; }
     if (!bk) {
@@ -128,6 +166,7 @@
     const d = form.querySelector('[name=date]'); d.min = today(); if (!d.value) d.value = today();
     form.querySelector('[name=note]').value = note || '';
     form.querySelector('.bk-msg').textContent = ''; form.querySelector('.bk-msg').className = 'bk-msg';
+    loadSlots();
     setTimeout(() => form.querySelector('[name=name]').focus(), 50);
   }
   function closeBooking() {
@@ -177,6 +216,7 @@
       else if (phone.length < 10) bad = ['phone', 'Digite seu WhatsApp com DDD.'];
       else if (!f.date) bad = ['date', 'Escolha a data.'];
       else if (SS.closed && SS.closed.includes(new Date(f.date + 'T12:00:00').getDay())) bad = ['date', 'Não atendemos nesse dia da semana. Escolha outra data.'];
+      else if (form.querySelector('select[data-slots]') && !f.time) bad = ['date', 'Não há horário livre nesse dia. Escolha outra data.'];
       if (bad) { const el = form.querySelector('[name=' + bad[0] + ']'); el.setAttribute('aria-invalid', 'true'); el.focus(); msg.textContent = bad[1]; return; }
       const btn = form.querySelector('.bk-send'); btn.disabled = true;
       const dateBR = f.date.split('-').reverse().join('/');
@@ -192,6 +232,14 @@
         try {
           const r = await fetch('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: SS.slug, ...f, phone }) });
           saved = r.ok;
+          if (r.status === 409 || r.status === 429) {
+            // horário ocupado ou limite: avisa e não segue
+            const j = await r.json().catch(() => ({}));
+            if (win) win.close();
+            btn.disabled = false; msg.className = 'bk-msg'; msg.textContent = j.error || 'Esse horário não está mais livre. Escolha outro.';
+            loadSlots();
+            return;
+          }
         } catch (_) { /* mesmo se falhar, segue para o WhatsApp */ }
       }
       if (SS.thenWa === false) {
