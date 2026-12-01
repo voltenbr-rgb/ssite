@@ -615,7 +615,8 @@ export default {
 
     try {
       // endereço técnico da hospedagem (*.workers.dev): leva as telas para o domínio oficial
-      if (root && host.endsWith('.workers.dev') && request.method === 'GET' && !p.startsWith('/api/') && !p.startsWith('/m/')) {
+      // (o painel e o app instalado continuam abrindo por ele, para não aparecer a barra de endereço no app)
+      if (root && host.endsWith('.workers.dev') && request.method === 'GET' && (p === '/' || p.startsWith('/s/'))) {
         return Response.redirect(`https://${root}${p}${url.search}`, 302);
       }
       // arquivos estáticos
