@@ -528,7 +528,21 @@
   ];
   const ICONS = [['alvo', 'Alvo'], ['cupom', 'Cupom'], ['sino', 'Sino'], ['pessoas', 'Pessoas'], ['sorriso', 'Sorriso'], ['escudo', 'Escudo'], ['estrela', 'Estrela'], ['check', 'Check'], ['calendario', 'Calendário'], ['relogio', 'Relógio'], ['local', 'Local'], ['coracao', 'Coração'], ['raio', 'Raio'], ['presente', 'Presente'], ['tesoura', 'Tesoura'], ['carrinho', 'Carrinho']];
   const T = (path, label, opts = {}) => ({ type: opts.area ? 'textarea' : 'text', path, label, ...opts });
+  // whatsapp = só WhatsApp · panel = só no painel · both = painel + WhatsApp
+  const contactMode = (c) => { const b = c.booking || {}; const m = b.mode || (b.enabled ? 'form' : 'whatsapp'); return m === 'whatsapp' ? 'whatsapp' : b.thenWhatsapp === false ? 'panel' : 'both'; };
+  const CONTACT_MODES = [
+    ['whatsapp', 'Só no WhatsApp', 'Seu cliente vai direto para o seu WhatsApp com a mensagem que você escreveu abaixo.'],
+    ['panel', 'Só aqui no painel', 'Você não vai receber a mensagem no WhatsApp: o pedido de agendamento cai aqui dentro, em Agendamentos.'],
+    ['both', 'Os dois', 'O pedido cai no seu WhatsApp e, ao mesmo tempo, fica anotado aqui no painel, em Agendamentos.'],
+  ];
   const SECTIONS = [
+    { main: true, key: 'booking', title: 'Como seus clientes entram em contato', ic: IC.chat, fields: [
+      { type: 'contactMode', path: 'booking.mode' },
+      { ...T('booking.whatsapp', 'Seu WhatsApp', { hint: 'Com DDD. Ex.: 67 99999-9999. Vazio = usa o WhatsApp de Contato e rodapé.' }), when: (c) => contactMode(c) !== 'panel' },
+      { ...T('booking.message', 'Mensagem que o cliente manda para você', { area: true, placeholder: 'Olá! Vim pelo site e quero agendar {serviço}.', hint: 'Escreva {serviço} para incluir o serviço que o cliente escolheu.' }), when: (c) => contactMode(c) === 'whatsapp' },
+      { ...T('booking.title', 'Título do formulário de agendamento'), when: (c) => contactMode(c) !== 'whatsapp' },
+      { type: 'strings', path: 'booking.times', label: 'Horários oferecidos', placeholder: 'Ex.: 14:30', time: true, when: (c) => contactMode(c) !== 'whatsapp' },
+      { type: 'weekdays', path: 'booking.closedWeekdays', label: 'Dias sem atendimento', when: (c) => contactMode(c) !== 'whatsapp' }] },
     { key: 'template', title: 'Modelo da página', ic: IC.layout, fields: [{ type: 'template' }] },
     { key: 'theme', title: 'Cores', ic: IC.palette, fields: [{ type: 'theme' }] },
     { key: 'brand', title: 'Nome, topo e compartilhamento', ic: IC.tag, fields: [T('brand.name', 'Nome que aparece no topo'), T('brand.tagline', 'Subtítulo pequeno', { hint: 'Ex.: Lash Designer' }),
@@ -595,13 +609,6 @@
     { not: ['atelie'], key: 'feedback', title: 'Depoimentos', ic: IC.quote, toggle: true, fields: [
       { type: 'list', path: 'feedback.items', label: 'Depoimentos', itemLabel: (x, i) => (x.text || '').slice(0, 38) || 'Depoimento ' + (i + 1), add: () => ({ text: '', author: '' }), fields: [T('text', 'Depoimento', { area: true }), T('author', 'Quem disse (opcional)', { hint: 'Vazio aparece "Cliente"' })] },
       T('feedback.eyebrow', 'Chamada'), T('feedback.title', 'Título'), T('feedback.highlight', 'Destaque')] },
-    { key: 'booking', title: 'Botão Agendar', ic: IC.clock, fields: [
-      { type: 'select', path: 'booking.mode', label: 'O que acontece quando o cliente toca em Agendar', options: [['form', 'Formulário (vai para o painel)'], ['whatsapp', 'Direto para o WhatsApp']],
-        get: (o) => o.booking?.mode || (o.booking?.enabled ? 'form' : 'whatsapp'), onSet: (o, v) => { o.booking = o.booking || {}; o.booking.enabled = v === 'form'; } },
-      T('booking.whatsapp', 'WhatsApp que recebe os pedidos', { hint: 'Com DDD. Ex.: 67 99999-9999. Vazio = usa o WhatsApp de Contato.' }),
-      T('booking.message', 'Mensagem pronta do WhatsApp', { area: true, placeholder: 'Olá! Vim pelo site e quero agendar {serviço}.', hint: 'Usada quando o botão vai direto ao WhatsApp. Escreva {serviço} para incluir o serviço escolhido.' }),
-      { type: 'bool', path: 'booking.thenWhatsapp', label: 'No formulário, abrir o WhatsApp depois de enviar', hint: 'Desligado: o pedido só aparece na lista do painel.' },
-      T('booking.title', 'Título do formulário'), { type: 'strings', path: 'booking.times', label: 'Horários oferecidos', placeholder: 'Ex.: 14:30', time: true }, { type: 'weekdays', path: 'booking.closedWeekdays', label: 'Dias sem atendimento' }] },
     { key: 'contact', title: 'Contato e rodapé', ic: IC.chat, fields: [
       T('contact.whatsapp', 'WhatsApp que recebe os agendamentos', { hint: 'Com DDD. Ex.: 67 99999-9999' }), T('contact.instagram', 'Instagram (sem @)'), T('contact.address', 'Endereço completo'), T('contact.title', 'Título da chamada final'), T('contact.highlight', 'Destaque da chamada final'),
       T('contact.limit', 'Aviso piscando (modelo Tático)', { hint: 'Ex.: Vagas limitadas por grupo' }), T('contact.text', 'Texto da chamada final', { area: true }), T('contact.ctaText', 'Texto do botão da chamada final'),
@@ -709,6 +716,20 @@
     draw();
     return wrap;
   }
+  function fieldContactMode(obj) {
+    const cur = contactMode(obj);
+    const info = h('p', { class: 'cm-info', role: 'status' }, CONTACT_MODES.find((m) => m[0] === cur)[2]);
+    const opts = CONTACT_MODES.map(([v, label]) => h('button', { type: 'button', class: 'cm-opt' + (v === cur ? ' on' : ''), 'aria-pressed': String(v === cur), onclick: () => {
+      if (v === contactMode(obj)) return;
+      obj.booking = obj.booking || {};
+      obj.booking.mode = v === 'whatsapp' ? 'whatsapp' : 'form';
+      obj.booking.enabled = v !== 'whatsapp';
+      obj.booking.thenWhatsapp = v === 'both';
+      changed();
+      pagePagina();
+    } }, h('span', { class: 'cm-dot', 'aria-hidden': 'true' }), label));
+    return h('div', { class: 'f cm' }, h('div', { class: 'cm-opts', role: 'group', 'aria-label': 'Como seus clientes entram em contato' }, opts), info);
+  }
   function fieldBool(obj, f) {
     const cb = h('input', { type: 'checkbox', checked: get(obj, f.path) !== false && (f.def !== false || get(obj, f.path) === true), 'aria-label': f.label });
     cb.addEventListener('change', () => { set(obj, f.path, cb.checked); changed(); });
@@ -775,6 +796,7 @@
       case 'weekdays': return fieldWeekdays(obj, f);
       case 'theme': return fieldTheme(obj);
       case 'template': return fieldTemplate(obj);
+      case 'contactMode': return fieldContactMode(obj);
       case 'bool': return fieldBool(obj, f);
       case 'select': return fieldSelect(obj, f);
       case 'list': return fieldList(obj, f);
@@ -794,7 +816,7 @@
       h('button', { class: 'btn btn-line pv-open', type: 'button', onclick: () => { pvCol.classList.add('open'); refreshPreview(); } }, icon(IC.eye, 18), 'Pré-visualizar'),
       h('a', { class: 'btn btn-line', href: S.me.url, target: '_blank', rel: 'noopener' }, 'Abrir página')));
     const tplNow = S.cfg.template || 'glamour';
-    const fits = (x) => (!x.tpl || x.tpl.includes(tplNow)) && (!x.not || !x.not.includes(tplNow));
+    const fits = (x) => (!x.tpl || x.tpl.includes(tplNow)) && (!x.not || !x.not.includes(tplNow)) && (!x.when || x.when(S.cfg));
     const sections = h('div', { class: 'sections' }, SECTIONS.filter(fits).map((sec) => {
       const enabled = sec.toggle ? !!get(S.cfg, sec.key + '.enabled') : true;
       const off = h('span', { class: 'off', hidden: enabled }, 'Desligada');
@@ -805,7 +827,7 @@
         body.append(h('label', { class: 'toggle' }, h('span', {}, 'Mostrar na página', sec.toggleHint ? h('small', { class: 'muted', style: 'display:block;font-weight:400' }, sec.toggleHint) : null), h('span', { class: 'switch' }, cb, h('span'))));
       }
       sec.fields.filter(fits).forEach((f) => body.append(renderField(S.cfg, f)));
-      return h('details', { class: 'sec-card' }, h('summary', { class: 'sec-sum' }, h('span', { class: 'ic' }, icon(sec.ic, 18)), sec.title, off, h('span', { class: 'chev' }, icon(IC.chev, 18))), body);
+      return h('details', { class: 'sec-card' + (sec.main ? ' sec-main' : ''), open: !!sec.main }, h('summary', { class: 'sec-sum' }, h('span', { class: 'ic' }, icon(sec.ic, 18)), sec.title, sec.main ? h('span', { class: 'sec-badge' }, 'Principal') : null, off, h('span', { class: 'chev' }, icon(IC.chev, 18))), body);
     }));
     pvFrame = h('iframe', { title: 'Prévia da página', sandbox: 'allow-scripts allow-popups' });
     const frameBox = h('div', { class: 'pv-frame mobile' }, pvFrame);
