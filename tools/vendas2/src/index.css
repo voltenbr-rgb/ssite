@@ -1,0 +1,292 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Bricolage Grotesque", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+
+  /* Base neutra, com um tom verde muito discreto */
+  --color-bg: #080a09;
+  --color-panel: #0f1210;
+  --color-panel-2: #171b18;
+  --color-line: #212723;
+  --color-line-2: #323a35;
+
+  /* Texto */
+  --color-ink: #f4f6f4;
+  --color-muted: #a0aaa3;
+
+  /* Verde da marca: mais calmo, usado com parcimônia */
+  --color-accent: #48d576;
+  --color-accent-soft: #9be7b5;
+  --color-accent-ink: #06210f;
+
+  --color-gold: #f2c94c;
+}
+
+/* Componentes RGB do verde para sombras e degradês (rgb(var(--accent-rgb) / 0.2)) */
+:root {
+  --accent-rgb: 72 213 118;
+  --bg-rgb: 8 10 9;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+/* ---------- textos ---------- */
+/* Títulos: quase brancos, com um leve tom verde no fim */
+.text-gradient {
+  background-image: linear-gradient(100deg, #ffffff 0%, #ffffff 45%, #cfe9d9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Destaques do título principal */
+.text-accent-grad {
+  background-image: linear-gradient(100deg, #d6f6e0 0%, #48d576 55%, #8fe3ac 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------- botão principal ---------- */
+.btn-accent {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  background: linear-gradient(180deg, #62de8b 0%, #40cb6d 100%);
+  color: var(--color-accent-ink);
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 2px rgba(0, 0, 0, 0.4),
+    0 14px 34px -14px rgb(var(--accent-rgb) / 0.55);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.btn-accent::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: translateX(-170%) skewX(-20deg);
+  animation: sweep 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .btn-accent:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      0 1px 2px rgba(0, 0, 0, 0.4),
+      0 18px 40px -14px rgb(var(--accent-rgb) / 0.7);
+  }
+}
+
+.btn-accent:active {
+  transform: translateY(0) scale(0.99);
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-170%) skewX(-20deg);
+  }
+  55%,
+  100% {
+    transform: translateX(370%) skewX(-20deg);
+  }
+}
+
+/* ---------- revelação no scroll (só opacidade + deslocamento) ---------- */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.65s ease-out,
+    transform 0.75s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+.reveal.in {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+/* ---------- hero ---------- */
+@keyframes wordIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes heroZoom {
+  from {
+    transform: scale(1.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+  animation: wordIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 45ms + 120ms);
+}
+
+.hero-fade {
+  opacity: 0;
+  animation: fadeUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation-delay: var(--d, 0ms);
+}
+
+.hero-zoom {
+  animation: heroZoom 9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* ---------- detalhes ---------- */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 42s linear infinite;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes glint {
+  from {
+    transform: translateX(-70px) skewX(-20deg);
+  }
+  55%,
+  to {
+    transform: translateX(230px) skewX(-20deg);
+  }
+}
+
+.glint {
+  animation: glint 3.8s ease-in-out infinite;
+}
+
+.dot-grid {
+  background-image: radial-gradient(rgb(var(--accent-rgb) / 0.14) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+/* ---------- acessibilidade: respeita quem prefere menos movimento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .hero-word,
+  .hero-fade {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+
+  .hero-zoom,
+  .marquee-track,
+  .animate-float,
+  .glint,
+  .btn-accent::after {
+    animation: none !important;
+  }
+}

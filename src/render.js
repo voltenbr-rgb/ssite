@@ -2,6 +2,7 @@
 import { makeTatico } from './tpl-tatico.js';
 import { makeAtelie } from './tpl-atelie.js';
 import { makeVendas } from './tpl-vendas.js';
+import { makeVendas2 } from './tpl-vendas2.js';
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => {
@@ -307,6 +308,7 @@ ${body}
 const tatico = makeTatico({ e, safeUrl, color, digits, bookingModal, loop, bookingInfo });
 const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo });
 const vendas = makeVendas({ e, safeUrl, color });
+const vendas2 = makeVendas2({ e, safeUrl, color });
 
 export const TEMPLATES = {
   glamour: {
@@ -344,6 +346,15 @@ export const TEMPLATES = {
     tags: ['Curso', 'Infoproduto', 'Mentoria', 'Lançamento'],
     render: vendas.render,
     theme: { accent: '#10b981', accent2: '#34d399', bg: '#090a0d', cream: '#f8fafc' },
+  },
+  vendas2: {
+    id: 'vendas2',
+    name: 'Vendas escuro',
+    desc: 'Página de venda mais escura e moderna: foto ao fundo da capa, título animado, passos que acendem, vídeo, oferta com vagas e garantia com selo dourado.',
+    thumb: '/static/models/vendas2.jpg',
+    tags: ['Curso', 'Infoproduto', 'Mentoria', 'Lançamento'],
+    render: vendas2.render,
+    theme: { accent: '#48d576', accent2: '#9be7b5', bg: '#080a09', cream: '#f4f6f4' },
   },
 };
 
