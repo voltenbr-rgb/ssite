@@ -53,7 +53,7 @@ export function LinksTab({ guestUrl, wallUrl }: { guestUrl: string; wallUrl: str
         <p className="font-medium text-ink">Dicas para o telão</p>
         <ul className="mt-2 list-inside list-disc space-y-1">
           <li><b>F</b> alterna tela cheia · <b>Espaço</b> pausa/retoma · <b>← →</b> navegam entre mensagens.</li>
-          <li>Desative o descanso de tela/suspensão do notebook durante a festa.</li>
+          <li>O telão pede para a tela <b>ficar sempre acesa</b> enquanto estiver aberto (Chrome, Edge e Safari). Mesmo assim, deixe o notebook <b>ligado na tomada</b> e, por garantia, desligue a suspensão nas configurações de energia.</li>
           <li>O telão se atualiza sozinho a cada poucos segundos — se a internet cair, ele continua exibindo e reconecta sozinho.</li>
         </ul>
       </div>

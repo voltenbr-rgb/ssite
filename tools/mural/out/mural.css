@@ -818,6 +818,12 @@
       border-color: color-mix(in oklab, var(--color-rose) 30%, transparent);
     }
   }
+  .border-rose\/40 {
+    border-color: color-mix(in srgb, #c98e86 40%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, var(--color-rose) 40%, transparent);
+    }
+  }
   .bg-blush\/50 {
     background-color: color-mix(in srgb, #efdcd3 50%, transparent);
     @supports (color: color-mix(in lab, red, red)) {

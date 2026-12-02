@@ -213,8 +213,8 @@ ${kind === 'guest' ? '' : '<meta name="robots" content="noindex">'}
 <meta name="theme-color" content="${kind === 'wall' ? '#15110f' : '#fbf7f1'}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="/static/mural/mural.css?v=1">
+<link rel="stylesheet" href="/static/mural/mural.css?v=2">
 </head><body class="min-h-dvh bg-ivory text-ink antialiased"><div id="root"></div>
 <script>window.__MURAL=${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>
-<script src="/static/mural/${kind}.js?v=1"></script></body></html>`;
+<script src="/static/mural/${kind}.js?v=2"></script></body></html>`;
 }

@@ -175,6 +175,44 @@ export function Wall({ slug, initialBride }: { slug: string; initialBride: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentId, paused, tick, goTo, pickNext, scrolling, cfg]);
 
+  // ---------- Tela sempre acesa ----------
+  // Pede ao navegador para não apagar a tela nem entrar em descanso enquanto o telão estiver aberto.
+  // O navegador solta esse pedido quando a aba fica escondida; por isso pedimos de novo ao voltar.
+  const [awake, setAwake] = useState<boolean | null>(null);
+  useEffect(() => {
+    type WL = { release: () => Promise<void>; addEventListener: (t: string, f: () => void) => void };
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WL> } };
+    if (!nav.wakeLock) {
+      setAwake(false);
+      return;
+    }
+    let lock: WL | null = null;
+    let alive = true;
+    const ask = async () => {
+      if (!alive || document.visibilityState !== "visible") return;
+      try {
+        lock = await nav.wakeLock!.request("screen");
+        setAwake(true);
+        lock.addEventListener("release", () => alive && setAwake(false));
+      } catch {
+        setAwake(false);
+      }
+    };
+    const onVis = () => document.visibilityState === "visible" && ask();
+    ask();
+    document.addEventListener("visibilitychange", onVis);
+    // alguns navegadores só liberam depois de um toque/clique na página
+    window.addEventListener("pointerdown", onVis);
+    window.addEventListener("keydown", onVis);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pointerdown", onVis);
+      window.removeEventListener("keydown", onVis);
+      lock?.release().catch(() => {});
+    };
+  }, []);
+
   // ---------- Fullscreen / teclado / cursor ----------
   const toggleFull = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -231,6 +269,11 @@ export function Wall({ slug, initialBride }: { slug: string; initialBride: strin
           </span>
           {offline ? "reconectando…" : `${list.length} ${list.length === 1 ? "mensagem" : "mensagens"}`}
           {paused && <span className="rounded-full border border-ivory/20 px-2 py-0.5 text-ivory/70">pausado</span>}
+          {awake === false && showUi && (
+            <span title="Toque ou clique na tela para manter acesa" className="rounded-full border border-rose/40 px-2 py-0.5 text-rose">
+              toque na tela para mantê-la acesa
+            </span>
+          )}
         </div>
       </header>
 
