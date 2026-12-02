@@ -183,3 +183,5 @@ h1{margin:0;font:600 clamp(2.5rem,5.6vw,4.4rem)/1.02 Outfit,sans-serif;letter-sp
 @media (max-width:700px){.plans{grid-template-columns:1fr}}
 .plan .incl{grid-template-columns:1fr;grid-row:auto;gap:10px}
 .plan .incl li{color:#222}.plan.hot .incl li{color:#eee}
+.slug-strip{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:12px 16px;margin-bottom:14px}
+.slug-strip b{overflow-wrap:anywhere;flex:1 1 160px;min-width:0}

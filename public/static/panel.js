@@ -875,6 +875,8 @@
     box.append(topline('Editar página', 'Toque numa seção para editar. A prévia atualiza sozinha.',
       h('button', { class: 'btn btn-line pv-open', type: 'button', onclick: () => { pvCol.classList.add('open'); refreshPreview(); } }, icon(IC.eye, 18), 'Pré-visualizar'),
       h('a', { class: 'btn btn-line', href: S.me.url, target: '_blank', rel: 'noopener' }, 'Abrir página')));
+    box.append(h('div', { class: 'card slug-strip' }, h('span', { class: 'muted small' }, 'Endereço: '), h('b', {}, S.me.url.replace(/^https?:\/\//, '')),
+      h('a', { class: 'btn btn-line btn-sm', href: '#conta', onclick: () => setTimeout(() => document.getElementById('endereco')?.scrollIntoView({ behavior: 'smooth' }), 300) }, 'Trocar endereço')));
     const tplNow = S.cfg.template || 'glamour';
     const fits = (x) => (!x.tpl || x.tpl.includes(tplNow)) && (!x.not || !x.not.includes(tplNow)) && (!x.when || x.when(S.cfg));
     const sections = h('div', { class: 'sections' }, SECTIONS.filter(fits).map((sec) => {
@@ -930,6 +932,20 @@
       h('div', { class: 'slug-row' }, slugIn, root ? h('span', { class: 'slug-sfx' }, '.' + root) : null),
       h('span', { id: 'c_slug_prev', class: 'url-prev' }, 'Sua página: ', slugPrev), slugMsg,
       h('small', {}, `Para entrar no painel, use seu telefone, e-mail ou o nome do link (${me.username}).`));
+    const saveSlug = async () => {
+      const ns = slugify(slugIn.value);
+      if (!ns || ns === me.slug) { toast('Digite um endereço novo.', true); return; }
+      if (!confirm(`Trocar o endereço para ${root ? ns + '.' + root : ns}?\n\nO endereço antigo (${me.slug}) vai parar de funcionar. Se você já divulgou o link antigo, atualize onde ele aparece (Instagram, WhatsApp, cartões).`)) return;
+      try {
+        await api('/api/me', { method: 'PUT', body: JSON.stringify({ business_name: me.business_name, owner_name: me.owner_name, email: me.email || '', whatsapp: me.whatsapp, segment: me.segment, slug: ns }) });
+        await loadMe(); await loadPages(); toast('Endereço trocado!'); pageConta();
+      } catch (x) { toast(x.message, true); }
+    };
+    const slugCard = h('div', { class: 'card', id: 'endereco', style: 'display:flex;flex-direction:column;gap:12px;margin-bottom:16px' },
+      h('h2', {}, 'Endereço da página'),
+      h('p', { class: 'muted', style: 'margin:0' }, 'É o link que seus clientes abrem. Escolha algo curto e fácil de lembrar.'),
+      slugField,
+      h('div', {}, h('button', { class: 'btn btn-main', type: 'button', onclick: saveSlug }, 'Trocar endereço')));
     // Foto de perfil desta página + sair da conta
     const avImg = h('span', { class: 'prof-pic' });
     const paint = (src) => avImg.replaceChildren(src ? h('img', { src, alt: 'Foto de perfil' }) : initialsOf(me.business_name));
@@ -944,13 +960,12 @@
           h('button', { type: 'button', class: 'btn btn-lime btn-sm', onclick: async () => { const r = await pickMedia({ kind: 'image' }); const v = Array.isArray(r) ? r[0] : r; const src = v && (typeof v === 'string' ? v : v.url || v.src); if (src) setAvatar(src); } }, 'Trocar foto'),
           me.avatar_custom ? h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => setAvatar('') }, 'Usar foto da capa') : null)),
       h('button', { type: 'button', class: 'btn btn-line btn-sm prof-out', onclick: logout }, icon(IC.out, 16), 'Sair da conta'));
-    box.append(prof, notifCard());
+    box.append(slugCard, prof, notifCard());
     const form = h('form', { class: 'card', style: 'display:flex;flex-direction:column;gap:14px;margin-bottom:16px' },
       h('h2', {}, 'Seus dados'),
-      h('div', { class: 'formgrid' }, F('business_name', 'Nome do negócio', me.business_name), F('owner_name', 'Seu nome', me.owner_name), F('email', 'E-mail', me.email, { type: 'email' }), F('whatsapp', 'WhatsApp', phoneFmt(me.whatsapp), { inputmode: 'tel' }), h('div', { class: 'f' }, h('label', { for: 'c_segment' }, 'Segmento'), segSel),
-        slugField),
+      h('div', { class: 'formgrid' }, F('business_name', 'Nome do negócio', me.business_name), F('owner_name', 'Seu nome', me.owner_name), F('email', 'E-mail', me.email, { type: 'email' }), F('whatsapp', 'WhatsApp', phoneFmt(me.whatsapp), { inputmode: 'tel' }), h('div', { class: 'f' }, h('label', { for: 'c_segment' }, 'Segmento'), segSel)),
       h('div', {}, h('button', { class: 'btn btn-main', type: 'submit' }, 'Salvar dados')));
-    form.addEventListener('submit', async (e) => { e.preventDefault(); try { const d = Object.fromEntries(new FormData(form)); d.slug = slugify(d.slug || me.slug); const changedSlug = d.slug !== me.slug; await api('/api/me', { method: 'PUT', body: JSON.stringify(d) }); await loadMe(); toast(changedSlug ? 'Link da página atualizado!' : 'Dados salvos.'); if (changedSlug) pageConta(); } catch (x) { toast(x.message, true); } });
+    form.addEventListener('submit', async (e) => { e.preventDefault(); try { const d = Object.fromEntries(new FormData(form)); d.slug = me.slug; const changedSlug = false; await api('/api/me', { method: 'PUT', body: JSON.stringify(d) }); await loadMe(); toast(changedSlug ? 'Link da página atualizado!' : 'Dados salvos.'); if (changedSlug) pageConta(); } catch (x) { toast(x.message, true); } });
     const pwBar = h('span'), pwHint = h('small', { class: 'muted', 'aria-live': 'polite' }, 'De 4 a 8 caracteres.');
     const pwMeter = h('div', {}, h('span', { class: 'pw-meter', 'aria-hidden': 'true' }, pwBar), pwHint);
     const pw = h('form', { class: 'card', style: 'display:flex;flex-direction:column;gap:14px;margin-bottom:16px' }, h('h2', {}, 'Trocar senha'),
