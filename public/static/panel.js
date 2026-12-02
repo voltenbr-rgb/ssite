@@ -225,6 +225,19 @@
   }
 
   /* ---------- Início (métricas) ---------- */
+  // Páginas do tipo "mural de casamento": atalhos para o painel do mural, o telão e a página do convidado
+  function muralCard() {
+    const u = S.me.url;
+    const tile = (href, ic, t, d, main) => h('a', { class: 'mural-tile' + (main ? ' mt-main' : ''), href, target: main ? null : '_blank', rel: 'noopener' }, h('span', { class: 'mt-ic' }, ic), h('b', {}, t), h('small', {}, d));
+    return h('section', { class: 'card mural-card' },
+      h('h2', {}, 'Mural do casamento'),
+      h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'Os convidados mandam recados e fotos pelo link (ou QR Code) e tudo aparece no telão da festa.'),
+      h('div', { class: 'mural-tiles' },
+        tile('/painel/mural', '💌', 'Painel do mural', 'Aprovar recados, efeitos do telão, QR Code e livro em PDF', true),
+        tile(u + '/telao', '📺', 'Abrir telão', 'No notebook ligado à TV ou projetor'),
+        tile(u, '📱', 'Página do convidado', u.replace(/^https?:\/\//, ''))));
+  }
+
   async function pageInicio() {
     const box = h('div');
     layout(box);
@@ -343,7 +356,7 @@
         h('div', { class: 'hscroll pg-list' }, P.pages.map(card), h('button', { type: 'button', class: 'pg-new', onclick: addPageDialog }, icon(IC.plus, 22), P.pages.length >= P.max ? 'Liberar mais páginas' : 'Adicionar página')));
     }
     holder.replaceWith(
-      head,
+      head, S.me.template === 'mural' ? muralCard() : '',
       st.pending ? h('div', { class: 'banner info' }, h('span', {}, `Você tem ${st.pending} pedido${st.pending > 1 ? 's' : ''} novo${st.pending > 1 ? 's' : ''} para confirmar.`), h('a', { href: '#agendamentos', class: 'btn btn-main btn-sm' }, 'Ver agora')) : '',
       h('div', { class: 'ws-grid' }, h('div', { class: 'ws-col' }, pagesSec, leads, highlights), summary));
   }
@@ -865,6 +878,7 @@
   }
 
   async function pagePagina() {
+    if (S.me.template === 'mural') { const box = h('div'); layout(box); box.append(topline('Mural', 'Tudo do mural fica no painel do mural.'), muralCard()); return; }
     if (!S.cfg) { const r = await api('/api/page'); S.cfg = r.config; S.saved = JSON.stringify(S.cfg); }
     const box = h('div'); layout(box);
     const save = async () => {

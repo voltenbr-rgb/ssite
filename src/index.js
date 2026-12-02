@@ -4,6 +4,7 @@ import { renderPage, renderLegalPage, TEMPLATES, templateList } from './render.j
 import { freeSlots, durationOf, toMin } from './agenda.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
+import { muralApi, muralPage, isMural } from './mural.js';
 
 const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
@@ -78,18 +79,39 @@ async function avatarOf(env, t) {
   return md ? '/m/' + md.id : '';
 }
 
-async function serveTenantPage(env, slug, embed = false, base = '', legal = null) {
+async function serveTenantPage(env, slug, embed = false, base = '', legal = null, kind = 'page', url = null) {
   const t = await getTenantBySlug(env, slug);
   if (!t) return html(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Página não encontrada</title><body style="font-family:system-ui;background:#0F0A10;color:#F7F0E6;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center"><div><h1>Página não encontrada</h1><p>Confira o endereço digitado.</p></div>`, 404);
   const state = tenantState(await accountOf(env, t));
   const cfg = (await getConfig(env, t.id)) || defaultConfig({ businessName: t.business_name, ownerName: t.owner_name, whatsapp: t.whatsapp });
   const offline = state === 'blocked' || state === 'expired';
+  if (isMural(cfg) && !offline && !legal) {
+    return html(muralPage(kind === 'wall' ? 'wall' : 'guest', { t, cfg, urls: muralUrls(env, url, t) }), 200, { 'Cache-Control': 'no-cache' });
+  }
   if (legal) {
     const doc = offline ? null : renderLegalPage(t, cfg, legal, { base });
     if (!doc) return html('<!doctype html><meta charset="utf-8"><title>Não encontrado</title><p style="font-family:system-ui">Página não encontrada.</p>', 404);
     return html(doc, 200, { 'Cache-Control': 'no-cache' });
   }
   return html(renderPage(t, cfg, { offline, embed, base }), 200, { 'Cache-Control': 'no-cache' });
+}
+
+// Endereços do mural: página do convidado e telão (no domínio oficial, slug.ssite.com.br)
+function muralUrls(env, url, t) {
+  const guest = publicUrl(env, url, t.slug);
+  return { guest, wall: guest + '/telao' };
+}
+
+// apaga as fotos do mural de uma página (quando a conta é excluída)
+async function dropMuralPhotos(env, id) {
+  try {
+    let cursor;
+    do {
+      const r = await env.MEDIA.list({ prefix: `mu/${id}/`, cursor });
+      for (const k of r.keys) await env.MEDIA.delete(k.name);
+      cursor = r.list_complete ? null : r.cursor;
+    } while (cursor);
+  } catch (_) {}
 }
 
 /* ---------------- validação da configuração ---------------- */
@@ -319,7 +341,7 @@ async function api(request, env, url) {
     return json({ ok: true, id: res.id, slug });
   }
 
-  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1 }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
+  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), template: (await env.DB.prepare("SELECT json_extract(config, '$.template') AS tp FROM pages WHERE tenant_id = ?").bind(t.id).first())?.tp || '', avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1 }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
   if (p === '/api/me' && m === 'PUT') {
     const d = await body(request);
     const email = clean(d.email, 120).toLowerCase();
@@ -569,14 +591,17 @@ async function adminApi(request, env, url, secure) {
     for (const k of kids.results) {
       const km = await env.DB.prepare('SELECT id FROM media WHERE tenant_id = ?').bind(k.id).all();
       for (const x of km.results) { try { await env.MEDIA.delete(`m/${x.id}`); } catch (_) {} }
-      await env.DB.batch(['media', 'events', 'bookings', 'pages'].map((tb) => env.DB.prepare(`DELETE FROM ${tb} WHERE tenant_id = ?`).bind(k.id)).concat([env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(k.id)]));
+      await dropMuralPhotos(env, k.id);
+      await env.DB.batch(['media', 'events', 'bookings', 'mural_messages', 'pages'].map((tb) => env.DB.prepare(`DELETE FROM ${tb} WHERE tenant_id = ?`).bind(k.id)).concat([env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(k.id)]));
     }
     const media = await env.DB.prepare('SELECT id FROM media WHERE tenant_id = ?').bind(t.id).all();
     for (const x of media.results) { try { await env.MEDIA.delete(`m/${x.id}`); } catch (_) {} }
+    await dropMuralPhotos(env, t.id);
     await env.DB.batch([
       env.DB.prepare('DELETE FROM media WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM events WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM bookings WHERE tenant_id = ?').bind(t.id),
+      env.DB.prepare('DELETE FROM mural_messages WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM pages WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM sessions WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(t.id),
@@ -648,20 +673,25 @@ export default {
         return new Response(obj.value, { headers: { 'Content-Type': obj.metadata?.ct || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'none' } });
       }
 
+      if (p.startsWith('/api/mural/')) return await muralApi(request, env, url, {
+        getTenantBySlug, getConfig, currentTenant, urls: (t) => muralUrls(env, url, t),
+        offline: async (t) => ['blocked', 'expired'].includes(tenantState(await accountOf(env, t))),
+      });
       if (p.startsWith('/api/')) return await api(request, env, url);
 
       // subdomínio do assinante: slug.ssite.com.br
       if (root && host.endsWith('.' + root)) {
         const sub = host.slice(0, -(root.length + 1));
         if (sub && sub !== 'www' && sub !== 'app') {
-          if (p === '/' || p === '') return await serveTenantPage(env, sub);
+          if (p === '/' || p === '') return await serveTenantPage(env, sub, false, '', null, 'page', url);
+          if (p === '/telao') return await serveTenantPage(env, sub, false, '', null, 'wall', url);
           if (p === '/termos' || p === '/privacidade') return await serveTenantPage(env, sub, false, '', p.slice(1));
           return Response.redirect(`https://${sub}.${root}/`, 302);
         }
       }
 
-      const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade))?\/?$/);
-      if (sm) return await serveTenantPage(env, sm[1], url.searchParams.has('embed'), `/s/${sm[1]}`, sm[2] || null);
+      const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade|telao))?\/?$/);
+      if (sm) return await serveTenantPage(env, sm[1], url.searchParams.has('embed'), `/s/${sm[1]}`, sm[2] === 'telao' ? null : sm[2] || null, sm[2] === 'telao' ? 'wall' : 'page', url);
 
       const B = brand(env);
       if (p === '/') {
@@ -672,6 +702,7 @@ export default {
       }
       if (p === '/cadastro') return html(signupPage({ brand: B, segments: SEGMENTS, trialDays: TRIAL_DAYS, root, templates: templateList() }));
       if (p === '/entrar') return html(loginPage({ brand: B }));
+      if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });
       if (p === '/admin') return html(appShell({ brand: B, kind: 'admin' }), 200, { 'Cache-Control': 'no-store' });
 
