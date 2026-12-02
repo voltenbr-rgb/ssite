@@ -1,6 +1,7 @@
 // Gera o HTML da página pública de um assinante a partir da configuração (JSON).
 import { makeTatico } from './tpl-tatico.js';
 import { makeAtelie } from './tpl-atelie.js';
+import { makeVendas } from './tpl-vendas.js';
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => {
@@ -305,6 +306,7 @@ ${body}
    Para adicionar um modelo: crie a função render e registre aqui. */
 const tatico = makeTatico({ e, safeUrl, color, digits, bookingModal, loop, bookingInfo });
 const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo });
+const vendas = makeVendas({ e, safeUrl, color });
 
 export const TEMPLATES = {
   glamour: {
@@ -333,6 +335,15 @@ export const TEMPLATES = {
     tags: ['Cabelo', 'Sobrancelha', 'Maquiagem', 'Estética'],
     render: atelie.render,
     theme: { accent: '#d9b98a', accent2: '#c4122f', bg: '#0b0a0a', cream: '#f4efe9' },
+  },
+  vendas: {
+    id: 'vendas',
+    name: 'Vendas',
+    desc: 'Página de venda de curso ou produto: oferta com vagas, depoimentos em conversa, garantia e perguntas. O botão leva para o pagamento.',
+    thumb: '/static/models/vendas.jpg',
+    tags: ['Curso', 'Infoproduto', 'Mentoria', 'Lançamento'],
+    render: vendas.render,
+    theme: { accent: '#10b981', accent2: '#34d399', bg: '#090a0d', cream: '#f8fafc' },
   },
 };
 
