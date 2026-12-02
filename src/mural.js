@@ -7,6 +7,7 @@ const MAX_MESSAGE = 500;
 const MAX_PHOTO = 4 * 1024 * 1024;
 const MAX_PER_EVENT = 3000;
 const EFFECTS = ['fade', 'subir', 'zoom', 'girar'];
+const KEEP_MAX_DAYS = 60; // recados e fotos ficam guardados no máximo 2 meses após o casamento
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 const err = (error, status = 400) => json({ error }, status);
@@ -42,7 +43,7 @@ function ev(cfg) {
     scrollSpeed: Number(m.scrollSpeed) || 60,
     scrollColumns: m.scrollColumns === 1 ? 1 : 2,
     showPhotos: m.showPhotos !== false,
-    exportDays: Number(m.exportDays) || 60,
+    exportDays: Math.min(Number(m.exportDays) || KEEP_MAX_DAYS, KEEP_MAX_DAYS),
     eventDate: isNaN(new Date(m.eventDate)) ? d.eventDate : new Date(m.eventDate).toISOString(),
   };
 }
@@ -112,7 +113,7 @@ export async function muralApi(request, env, url, h) {
       if (typeof b.brideName === 'string' && b.brideName.trim()) patch.brideName = b.brideName.trim().slice(0, 40);
       if (typeof b.intro === 'string') patch.intro = b.intro.trim().slice(0, 200) || cur.intro;
       if (typeof b.eventDate === 'string' && !isNaN(new Date(b.eventDate))) patch.eventDate = new Date(b.eventDate).toISOString();
-      if (typeof b.exportDays === 'number' && b.exportDays >= 7 && b.exportDays <= 365) patch.exportDays = Math.round(b.exportDays);
+      if (typeof b.exportDays === 'number' && b.exportDays >= 7 && b.exportDays <= KEEP_MAX_DAYS) patch.exportDays = Math.round(b.exportDays);
       const next = { ...cfg, mural: { ...(cfg.mural || {}), ...patch } };
       if (Object.keys(patch).length) await env.DB.prepare("UPDATE pages SET config = ?, updated_at = datetime('now') WHERE tenant_id = ?").bind(JSON.stringify(next), t.id).run();
       // ao voltar para publicação automática, aprova as pendentes se a noiva pediu
@@ -213,8 +214,39 @@ ${kind === 'guest' ? '' : '<meta name="robots" content="noindex">'}
 <meta name="theme-color" content="${kind === 'wall' ? '#15110f' : '#fbf7f1'}">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Jost:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="/static/mural/mural.css?v=2">
+<link rel="stylesheet" href="/static/mural/mural.css?v=3">
 </head><body class="min-h-dvh bg-ivory text-ink antialiased"><div id="root"></div>
 <script>window.__MURAL=${JSON.stringify(boot).replace(/</g, '\\u003c')}</script>
-<script src="/static/mural/${kind}.js?v=2"></script></body></html>`;
+<script src="/static/mural/${kind}.js?v=3"></script></body></html>`;
+}
+
+/**
+ * Limpeza diária (cron): apaga recados e fotos dos murais cujo prazo (data do casamento + dias) já passou.
+ * Os números de visitas (tabela events) não são tocados.
+ * Apaga no máximo 400 fotos por execução (limite de operações por execução); o resto sai no dia seguinte.
+ */
+export async function cleanupMurals(env) {
+  const pages = await env.DB.prepare("SELECT tenant_id, config FROM pages WHERE json_extract(config, '$.template') = 'mural'").all();
+  const now = Date.now();
+  let budget = 400;
+  for (const pg of pages.results) {
+    let cfg;
+    try { cfg = JSON.parse(pg.config); } catch { continue; }
+    const e = ev(cfg);
+    const until = new Date(e.eventDate).getTime() + e.exportDays * 86400000 + 86400000; // 1 dia de folga
+    if (now <= until) continue;
+    const rows = await env.DB.prepare('SELECT id, photo FROM mural_messages WHERE tenant_id = ? LIMIT ?').bind(pg.tenant_id, Math.max(budget, 1)).all();
+    if (!rows.results.length) continue;
+    const done = [];
+    for (const r of rows.results) {
+      if (r.photo) {
+        if (budget <= 0) break;
+        try { await env.MEDIA.delete(`mu/${pg.tenant_id}/${r.photo}`); budget--; } catch { continue; }
+      }
+      done.push(r.id);
+    }
+    for (let i = 0; i < done.length; i += 90)
+      await env.DB.prepare(`DELETE FROM mural_messages WHERE tenant_id = ? AND id IN (${done.slice(i, i + 90).map(() => '?').join(',')})`).bind(pg.tenant_id, ...done.slice(i, i + 90)).run();
+    if (budget <= 0) break;
+  }
 }

@@ -4,7 +4,7 @@ import { renderPage, renderLegalPage, TEMPLATES, templateList } from './render.j
 import { freeSlots, durationOf, toMin } from './agenda.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
-import { muralApi, muralPage, isMural } from './mural.js';
+import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
 
 const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
@@ -631,6 +631,7 @@ export default {
   // roda sozinho uma vez por dia (configurado em wrangler.jsonc → triggers)
   async scheduled(event, env, ctx) {
     ctx.waitUntil(cleanupBookings(env));
+    ctx.waitUntil(cleanupMurals(env).catch((e) => console.log('limpeza do mural falhou', e)));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);

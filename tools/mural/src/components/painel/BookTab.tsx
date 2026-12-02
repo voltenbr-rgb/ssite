@@ -91,10 +91,10 @@ export function BookTab({ settings, messages, onSave }: Props) {
         >
           {settings.exportAvailable ? (
             <>
-              ⏳ Disponível até <b>{formatDate(settings.exportExpiresAt)}</b> ({daysLeft} {daysLeft === 1 ? "dia restante" : "dias restantes"}). Baixe e guarde uma cópia!
+              ⏳ Disponível até <b>{formatDate(settings.exportExpiresAt)}</b> ({daysLeft} {daysLeft === 1 ? "dia restante" : "dias restantes"}). Baixe e guarde uma cópia! <b>Depois dessa data, os recados e as fotos são apagados do sistema.</b>
             </>
           ) : (
-            <>🔒 O prazo de exportação terminou em {formatDate(settings.exportExpiresAt)}. Estenda o prazo ao lado para liberar novamente.</>
+            <>🔒 O prazo terminou em {formatDate(settings.exportExpiresAt)}. Os recados e as fotos estão sendo apagados do sistema.</>
           )}
         </div>
 
@@ -152,7 +152,7 @@ export function BookTab({ settings, messages, onSave }: Props) {
         <div>
           <label className="mb-1.5 block text-xs font-medium uppercase tracking-[0.18em] text-muted">Disponível por</label>
           <div className="grid grid-cols-4 gap-2">
-            {[30, 45, 60, 90].map((d) => (
+            {[15, 30, 45, 60].map((d) => (
               <button
                 key={d}
                 onClick={() => setDays(d)}
@@ -166,7 +166,7 @@ export function BookTab({ settings, messages, onSave }: Props) {
             {date && !Number.isNaN(new Date(`${date}T12:00:00`).getTime())
               ? `Expira em ${formatDate(new Date(new Date(`${date}T12:00:00`).getTime() + days * DAY).toISOString())}. `
               : "Informe a data do casamento. "}
-            Recomendado: 1 a 2 meses após o evento.
+            Depois dessa data, os recados e as fotos são apagados automaticamente (no máximo 2 meses após o casamento).
           </p>
         </div>
         <button
