@@ -710,7 +710,7 @@ export default {
           FROM tenants t JOIN pages p ON p.tenant_id = t.id WHERE t.showcase > 0 AND t.status != 'blocked' ORDER BY t.showcase LIMIT 16`).all()).results;
         const demos = rows.map((r) => ({ slug: r.slug, name: r.business_name, segment: r.segment, tpl: r.tpl || 'glamour', embed: '/s/' + r.slug + '?embed=1', url: publicUrl(env, url, r.slug) }));
         const support = String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, '');
-        return html(landingPage({ brand: B, trialDays: TRIAL_DAYS, demos, templates: templateList(), support }));
+        return html(landingPage({ brand: B, trialDays: TRIAL_DAYS, demos, templates: templateList(), support, root: rootDomain(env) }));
       }
       if (p === '/cadastro') return html(signupPage({ brand: B, segments: SEGMENTS, trialDays: TRIAL_DAYS, root, templates: templateList() }));
       if (p === '/entrar') return html(loginPage({ brand: B }));

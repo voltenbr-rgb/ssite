@@ -1,5 +1,11 @@
 /* Página de apresentação: vitrine com notebook + celular mostrando páginas reais, ao vivo. */
 (function () {
+  // seções aparecem suavemente ao rolar (sem JS, tudo aparece normal)
+  document.documentElement.classList.add('js');
+  if ('IntersectionObserver' in window) {
+    var rio = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); rio.unobserve(x.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    [].forEach.call(document.querySelectorAll('.rv'), function (el) { rio.observe(el); });
+  } else [].forEach.call(document.querySelectorAll('.rv'), function (el) { el.classList.add('in'); });
   try { navigator.sendBeacon('/api/site-event', new Blob([JSON.stringify({ type: 'landing', label: document.referrer ? new URL(document.referrer).hostname : '' })], { type: 'application/json' })); } catch (_) {}
 
   // barra fixa "Criar minha página" no celular, depois que a capa sai da tela
@@ -104,6 +110,7 @@
     if (live) live.href = d.url;
     if (liveName) liveName.textContent = d.name;
     if (liveTpl) liveTpl.textContent = d.tpl;
+    var fh = stage.querySelector('.lp-fl-host'); if (fh) fh.textContent = d.host || '';
     chips.forEach(function (c, j) {
       var on = j === i;
       c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false');
