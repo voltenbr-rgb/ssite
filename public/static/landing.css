@@ -139,3 +139,18 @@ html,body{overflow-x:clip}
   .lp-tpls{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.lp-mq-track,.lp-chip.on .lp-bar,.lp-dot-live,.lp-vp::after{animation:none}}
+
+/* modelos: faixa que anda sozinha da direita para a esquerda (só a tela inicial, imagens leves) */
+.lp-models .sec-head{margin-bottom:18px}
+.lp-tpl-mq{overflow:hidden;padding:8px 0 18px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.lp-tpl-track{display:flex;width:max-content;animation:lpTpl 55s linear infinite;will-change:transform}
+.lp-tpl-mq:hover .lp-tpl-track,.lp-tpl-mq.hold .lp-tpl-track,.lp-tpl-mq:focus-within .lp-tpl-track{animation-play-state:paused}
+@keyframes lpTpl{to{transform:translateX(-50%)}}
+.lp-tpl-track .lp-tpl{flex:0 0 clamp(290px,24vw,320px);margin-right:16px}
+.lp-tpl-track .lp-tpl-img{aspect-ratio:4/3}
+.lp-tpl-track .lp-tpl-body{padding:14px 16px 16px;gap:6px}
+.lp-tpl-track .lp-tpl h3{font-size:21px}
+.lp-tpl-track .lp-for{font-size:15px;color:#444}
+@media (prefers-reduced-motion:reduce){.lp-tpl-track{animation:none}.lp-tpl-mq{overflow-x:auto}}
+.lp-tpl-track .lp-tpl-act{flex-wrap:nowrap;gap:6px;padding-top:12px}
+.lp-tpl-track .lp-tpl-act .btn-sm{padding:0 14px;font-size:13.5px;min-height:38px;white-space:nowrap}

@@ -11,6 +11,13 @@
     if (finalBox) new IntersectionObserver(function (es) { seenFinal = es[0].isIntersecting; upd(); }).observe(finalBox);
   }
 
+  // faixa de modelos: para ao tocar (celular) e volta a andar 3 s depois
+  var mq = document.querySelector('.lp-tpl-mq'), mqT;
+  if (mq) {
+    mq.addEventListener('touchstart', function () { clearTimeout(mqT); mq.classList.add('hold'); }, { passive: true });
+    mq.addEventListener('touchend', function () { clearTimeout(mqT); mqT = setTimeout(function () { mq.classList.remove('hold'); }, 3000); }, { passive: true });
+  }
+
   var demos = window.__DEMOS || [];
   var stage = document.getElementById('vitrine');
   if (!stage || !demos.length) return;
