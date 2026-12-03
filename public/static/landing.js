@@ -2,6 +2,16 @@
 (function () {
   // seções aparecem suavemente ao rolar (sem JS, tudo aparece normal)
   document.documentElement.classList.add('js');
+  // Modo leve: aparelho com pouca memória, processador fraco ou "economia de dados".
+  // Teste manual: ?leve=1 força o modo leve; ?completo=1 força o completo.
+  var qs = location.search, nav = navigator, conn = nav.connection || {};
+  var lite = /[?&]leve=1/.test(qs) || (!/[?&]completo=1/.test(qs) && ((nav.deviceMemory && nav.deviceMemory <= 4) || conn.saveData === true || (nav.hardwareConcurrency && nav.hardwareConcurrency <= 2)));
+  if (lite) document.documentElement.classList.add('lite');
+  // tudo que se mexe para quando sai da tela
+  if ('IntersectionObserver' in window) {
+    var pio = new IntersectionObserver(function (es) { es.forEach(function (x) { x.target.classList.toggle('paused', !x.isIntersecting); }); });
+    [].forEach.call(document.querySelectorAll('.lp-marquee,.lp-steps,.lp-bento,.lp-dark,.lp-sales2,.lp-stage'), function (el) { pio.observe(el); });
+  }
   if ('IntersectionObserver' in window) {
     var rio = new IntersectionObserver(function (es) { es.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); rio.unobserve(x.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
     [].forEach.call(document.querySelectorAll('.rv'), function (el) { rio.observe(el); });
@@ -21,10 +31,11 @@
   var mq = document.querySelector('.lp-tpl-mq'), tr = mq && mq.querySelector('.lp-tpl-track');
   if (tr && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     tr.classList.add('js');
-    var x = 0, half = 0, held = false, hover = false, sx = 0, ox = 0, last = 0, SPEED = 38; // px por segundo
+    var x = 0, half = 0, held = false, hover = false, sx = 0, ox = 0, last = 0, SPEED = 38, seen = true, running = false; // px por segundo
     var measure = function () { half = tr.scrollWidth / 2; };
     var wrap = function () { if (half) { while (x <= -half) x += half; while (x > 0) x -= half; } };
     var tick = function (t) {
+      if (!seen) { running = false; last = 0; return; } // fora da tela: para de redesenhar
       var dt = last ? Math.min(64, t - last) : 0; last = t;
       if (!held && !hover && !document.hidden) x -= SPEED * dt / 1000;
       wrap(); tr.style.transform = 'translate3d(' + x + 'px,0,0)';
@@ -37,7 +48,9 @@
     mq.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') hover = true; });
     mq.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') hover = false; });
     measure(); addEventListener('resize', measure); addEventListener('load', measure);
-    requestAnimationFrame(tick);
+    var start = function () { if (!running) { running = true; requestAnimationFrame(tick); } };
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[0].isIntersecting; if (seen) start(); }, { rootMargin: '100px' }).observe(mq);
+    start();
   }
 
   var demos = window.__DEMOS || [];
@@ -58,10 +71,12 @@
     f.style.transform = 'scale(' + k + ')';
   }
   function fitAll() { vps.forEach(function (vp) { [].forEach.call(vp.querySelectorAll('iframe'), function (f) { fit(f, vp); }); }); }
+  // quando o topo sai da tela, as páginas ao vivo deixam de ser desenhadas
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { stage.classList.toggle('offscreen', !es[0].isIntersecting); }).observe(stage);
 
   // rola a página de exemplo devagar, para mostrar mais do que só a capa
   function glide(f) {
-    if (reduce) return;
+    if (reduce || lite || f.tagName !== 'IFRAME') return;
     var t0 = 0, from = 0, dist = 0, ms = DUR - 4600;
     function step(t) {
       if (!f.isConnected || !f.classList.contains('on')) return;
@@ -76,9 +91,21 @@
     setTimeout(function () { requestAnimationFrame(step); }, 3000);
   }
 
+  // modo leve: imagem da tela inicial do modelo no lugar da página ao vivo
+  function still(d, vp) {
+    var box = document.createElement('div');
+    box.className = 'lp-still' + (+vp.dataset.w > 500 ? ' wide' : '');
+    box.style.background = d.bg || '#111';
+    var im = new Image(); im.src = d.thumb; im.alt = ''; im.decoding = 'async';
+    box.appendChild(im);
+    box.dataset.ok = '1';
+    vp.appendChild(box);
+    return box;
+  }
   function ensure(i) {
     if (frames[i]) return frames[i];
     var d = demos[i];
+    if (lite && d.thumb) { frames[i] = vps.map(function (vp) { return still(d, vp); }); return frames[i]; }
     frames[i] = vps.map(function (vp) {
       var f = document.createElement('iframe');
       f.src = d.embed; f.title = d.name; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.loading = 'eager';
@@ -88,6 +115,7 @@
         if (cur === i) { f.classList.add('on'); glide(f); }
       });
       vp.appendChild(f); fit(f, vp);
+      if (lite) f.loading = 'lazy';
       return f;
     });
     return frames[i];
@@ -96,7 +124,7 @@
   function trim() {
     Object.keys(frames).forEach(function (k) {
       k = +k;
-      if (k !== cur && k !== (cur + 1) % demos.length) { frames[k].forEach(function (f) { f.remove(); }); delete frames[k]; }
+      if (k !== cur && (lite || k !== (cur + 1) % demos.length)) { frames[k].forEach(function (f) { f.remove(); }); delete frames[k]; }
     });
   }
 
@@ -119,7 +147,8 @@
     var c = chips[i];
     if (c && chipBox) chipBox.scrollTo({ left: c.offsetLeft - chipBox.clientWidth / 2 + c.clientWidth / 2, behavior: user ? 'smooth' : 'auto' });
     schedule();
-    setTimeout(function () { if (cur === i && demos.length > 1) { ensure((i + 1) % demos.length); trim(); } }, 3500);
+    if (lite) trim(); // modo leve: só a página atual
+    else setTimeout(function () { if (cur === i && demos.length > 1) { ensure((i + 1) % demos.length); trim(); } }, 3500);
   }
 
   function schedule() {

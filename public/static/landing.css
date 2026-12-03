@@ -488,3 +488,18 @@ html.js .rv.in{opacity:1;transform:none}
 
 .lp-dark-list li > span svg{color:var(--lime)!important}
 @media (max-width:620px){.lp-dash{margin-bottom:70px}.lp-dwa{bottom:-58px}.lp-dash .lp-ex{bottom:-78px}}
+
+/* ===== desempenho ===== */
+/* modo leve: imagem da tela inicial no lugar da página ao vivo */
+.lp-still{position:absolute;inset:0;opacity:0;transition:opacity .6s;display:flex;justify-content:center;overflow:hidden}
+.lp-still.on{opacity:1}
+.lp-still img{width:100%;height:auto;align-self:flex-start;display:block}
+.lp-still.wide img{width:auto;height:100%;max-width:none;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 40px rgba(0,0,0,.5)}
+html.lite .lp-fl,html.lite .lp-dnotif,html.lite .lp-dwa{animation:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
+html.lite .lp-dwa{background:#0e4f3a}
+html.lite .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(236,236,236,.97)}
+html.lite .lp-orbit,html.lite .lp-snd i,html.lite .lp-dot-live,html.lite .lp-vp::after{animation:none}
+html.lite .lp-tpl-mq{-webkit-mask-image:none;mask-image:none}
+/* para todo mundo: o que sai da tela para de se mexer */
+.paused,.paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
+.lp-stage.offscreen .lp-vp iframe{visibility:hidden}

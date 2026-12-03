@@ -254,9 +254,9 @@ ${wa ? `<div><b>Atendimento</b><a href="${wa('Olá! Tenho uma dúvida sobre o ' 
 </div>
 <div class="lp-foot-b"><span class="muted small">© ${year} ${e(brand)}. Todos os direitos reservados.</span><a href="/admin" class="master-link">Área master</a></div>
 </div></footer>
-<script>window.__DEMOS=${JSON.stringify(demos.map((d) => ({ name: d.name, tpl: tplName(d.tpl), embed: d.embed, url: d.url, slug: d.slug, host: host(d.url) }))).replace(/</g, '\\u003c')}</script>
-<script src="/static/landing.js?v=5" defer></script>`,
-  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=12">' });
+<script>window.__DEMOS=${JSON.stringify(demos.map((d) => { const t = templates.find((x) => x.id === d.tpl) || {}; return { name: d.name, tpl: tplName(d.tpl), embed: d.embed, url: d.url, slug: d.slug, host: host(d.url), thumb: t.thumb || '', bg: (t.theme || {}).bg || '#111' }; })).replace(/</g, '\\u003c')}</script>
+<script src="/static/landing.js?v=6" defer></script>`,
+  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=13">' });
 }
 
 export function signupPage({ brand, segments, trialDays, root, templates = [] }) {
