@@ -35,6 +35,7 @@ const I = {
   link: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>',
 };
 
+const PHONE_CTA = { glamour: 'Agendar horário', tatico: 'Entrar no grupo', atelie: 'Chamar no WhatsApp', vendas: 'Quero agora', vendas2: 'Garantir minha vaga' };
 const TPL_EXTRA = {
   glamour: { for: 'Cílios, unhas, estética e beleza', tone: 'Escuro e colorido' },
   atelie: { for: 'Cabelo, sobrancelha e maquiagem', tone: 'Escuro com dourado' },
@@ -67,25 +68,12 @@ export function landingPage({ brand, trialDays, demos = [], templates = [], supp
     ['Funciona para vender curso ou produto?', 'Sim. Os modelos de Vendas têm oferta com vagas, depoimentos, garantia, perguntas e o botão que leva direto para o pagamento.'],
     ['Meus dados e os dos meus clientes ficam seguros?', 'Sim. Suas fotos, vídeos, textos e os dados dos seus clientes são só seus. Não vendemos nem compartilhamos com ninguém.'],
   ];
-  const muralCta = support
+  const muralCtaUnused = support
     ? `<a class="btn btn-main btn-sm" href="https://wa.me/${e(support)}?text=${encodeURIComponent('Olá! Quero o Mural de casamento para o meu evento.')}" target="_blank" rel="noopener">Contratar</a>`
     : '';
-  const tplCards = (copy) => templates.map((t) => {
-    const d = demoOf(t.id), x = TPL_EXTRA[t.id] || {}, ti = copy ? ' tabindex="-1"' : '';
-    return `<article class="lp-tpl"${copy ? ' aria-hidden="true"' : ''}>
-<div class="lp-mini"><div class="lp-mini-phone"><span class="lp-mini-notch" aria-hidden="true"></span><img src="${e(t.thumb)}" alt="${copy ? '' : 'Modelo ' + e(t.name) + ' aberto no celular'}" loading="lazy"></div></div>
-<div class="lp-tpl-body"><div class="lp-tpl-top"><h3>${e(t.name)}</h3>${x.tone ? `<span class="lp-tone">${e(x.tone)}</span>` : ''}</div>
-<p class="lp-for">${e(x.for || (t.tags || []).join(', '))}</p>
-<div class="lp-tpl-act"><a class="btn btn-main btn-sm" href="/cadastro?modelo=${e(t.id)}"${ti}>Usar este modelo</a>${d ? `<button type="button" class="btn btn-line btn-sm" data-show="${e(d.slug)}"${ti}>Ver ao vivo</button>` : ''}</div></div>
-</article>`;
-  }).join('');
-  const mural = demoOf('mural');
-  const muralCard = (copy) => `<article class="lp-tpl lp-tpl-mural"${copy ? ' aria-hidden="true"' : ''}>
-<div class="lp-mini" aria-hidden="true"><div class="lp-mini-phone"><span class="lp-mini-notch"></span><div class="lp-mural-thumb"><span class="lp-mt-ring">C</span><small>Mural do casamento</small><b>Clarice</b><span class="lp-mt-msg">“Felicidades ao casal!” <i>— Tia Helena</i></span><span class="lp-mt-form"><i></i><i></i><em>Enviar mensagem</em></span></div></div></div>
-<div class="lp-tpl-body"><div class="lp-tpl-top"><h3>Mural de casamento</h3><span class="lp-tone">Para eventos</span></div>
-<p class="lp-for">Recados e fotos dos convidados no telão</p>
-<div class="lp-tpl-act">${copy ? muralCta.replace('<a ', '<a tabindex="-1" ') : muralCta}${mural ? `<a class="btn btn-line btn-sm" href="${e(mural.url)}" target="_blank" rel="noopener"${copy ? ' tabindex="-1"' : ''}>Ver exemplo</a>` : ''}</div></div>
-</article>`;
+  // faixa de modelos: só celulares com a tela inicial de cada modelo (imagens leves)
+  const phones = (copy) => templates.map((t) => `<div class="lp-ph-item"${copy ? ' aria-hidden="true"' : ''}><div class="lp-ph2"><span class="lp-ph2-notch" aria-hidden="true"></span><span class="lp-scr" style="background:${e((t.theme || {}).bg || '#0c0c0c')}"><img src="${e(t.thumb)}" alt="${copy ? '' : 'Modelo ' + e(t.name) + ' no celular'}" loading="lazy" draggable="false"><span class="lp-scr-cta" style="background:${e((t.theme || {}).accent || '#CDF56A')}" aria-hidden="true">${e(PHONE_CTA[t.id] || 'Agendar pelo WhatsApp')}</span><span class="lp-scr-home" aria-hidden="true"></span></span></div></div>`).join('')
+    + `<div class="lp-ph-item" aria-hidden="true"><div class="lp-ph2"><span class="lp-ph2-notch"></span><span class="lp-scr"><span class="lp-mural-thumb"><span class="lp-mt-ring">C</span><small>Mural do casamento</small><b>Clarice</b><span class="lp-mt-msg">“Felicidades ao casal!” <i>— Tia Helena</i></span><span class="lp-mt-form"><i></i><i></i><em>Enviar mensagem</em></span></span><span class="lp-scr-home" aria-hidden="true" style="background:#2b2420"></span></span></div></div>`;
   const hero = demos.length ? `
 <div class="lp-stage" id="vitrine" aria-roledescription="carrossel" aria-label="Páginas reais feitas no ${e(brand)}">
 <div class="lp-glow" aria-hidden="true"></div>
@@ -124,7 +112,7 @@ export function landingPage({ brand, trialDays, demos = [], templates = [], supp
 <section id="modelos" class="sec lp-models"><div class="wrap">
 <div class="sec-head"><div><h2 class="h2">Modelos para cada negócio</h2><p class="muted" style="margin:8px 0 0">Todos com fotos em carrossel, vídeos, botão de WhatsApp e lindos no celular.</p></div><a href="/cadastro" class="btn btn-main btn-sm">Começar grátis</a></div>
 </div>
-<div class="lp-tpl-mq" role="region" aria-label="Modelos de página (passa sozinho; passe o mouse ou toque para parar)"><div class="lp-tpl-track">${tplCards(false)}${muralCard(false)}${tplCards(true)}${muralCard(true)}</div></div>
+<div class="lp-tpl-mq" role="region" aria-label="Modelos de página no celular (passa sozinho; toque e arraste para olhar)"><div class="lp-tpl-track">${phones(false)}${phones(true)}</div></div>
 </section>
 
 <section class="wrap sec">
@@ -194,8 +182,8 @@ ${faqs.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${e(a)}</p></detai
 <div class="foot-r"><span class="muted small">© ${year} ${e(brand)}. Todos os direitos reservados.</span><a href="/admin" class="master-link">Área master</a></div>
 </div></footer>
 <script>window.__DEMOS=${JSON.stringify(demos.map((d) => ({ name: d.name, tpl: tplName(d.tpl), embed: d.embed, url: d.url, slug: d.slug }))).replace(/</g, '\\u003c')}</script>
-<script src="/static/landing.js?v=2" defer></script>`,
-  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=6">' });
+<script src="/static/landing.js?v=4" defer></script>`,
+  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=10">' });
 }
 
 export function signupPage({ brand, segments, trialDays, root, templates = [] }) {

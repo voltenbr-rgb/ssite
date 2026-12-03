@@ -11,11 +11,27 @@
     if (finalBox) new IntersectionObserver(function (es) { seenFinal = es[0].isIntersecting; upd(); }).observe(finalBox);
   }
 
-  // faixa de modelos: para ao tocar (celular) e volta a andar 3 s depois
-  var mq = document.querySelector('.lp-tpl-mq'), mqT;
-  if (mq) {
-    mq.addEventListener('touchstart', function () { clearTimeout(mqT); mq.classList.add('hold'); }, { passive: true });
-    mq.addEventListener('touchend', function () { clearTimeout(mqT); mqT = setTimeout(function () { mq.classList.remove('hold'); }, 3000); }, { passive: true });
+  // faixa de celulares: anda sozinha da direita para a esquerda; segurou, para (e dá para arrastar); soltou, continua
+  var mq = document.querySelector('.lp-tpl-mq'), tr = mq && mq.querySelector('.lp-tpl-track');
+  if (tr && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    tr.classList.add('js');
+    var x = 0, half = 0, held = false, hover = false, sx = 0, ox = 0, last = 0, SPEED = 38; // px por segundo
+    var measure = function () { half = tr.scrollWidth / 2; };
+    var wrap = function () { if (half) { while (x <= -half) x += half; while (x > 0) x -= half; } };
+    var tick = function (t) {
+      var dt = last ? Math.min(64, t - last) : 0; last = t;
+      if (!held && !hover && !document.hidden) x -= SPEED * dt / 1000;
+      wrap(); tr.style.transform = 'translate3d(' + x + 'px,0,0)';
+      requestAnimationFrame(tick);
+    };
+    mq.addEventListener('pointerdown', function (ev) { held = true; sx = ev.clientX; ox = x; mq.classList.add('drag'); try { mq.setPointerCapture(ev.pointerId); } catch (_) {} });
+    mq.addEventListener('pointermove', function (ev) { if (held) { x = ox + (ev.clientX - sx); wrap(); } });
+    var up = function () { held = false; mq.classList.remove('drag'); };
+    mq.addEventListener('pointerup', up); mq.addEventListener('pointercancel', up); mq.addEventListener('lostpointercapture', up);
+    mq.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') hover = true; });
+    mq.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') hover = false; });
+    measure(); addEventListener('resize', measure); addEventListener('load', measure);
+    requestAnimationFrame(tick);
   }
 
   var demos = window.__DEMOS || [];
