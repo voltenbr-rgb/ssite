@@ -73,7 +73,7 @@ export function landingPage({ brand, trialDays, demos = [], templates = [], supp
   const tplCards = (copy) => templates.map((t) => {
     const d = demoOf(t.id), x = TPL_EXTRA[t.id] || {}, ti = copy ? ' tabindex="-1"' : '';
     return `<article class="lp-tpl"${copy ? ' aria-hidden="true"' : ''}>
-<div class="lp-tpl-img"><img src="${e(t.thumb)}" alt="Modelo ${e(t.name)}" loading="lazy"></div>
+<div class="lp-mini"><div class="lp-mini-phone"><span class="lp-mini-notch" aria-hidden="true"></span><img src="${e(t.thumb)}" alt="${copy ? '' : 'Modelo ' + e(t.name) + ' aberto no celular'}" loading="lazy"></div></div>
 <div class="lp-tpl-body"><div class="lp-tpl-top"><h3>${e(t.name)}</h3>${x.tone ? `<span class="lp-tone">${e(x.tone)}</span>` : ''}</div>
 <p class="lp-for">${e(x.for || (t.tags || []).join(', '))}</p>
 <div class="lp-tpl-act"><a class="btn btn-main btn-sm" href="/cadastro?modelo=${e(t.id)}"${ti}>Usar este modelo</a>${d ? `<button type="button" class="btn btn-line btn-sm" data-show="${e(d.slug)}"${ti}>Ver ao vivo</button>` : ''}</div></div>
@@ -81,7 +81,7 @@ export function landingPage({ brand, trialDays, demos = [], templates = [], supp
   }).join('');
   const mural = demoOf('mural');
   const muralCard = (copy) => `<article class="lp-tpl lp-tpl-mural"${copy ? ' aria-hidden="true"' : ''}>
-<div class="lp-tpl-img lp-mural-thumb" aria-hidden="true"><span class="lp-mt-ring">C</span><small>Mural do casamento</small><b>Clarice</b><span class="lp-mt-msg">“Felicidades ao casal!” <i>— Tia Helena</i></span></div>
+<div class="lp-mini" aria-hidden="true"><div class="lp-mini-phone"><span class="lp-mini-notch"></span><div class="lp-mural-thumb"><span class="lp-mt-ring">C</span><small>Mural do casamento</small><b>Clarice</b><span class="lp-mt-msg">“Felicidades ao casal!” <i>— Tia Helena</i></span><span class="lp-mt-form"><i></i><i></i><em>Enviar mensagem</em></span></div></div></div>
 <div class="lp-tpl-body"><div class="lp-tpl-top"><h3>Mural de casamento</h3><span class="lp-tone">Para eventos</span></div>
 <p class="lp-for">Recados e fotos dos convidados no telão</p>
 <div class="lp-tpl-act">${copy ? muralCta.replace('<a ', '<a tabindex="-1" ') : muralCta}${mural ? `<a class="btn btn-line btn-sm" href="${e(mural.url)}" target="_blank" rel="noopener"${copy ? ' tabindex="-1"' : ''}>Ver exemplo</a>` : ''}</div></div>
@@ -195,7 +195,7 @@ ${faqs.map(([q, a]) => `<details><summary>${e(q)}</summary><p>${e(a)}</p></detai
 </div></footer>
 <script>window.__DEMOS=${JSON.stringify(demos.map((d) => ({ name: d.name, tpl: tplName(d.tpl), embed: d.embed, url: d.url, slug: d.slug }))).replace(/</g, '\\u003c')}</script>
 <script src="/static/landing.js?v=2" defer></script>`,
-  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=4">' });
+  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=6">' });
 }
 
 export function signupPage({ brand, segments, trialDays, root, templates = [] }) {
