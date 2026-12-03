@@ -1,0 +1,118 @@
+/* Página de apresentação: vitrine com notebook + celular mostrando páginas reais, ao vivo. */
+(function () {
+  try { navigator.sendBeacon('/api/site-event', new Blob([JSON.stringify({ type: 'landing', label: document.referrer ? new URL(document.referrer).hostname : '' })], { type: 'application/json' })); } catch (_) {}
+
+  // barra fixa "Criar minha página" no celular, depois que a capa sai da tela
+  var sticky = document.querySelector('.lp-sticky'), heroCta = document.querySelector('.lp-copy .btn-main'), finalBox = document.querySelector('.lp-final');
+  if (sticky && heroCta && 'IntersectionObserver' in window) {
+    var seenHero = true, seenFinal = false;
+    var upd = function () { var on = !seenHero && !seenFinal; sticky.classList.toggle('on', on); sticky.setAttribute('aria-hidden', on ? 'false' : 'true'); var a = sticky.querySelector('a'); if (a) a.tabIndex = on ? 0 : -1; };
+    new IntersectionObserver(function (es) { seenHero = es[0].isIntersecting; upd(); }).observe(heroCta);
+    if (finalBox) new IntersectionObserver(function (es) { seenFinal = es[0].isIntersecting; upd(); }).observe(finalBox);
+  }
+
+  var demos = window.__DEMOS || [];
+  var stage = document.getElementById('vitrine');
+  if (!stage || !demos.length) return;
+  var vps = [].slice.call(stage.querySelectorAll('.lp-vp'));
+  var chips = [].slice.call(document.querySelectorAll('.lp-chip'));
+  var chipBox = document.querySelector('.lp-chips');
+  var live = stage.querySelector('.lp-live'), liveName = stage.querySelector('.lp-live-name'), liveTpl = stage.querySelector('.lp-live-tpl');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var DUR = 11000, cur = -1, timer = null, visible = true, hovering = false, frames = {};
+  document.documentElement.style.setProperty('--dur', DUR / 1000 + 's');
+
+  function fit(f, vp) {
+    var w = +vp.dataset.w, k = vp.clientWidth / w;
+    f.style.width = w + 'px';
+    f.style.height = Math.ceil(vp.clientHeight / k) + 'px';
+    f.style.transform = 'scale(' + k + ')';
+  }
+  function fitAll() { vps.forEach(function (vp) { [].forEach.call(vp.querySelectorAll('iframe'), function (f) { fit(f, vp); }); }); }
+
+  // rola a página de exemplo devagar, para mostrar mais do que só a capa
+  function glide(f) {
+    if (reduce) return;
+    var t0 = 0, from = 0, dist = 0, ms = DUR - 4600;
+    function step(t) {
+      if (!f.isConnected || !f.classList.contains('on')) return;
+      try {
+        var w = f.contentWindow, d = w.document, se = d.scrollingElement || d.documentElement;
+        if (!t0) { t0 = t; from = se.scrollTop; dist = Math.min(se.scrollHeight - w.innerHeight, w.innerHeight * 2.6) - from; }
+        var p = Math.min(1, (t - t0) / ms), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        w.scrollTo({ top: from + dist * e, behavior: 'instant' });
+        if (p < 1) requestAnimationFrame(step);
+      } catch (_) {}
+    }
+    setTimeout(function () { requestAnimationFrame(step); }, 3000);
+  }
+
+  function ensure(i) {
+    if (frames[i]) return frames[i];
+    var d = demos[i];
+    frames[i] = vps.map(function (vp) {
+      var f = document.createElement('iframe');
+      f.src = d.embed; f.title = d.name; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.loading = 'eager';
+      f.addEventListener('load', function () {
+        f.dataset.ok = '1';
+        try { f.contentWindow.scrollTo(0, 0); } catch (_) {}
+        if (cur === i) { f.classList.add('on'); glide(f); }
+      });
+      vp.appendChild(f); fit(f, vp);
+      return f;
+    });
+    return frames[i];
+  }
+  // mantém carregadas só a página atual e a próxima (economiza internet e memória)
+  function trim() {
+    Object.keys(frames).forEach(function (k) {
+      k = +k;
+      if (k !== cur && k !== (cur + 1) % demos.length) { frames[k].forEach(function (f) { f.remove(); }); delete frames[k]; }
+    });
+  }
+
+  function go(i, user) {
+    i = (i + demos.length) % demos.length;
+    if (i === cur) return;
+    cur = i;
+    var d = demos[i];
+    Object.keys(frames).forEach(function (k) { frames[k].forEach(function (f) { f.classList.remove('on'); }); });
+    ensure(i).forEach(function (f) { if (f.dataset.ok) { f.classList.add('on'); try { f.contentWindow.scrollTo(0, 0); } catch (_) {} glide(f); } });
+    if (live) live.href = d.url;
+    if (liveName) liveName.textContent = d.name;
+    if (liveTpl) liveTpl.textContent = d.tpl;
+    chips.forEach(function (c, j) {
+      var on = j === i;
+      c.classList.toggle('on', on); c.setAttribute('aria-selected', on ? 'true' : 'false');
+      if (on) { var b = c.querySelector('.lp-bar'); if (b) { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; } }
+    });
+    var c = chips[i];
+    if (c && chipBox) chipBox.scrollTo({ left: c.offsetLeft - chipBox.clientWidth / 2 + c.clientWidth / 2, behavior: user ? 'smooth' : 'auto' });
+    schedule();
+    setTimeout(function () { if (cur === i && demos.length > 1) { ensure((i + 1) % demos.length); trim(); } }, 3500);
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    var paused = !visible || hovering || document.hidden || demos.length < 2;
+    stage.parentElement.classList.toggle('lp-paused', paused);
+    if (!paused) timer = setTimeout(function () { go(cur + 1); }, DUR);
+  }
+
+  chips.forEach(function (c) { c.addEventListener('click', function () { go(+c.dataset.i, true); }); });
+  [].forEach.call(document.querySelectorAll('[data-show]'), function (b) {
+    b.addEventListener('click', function () {
+      var i = demos.findIndex(function (d) { return d.slug === b.dataset.show; });
+      if (i < 0) return;
+      go(i, true);
+      stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+    });
+  });
+  stage.addEventListener('mouseenter', function () { hovering = true; schedule(); });
+  stage.addEventListener('mouseleave', function () { hovering = false; schedule(); });
+  document.addEventListener('visibilitychange', schedule);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; schedule(); }, { threshold: .25 }).observe(stage);
+  if (window.ResizeObserver) new ResizeObserver(fitAll).observe(stage); else addEventListener('resize', fitAll);
+
+  go(0);
+})();

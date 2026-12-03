@@ -164,7 +164,12 @@
           t.parent_id ? h('span', { class: 'pill', style: 'margin:0;background:#EEF;color:#334' }, 'Página extra de ' + t.parent_name) : h('span', { class: 'pill', style: 'margin:0;background:#F2F2F2' }, `${t.pages}/${t.max_pages} página${t.max_pages > 1 ? 's' : ''}`)),
         h('div', { class: 'sub-nums' }, h('span', {}, h('b', {}, num(t.views30)), ' visitas'), h('span', {}, h('b', {}, num(t.bookings)), ' agend.'), h('span', { class: 'muted' }, 'desde ' + fmt(t.created_at))),
         t.admin_note ? h('p', { class: 'sub-note' }, '“' + t.admin_note + '”') : null,
-        h('div', { class: 'sub-act' }, h('button', { class: 'btn btn-main btn-sm', type: 'button', onclick: () => manage(t) }, 'Gerenciar')));
+        h('div', { class: 'sub-act' },
+          h('button', { class: 'btn btn-sm ' + (t.showcase ? 'btn-lime' : 'btn-line'), type: 'button', title: 'Mostrar esta página nos aparelhos da página de apresentação do site', onclick: async (ev) => {
+            ev.currentTarget.disabled = true;
+            try { await api('/api/admin/tenants/' + t.id + '/showcase', { method: 'PATCH', body: JSON.stringify({ on: !t.showcase }) }); toast(t.showcase ? 'Saiu da vitrine.' : 'Entrou na vitrine do site.'); viewAssinantes(); } catch (e) { toast(e.message, true); ev.currentTarget.disabled = false; }
+          } }, t.showcase ? '★ Na vitrine' : '☆ Vitrine'),
+          h('button', { class: 'btn btn-main btn-sm', type: 'button', onclick: () => manage(t) }, 'Gerenciar')));
     }
     function manage(t) {
       const sel = (name, opts, val, label) => h('div', { class: 'f' }, h('label', { for: 'm_' + name }, label), h('select', { id: 'm_' + name, name }, opts.map(([v, l]) => h('option', { value: v, selected: v === val }, l))));

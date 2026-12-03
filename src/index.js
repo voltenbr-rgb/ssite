@@ -532,10 +532,19 @@ async function adminApi(request, env, url, secure) {
       (SELECT COUNT(*) FROM tenants c WHERE c.parent_id = t.id) AS extra_pages,
       (SELECT business_name FROM tenants pp WHERE pp.id = t.parent_id) AS parent_name
       FROM tenants t ORDER BY COALESCE(t.parent_id, t.id) DESC, t.parent_id IS NOT NULL, t.id`).bind(from).all();
-    const list = r.results.map((t) => ({ ...publicTenant(t, env, url), views30: t.views30, bookings: t.bookings, admin_note: t.admin_note || '', parent_id: t.parent_id, parent_name: t.parent_name, pages: 1 + (t.extra_pages || 0), max_pages: t.max_pages || 1 }));
+    const list = r.results.map((t) => ({ ...publicTenant(t, env, url), views30: t.views30, bookings: t.bookings, admin_note: t.admin_note || '', showcase: t.showcase || 0, parent_id: t.parent_id, parent_name: t.parent_name, pages: 1 + (t.extra_pages || 0), max_pages: t.max_pages || 1 }));
     const mains = list.filter((t) => !t.parent_id);
     const mrr = mains.filter((t) => t.state === 'active').reduce((s, t) => s + (t.plan === 'anual' ? PLANS.anual.price / 12 : PLANS.mensal.price), 0);
     return json({ tenants: list, plans: PLANS, tiers: TIERS, summary: { total: mains.length, pages: list.length, active: mains.filter((t) => t.state === 'active').length, trial: mains.filter((t) => t.state === 'trial').length, mrr } });
+  }
+  // vitrine da página de apresentação: liga/desliga (entra no fim da fila)
+  const vm = p.match(/^\/api\/admin\/tenants\/(\d+)\/showcase$/);
+  if (vm && m === 'PATCH') {
+    const d = await body(request);
+    const id = Number(vm[1]);
+    if (d.on) await env.DB.prepare('UPDATE tenants SET showcase = (SELECT COALESCE(MAX(showcase), 0) + 1 FROM tenants) WHERE id = ? AND showcase = 0').bind(id).run();
+    else await env.DB.prepare('UPDATE tenants SET showcase = 0 WHERE id = ?').bind(id).run();
+    return json({ ok: true });
   }
   const tm = p.match(/^\/api\/admin\/tenants\/(\d+)(\/impersonate)?$/);
   if (tm && m === 'PATCH') {
@@ -696,10 +705,12 @@ export default {
 
       const B = brand(env);
       if (p === '/') {
-        const slugs = String(env.DEMO_SLUGS || [env.DEMO_SLUG || 'vitoriacarvalho', 'toymaster'].join(',')).split(',').map((x) => x.trim()).filter(Boolean);
-        const rows = slugs.length ? (await env.DB.prepare(`SELECT slug, business_name FROM tenants WHERE slug IN (${slugs.map(() => '?').join(',')})`).bind(...slugs).all()).results : [];
-        const demos = slugs.map((sl) => rows.find((r) => r.slug === sl)).filter(Boolean).map((r) => ({ url: '/s/' + r.slug, name: r.business_name }));
-        return html(landingPage({ brand: B, trialDays: TRIAL_DAYS, demo: '/s/' + slugs[0], demos }));
+        // vitrine: páginas marcadas na Área master (na ordem em que foram marcadas)
+        const rows = (await env.DB.prepare(`SELECT t.slug, t.business_name, t.segment, json_extract(p.config, '$.template') AS tpl
+          FROM tenants t JOIN pages p ON p.tenant_id = t.id WHERE t.showcase > 0 AND t.status != 'blocked' ORDER BY t.showcase LIMIT 16`).all()).results;
+        const demos = rows.map((r) => ({ slug: r.slug, name: r.business_name, segment: r.segment, tpl: r.tpl || 'glamour', embed: '/s/' + r.slug + '?embed=1', url: publicUrl(env, url, r.slug) }));
+        const support = String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, '');
+        return html(landingPage({ brand: B, trialDays: TRIAL_DAYS, demos, templates: templateList(), support }));
       }
       if (p === '/cadastro') return html(signupPage({ brand: B, segments: SEGMENTS, trialDays: TRIAL_DAYS, root, templates: templateList() }));
       if (p === '/entrar') return html(loginPage({ brand: B }));

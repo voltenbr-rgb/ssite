@@ -15,6 +15,7 @@ db.exec(readFileSync(root + 'migrations/0005_multi_pages.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0006_avatar.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0007_booking_duration.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0008_mural.sql', 'utf8'));
+db.exec(readFileSync(root + 'migrations/0009_showcase.sql', 'utf8'));
 if (process.env.SEED_SQL) db.exec(readFileSync(process.env.SEED_SQL, 'utf8')); // dados extras só para testes
 
 class Stmt {

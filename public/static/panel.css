@@ -362,7 +362,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 .sub-nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#444}
 .sub-nums b{font-size:15px;color:#111}
 .sub-note{margin:0;font-size:13px;color:#555;background:#F6F6F6;border-radius:12px;padding:8px 10px}
-.sub-act{margin-top:auto;display:flex;justify-content:flex-end}
+.sub-act{margin-top:auto;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto}
 .log li{background:#F6F6F6;border-radius:12px;padding:8px 12px;font-size:14px}
 .log li small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
