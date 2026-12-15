@@ -238,6 +238,32 @@
         tile(u, '📱', 'Página do convidado', u.replace(/^https?:\/\//, ''))));
   }
 
+  // Páginas do tipo "telão de live": link do telão (transmissão) e link secreto do controle
+  function liveCard() {
+    const box = h('section', { class: 'card mural-card' },
+      h('h2', {}, 'Telão da live'),
+      h('p', { class: 'muted', style: 'margin:0 0 14px' }, 'O telão mostra o nome de quem mandou presente, com efeitos e emojis. Você (ou um ajudante) manda os nomes pelo controle, no celular.'));
+    const tiles = h('div', { class: 'mural-tiles' }, h('p', { class: 'muted' }, 'Carregando…'));
+    box.append(tiles);
+    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg); } catch (_) { prompt('Copie o link:', txt); } };
+    const draw = (u) => {
+      const tile = (href, ic, t, d, main) => h('a', { class: 'mural-tile' + (main ? ' mt-main' : ''), href, target: '_blank', rel: 'noopener noreferrer' }, h('span', { class: 'mt-ic' }, ic), h('b', {}, t), h('small', {}, d));
+      tiles.replaceChildren(
+        tile(u.control, '🎮', 'Abrir controle', 'No celular: digite o nome e envie para o telão', true),
+        tile(u.wall, '📺', 'Abrir telão', 'No computador da live (TikTok Live Studio ou OBS)'),
+        h('div', { class: 'mural-tile' }, h('span', { class: 'mt-ic' }, '🔗'), h('b', {}, 'Links'),
+          h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:4px' },
+            h('button', { class: 'btn btn-line btn-sm', type: 'button', onclick: () => copy(u.wall, 'Link do telão copiado!') }, 'Copiar telão'),
+            h('button', { class: 'btn btn-line btn-sm', type: 'button', onclick: () => copy(u.control, 'Link do controle copiado! Mande só para quem vai ajudar.') }, 'Copiar controle'),
+            h('button', { class: 'btn btn-line btn-sm', type: 'button', onclick: async () => {
+              if (!confirm('Gerar um link novo de controle?\n\nO link antigo para de funcionar na hora (quem estiver com ele não consegue mais mandar nomes).')) return;
+              try { draw(await api('/api/live/admin/key', { method: 'POST' })); toast('Link novo gerado. Abra o controle de novo.'); } catch (x) { toast(x.message, true); }
+            } }, 'Gerar novo link'))));
+    };
+    api('/api/live/admin').then(draw).catch((x) => tiles.replaceChildren(h('p', { class: 'muted' }, x.message)));
+    return box;
+  }
+
   async function pageInicio() {
     const box = h('div');
     layout(box);
@@ -356,7 +382,7 @@
         h('div', { class: 'hscroll pg-list' }, P.pages.map(card), h('button', { type: 'button', class: 'pg-new', onclick: addPageDialog }, icon(IC.plus, 22), P.pages.length >= P.max ? 'Liberar mais páginas' : 'Adicionar página')));
     }
     holder.replaceWith(
-      head, S.me.template === 'mural' ? muralCard() : '',
+      head, S.me.template === 'mural' ? muralCard() : S.me.template === 'live' ? liveCard() : '',
       st.pending ? h('div', { class: 'banner info' }, h('span', {}, `Você tem ${st.pending} pedido${st.pending > 1 ? 's' : ''} novo${st.pending > 1 ? 's' : ''} para confirmar.`), h('a', { href: '#agendamentos', class: 'btn btn-main btn-sm' }, 'Ver agora')) : '',
       h('div', { class: 'ws-grid' }, h('div', { class: 'ws-col' }, pagesSec, leads, highlights), summary));
   }
@@ -879,6 +905,7 @@
 
   async function pagePagina() {
     if (S.me.template === 'mural') { const box = h('div'); layout(box); box.append(topline('Mural', 'Tudo do mural fica no painel do mural.'), muralCard()); return; }
+    if (S.me.template === 'live') { const box = h('div'); layout(box); box.append(topline('Telão da live', 'O visual e os nomes são mudados pelo controle.'), liveCard()); return; }
     if (!S.cfg) { const r = await api('/api/page'); S.cfg = r.config; S.saved = JSON.stringify(S.cfg); }
     const box = h('div'); layout(box);
     const save = async () => {

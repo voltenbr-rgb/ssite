@@ -5,6 +5,7 @@ import { freeSlots, durationOf, toMin } from './agenda.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
+import { liveApi, livePage, isLive } from './live.js';
 
 const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
@@ -85,6 +86,9 @@ async function serveTenantPage(env, slug, embed = false, base = '', legal = null
   const state = tenantState(await accountOf(env, t));
   const cfg = (await getConfig(env, t.id)) || defaultConfig({ businessName: t.business_name, ownerName: t.owner_name, whatsapp: t.whatsapp });
   const offline = state === 'blocked' || state === 'expired';
+  if (isLive(cfg) && !offline && !legal) {
+    return html(livePage(kind === 'controle' ? 'controle' : 'telao', { t }), 200, { 'Cache-Control': 'no-store' });
+  }
   if (isMural(cfg) && !offline && !legal) {
     return html(muralPage(kind === 'wall' ? 'wall' : 'guest', { t, cfg, urls: muralUrls(env, url, t) }), 200, { 'Cache-Control': 'no-cache' });
   }
@@ -601,7 +605,7 @@ async function adminApi(request, env, url, secure) {
       const km = await env.DB.prepare('SELECT id FROM media WHERE tenant_id = ?').bind(k.id).all();
       for (const x of km.results) { try { await env.MEDIA.delete(`m/${x.id}`); } catch (_) {} }
       await dropMuralPhotos(env, k.id);
-      await env.DB.batch(['media', 'events', 'bookings', 'mural_messages', 'pages'].map((tb) => env.DB.prepare(`DELETE FROM ${tb} WHERE tenant_id = ?`).bind(k.id)).concat([env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(k.id)]));
+      await env.DB.batch(['media', 'events', 'bookings', 'mural_messages', 'live_rooms', 'pages'].map((tb) => env.DB.prepare(`DELETE FROM ${tb} WHERE tenant_id = ?`).bind(k.id)).concat([env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(k.id)]));
     }
     const media = await env.DB.prepare('SELECT id FROM media WHERE tenant_id = ?').bind(t.id).all();
     for (const x of media.results) { try { await env.MEDIA.delete(`m/${x.id}`); } catch (_) {} }
@@ -611,6 +615,7 @@ async function adminApi(request, env, url, secure) {
       env.DB.prepare('DELETE FROM events WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM bookings WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM mural_messages WHERE tenant_id = ?').bind(t.id),
+      env.DB.prepare('DELETE FROM live_rooms WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM pages WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM sessions WHERE tenant_id = ?').bind(t.id),
       env.DB.prepare('DELETE FROM tenants WHERE id = ?').bind(t.id),
@@ -683,6 +688,10 @@ export default {
         return new Response(obj.value, { headers: { 'Content-Type': obj.metadata?.ct || 'application/octet-stream', 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'none' } });
       }
 
+      if (p.startsWith('/api/live/')) return await liveApi(request, env, url, {
+        getTenantBySlug, getConfig, currentTenant,
+        urls: (t, key) => { const u = publicUrl(env, url, t.slug); return { wall: u, control: u + '/controle#k=' + key }; },
+      });
       if (p.startsWith('/api/mural/')) return await muralApi(request, env, url, {
         getTenantBySlug, getConfig, currentTenant, urls: (t) => muralUrls(env, url, t),
         offline: async (t) => ['blocked', 'expired'].includes(tenantState(await accountOf(env, t))),
@@ -695,13 +704,14 @@ export default {
         if (sub && sub !== 'www' && sub !== 'app') {
           if (p === '/' || p === '') return await serveTenantPage(env, sub, false, '', null, 'page', url);
           if (p === '/telao') return await serveTenantPage(env, sub, false, '', null, 'wall', url);
+          if (p === '/controle') return await serveTenantPage(env, sub, false, '', null, 'controle', url);
           if (p === '/termos' || p === '/privacidade') return await serveTenantPage(env, sub, false, '', p.slice(1));
           return Response.redirect(`https://${sub}.${root}/`, 302);
         }
       }
 
-      const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade|telao))?\/?$/);
-      if (sm) return await serveTenantPage(env, sm[1], url.searchParams.has('embed'), `/s/${sm[1]}`, sm[2] === 'telao' ? null : sm[2] || null, sm[2] === 'telao' ? 'wall' : 'page', url);
+      const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade|telao|controle))?\/?$/);
+      if (sm) return await serveTenantPage(env, sm[1], url.searchParams.has('embed'), `/s/${sm[1]}`, ['telao', 'controle'].includes(sm[2]) ? null : sm[2] || null, sm[2] === 'telao' ? 'wall' : sm[2] === 'controle' ? 'controle' : 'page', url);
 
       const B = brand(env);
       if (p === '/') {
