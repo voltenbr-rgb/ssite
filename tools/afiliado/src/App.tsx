@@ -16,7 +16,8 @@ import {
   pickReplacementLink,
   shuffleGeneratedItems,
 } from './services/drawEngine';
-import { storageService } from './services/storageService';
+import { AuthRequiredError, storageService } from './services/storageService';
+import { LoginView } from './components/LoginView';
 import type {
   ActiveTab,
   BackupPreview,
@@ -45,6 +46,8 @@ interface ConfirmDialogState {
 
 export function App() {
   const [db, setDb] = useState<DatabaseSchema | null>(null);
+  const [needLogin, setNeedLogin] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
   const [theme, setTheme] = useState<ThemeMode>(() => storageService.getTheme());
   const [activeTab, setActiveTab] = useState<ActiveTab>('generator');
   const [managerSubTab, setManagerSubTab] = useState<ManagerSubTab>('links');
@@ -132,6 +135,10 @@ export function App() {
       })
       .catch((err) => {
         if (!mounted) return;
+        if (err instanceof AuthRequiredError) {
+          setNeedLogin(true);
+          return;
+        }
         pushToast({
           variant: 'error',
           title: 'Erro ao carregar dados',
@@ -141,7 +148,17 @@ export function App() {
     return () => {
       mounted = false;
     };
-  }, [pushToast]);
+  }, [pushToast, loadKey]);
+
+  // Outro aparelho salvou dados mais novos: atualiza a tela
+  useEffect(
+    () =>
+      storageService.onRemoteChange((fresh) => {
+        setDb(fresh);
+        pushToast({ variant: 'info', title: 'Atualizado com o que foi salvo no outro aparelho' });
+      }),
+    [pushToast]
+  );
 
   // Mantém o nicho selecionado válido quando nichos são adicionados/removidos
   useEffect(() => {
@@ -791,6 +808,17 @@ export function App() {
     });
   };
 
+  if (needLogin) {
+    return (
+      <LoginView
+        onDone={() => {
+          setNeedLogin(false);
+          setLoadKey((k) => k + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <Header
@@ -901,7 +929,7 @@ export function App() {
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 sm:px-6">
           <span>Gerador de Listas de Ofertas &amp; Curadoria de Links</span>
-          <span>Dados salvos localmente · Exporte em JSON para backup entre dispositivos</span>
+          <span>Dados salvos na sua conta do ssite · iguais no computador e no celular</span>
         </div>
       </footer>
 

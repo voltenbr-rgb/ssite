@@ -953,10 +953,9 @@ export const ManagerView: React.FC<ManagerViewProps> = ({
           <span>
             Armazenamento:{' '}
             <strong style={{ color: 'var(--text-secondary)' }}>
-              {storageDriver === 'local' ? 'localStorage (neste navegador)' : 'Cloudflare D1'}
+              {storageDriver === 'local' ? 'só neste navegador' : 'na sua conta do ssite'}
             </strong>{' '}
-            · camada <code className="font-mono text-[11px]">StorageService</code> pronta para
-            Workers + D1.
+            {storageDriver === 'local' ? '' : '· aparece igual no computador e no celular.'}
           </span>
         </div>
 

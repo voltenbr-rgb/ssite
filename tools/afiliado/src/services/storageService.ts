@@ -91,7 +91,7 @@ import { analyzeBulkLinks, createId, normalizeAndValidateUrl } from '../utils/ur
 
 export const STORAGE_KEY = 'curadoria_ofertas_db_v1';
 export const THEME_STORAGE_KEY = 'curadoria_ofertas_theme';
-export const ACTIVE_STORAGE_DRIVER: StorageDriver = 'local';
+export const ACTIVE_STORAGE_DRIVER: StorageDriver = 'cloudflare-d1';
 export const CLOUDFLARE_API_BASE_URL = '/api'; // Ex.: 'https://curadoria-api.seu-usuario.workers.dev/api'
 
 const MAX_HISTORY_BATCHES = 60;
@@ -557,12 +557,133 @@ function mergeDatabases(current: DatabaseSchema, incoming: DatabaseSchema): Data
   };
 }
 
+/* ============================================================================
+ * Adaptador do ssite: guarda tudo no banco do ssite (tabela afiliado_data),
+ * para os dados aparecerem iguais no computador e no celular.
+ * - O login é o mesmo do painel (telefone/usuário + senha), pedido uma vez por aparelho.
+ * - Cada gravação manda a versão em que se baseou; se outro aparelho salvou antes,
+ *   o servidor recusa (409) e a tela recarrega com os dados mais novos.
+ * - Mantém uma cópia no navegador (só como reserva; a verdade fica no servidor).
+ * ========================================================================== */
+export class AuthRequiredError extends Error {
+  constructor() {
+    super('Entre com o seu login para ver seus links.');
+    this.name = 'AuthRequiredError';
+  }
+}
+export class ConflictError extends Error {
+  constructor() {
+    super('Outro aparelho salvou mudanças antes. A tela foi atualizada — refaça a última ação.');
+    this.name = 'ConflictError';
+  }
+}
+
+type RemoteListener = (db: DatabaseSchema) => void;
+
+class SsiteCloudAdapter implements IStorageAdapter {
+  public readonly driver: StorageDriver = 'cloudflare-d1';
+  private version = 0;
+  private chain: Promise<void> = Promise.resolve();
+  private listeners = new Set<RemoteListener>();
+  private readonly url: string;
+
+  constructor() {
+    const ss = (window as unknown as { __SS?: { slug?: string } }).__SS;
+    this.url = `/api/afiliado/${encodeURIComponent(ss?.slug || 'afiliado')}/data`;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void this.refresh();
+    });
+    window.addEventListener('online', () => void this.refresh());
+  }
+
+  onRemoteChange(fn: RemoteListener): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  private async fetchRemote(): Promise<{ version: number; data: string | null }> {
+    let res: Response;
+    try {
+      res = await fetch(this.url, { credentials: 'same-origin', cache: 'no-store' });
+    } catch {
+      throw new Error('Sem internet. Conecte-se para ver e salvar seus links.');
+    }
+    if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
+    if (!res.ok) throw new Error(`Não foi possível carregar (erro ${res.status}).`);
+    return res.json();
+  }
+
+  private keepLocalCopy(text: string) {
+    try { window.localStorage.setItem(STORAGE_KEY, text); } catch { /* sem espaço: tudo bem, é só reserva */ }
+  }
+
+  async loadAll(): Promise<DatabaseSchema> {
+    const remote = await this.fetchRemote();
+    if (remote.data) {
+      this.version = remote.version;
+      this.keepLocalCopy(remote.data);
+      return sanitizeDatabase(JSON.parse(remote.data));
+    }
+    // Primeira vez: leva para o servidor o que já existia neste navegador (ou o exemplo inicial)
+    let start: DatabaseSchema;
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      start = raw ? sanitizeDatabase(JSON.parse(raw)) : createSeedDatabase();
+    } catch {
+      start = createSeedDatabase();
+    }
+    this.version = remote.version;
+    await this.saveAll(start);
+    return start;
+  }
+
+  async refresh(): Promise<void> {
+    try {
+      await this.chain;
+      const remote = await this.fetchRemote();
+      if (remote.data && remote.version > this.version) {
+        this.version = remote.version;
+        this.keepLocalCopy(remote.data);
+        const db = sanitizeDatabase(JSON.parse(remote.data));
+        this.listeners.forEach((fn) => fn(db));
+      }
+    } catch {
+      /* sem internet ou sessão: tenta de novo na próxima vez */
+    }
+  }
+
+  saveAll(db: DatabaseSchema): Promise<void> {
+    const text = JSON.stringify(db);
+    const run = async () => {
+      let res: Response;
+      try {
+        res = await fetch(this.url, {
+          method: 'PUT',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-Base-Version': String(this.version) },
+          body: text,
+        });
+      } catch {
+        throw new Error('Sem internet: a mudança não foi salva. Tente de novo.');
+      }
+      if (res.status === 401 || res.status === 403) throw new AuthRequiredError();
+      if (res.status === 409) {
+        void this.refresh();
+        throw new ConflictError();
+      }
+      const out = (await res.json().catch(() => ({}))) as { version?: number; erro?: string };
+      if (!res.ok) throw new Error(out.erro || `Não foi possível salvar (erro ${res.status}).`);
+      this.version = out.version ?? this.version + 1;
+      this.keepLocalCopy(text);
+    };
+    const p = this.chain.then(run, run);
+    this.chain = p.catch(() => undefined);
+    return p;
+  }
+}
+
 function createDefaultAdapter(): IStorageAdapter {
-  // Para ativar Cloudflare Workers + D1 no futuro:
-  // if (ACTIVE_STORAGE_DRIVER === 'cloudflare-d1') {
-  //   return new CloudflareD1Adapter(CLOUDFLARE_API_BASE_URL);
-  // }
-  return new LocalStorageAdapter();
+  return ACTIVE_STORAGE_DRIVER === 'cloudflare-d1' ? new SsiteCloudAdapter() : new LocalStorageAdapter();
 }
 
 /**
@@ -580,13 +701,18 @@ export class StorageService {
     return this.adapter.driver;
   }
 
-  private async persist(next: DatabaseSchema, remoteOp?: () => Promise<void>): Promise<DatabaseSchema> {
-    if (this.adapter.driver === 'cloudflare-d1' && remoteOp) {
-      await remoteOp();
-    } else {
-      await this.adapter.saveAll(next);
-    }
+  // O adaptador do ssite grava o conjunto inteiro (com controle de versão), então as
+  // operações granulares (remoteOp) não são usadas.
+  private async persist(next: DatabaseSchema, _remoteOp?: () => Promise<void>): Promise<DatabaseSchema> {
+    void _remoteOp;
+    await this.adapter.saveAll(next);
     return next;
+  }
+
+  /** Avisa quando outro aparelho salvou dados mais novos. */
+  onRemoteChange(fn: (db: DatabaseSchema) => void): () => void {
+    const a = this.adapter as unknown as { onRemoteChange?: (f: (db: DatabaseSchema) => void) => () => void };
+    return a.onRemoteChange ? a.onRemoteChange(fn) : () => undefined;
   }
 
   async load(): Promise<DatabaseSchema> {
