@@ -39,11 +39,12 @@ O Erick não é técnico: responda sempre em **português do Brasil, linguagem s
 | 7 | metodolp | página do Erick (vendas) |
 | 8 | metodolandep | página do Erick (vendas2, React) |
 | 10 | tiktok | página do Erick (telão de live) |
+| 11 | afiliado | página do Erick (ferramenta de afiliado; dados na tabela `afiliado_data`) |
 | 5 | ericavitoria | Érica Vitória (atelie) |
 | 6 | erickstudio | teste (atelie) |
 | 9 | clarice | Mural da Clarice (mural) |
 
-A conta do Erick (id 3) **já usa 5 de 5 páginas**: para pôr mais uma, aumente `max_pages` da linha 3.
+Antes de pôr mais uma página na conta do Erick (id 3), confira `max_pages` e quantas páginas ela já tem; se estiver no limite, aumente `max_pages` da linha 3.
 
 ## 4. Passo a passo para subir uma página
 
@@ -68,7 +69,7 @@ A conta do Erick (id 3) **já usa 5 de 5 páginas**: para pôr mais uma, aumente
 ## 5. Banco de produção (D1)
 
 - O banco recebe **só acréscimos**: colunas e tabelas novas. **Nunca apague nem altere** dados de clientes, nem senhas, sem o Erick pedir.
-- Mudança de estrutura: crie `migrations/00NN_nome.sql` (a última é `0010_live.sql`), rode a mesma SQL em produção e registre:
+- Mudança de estrutura: crie `migrations/00NN_nome.sql` (a última é `0011_afiliado.sql`), rode a mesma SQL em produção e registre:
   `INSERT INTO d1_migrations (name) VALUES ('00NN_nome.sql');`.
   Inclua também em `test/server.mjs` (linha `db.exec(readFileSync(root + 'migrations/...'))`).
 - **Página nova na conta do Erick** (copia login e plano da conta 3):
@@ -101,7 +102,12 @@ A conta do Erick (id 3) **já usa 5 de 5 páginas**: para pôr mais uma, aumente
 - 100 mil pedidos por dia, 10 ms de processamento por pedido, até 50 consultas ao banco por pedido, 1.000 gravações por dia no KV.
 - Por isso: nada de páginas que fiquem perguntando ao servidor a cada segundo (veja a "espera longa" em `src/live.js`). Trabalho pesado (PDF, imagens) fica no navegador.
 
-## 9. Regras de conteúdo
+## 9. Ferramentas que guardam dados
+
+- **Nunca guarde dados do usuário só no navegador** (localStorage): o que ele faz no computador não aparece no celular. Foi o que aconteceu com a página afiliado.
+- Se a página precisa guardar dados (listas, links, cadastros), peça ao Erick para pedir na conversa do sistema um "cantinho" no banco, como a tabela `afiliado_data` (`src/afiliado.js`): login do painel, um JSON por página, controle de versão.
+
+## 10. Regras de conteúdo
 
 - Não publicar depoimentos, avaliações, números ou "pessoas comprando agora" inventados como se fossem reais. Se o original tiver, avise o Erick e pergunte se são reais.
 - Não copiar marca/visual de outra empresa como se fosse dela.
