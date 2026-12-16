@@ -3,6 +3,7 @@ import { makeTatico } from './tpl-tatico.js';
 import { makeAtelie } from './tpl-atelie.js';
 import { makeVendas } from './tpl-vendas.js';
 import { makeVendas2 } from './tpl-vendas2.js';
+import { makeAfiliado } from './tpl-afiliado.js';
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => {
@@ -309,6 +310,7 @@ const tatico = makeTatico({ e, safeUrl, color, digits, bookingModal, loop, booki
 const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo });
 const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
+const afiliado = makeAfiliado({ e });
 
 export const TEMPLATES = {
   glamour: {
@@ -356,9 +358,20 @@ export const TEMPLATES = {
     render: vendas2.render,
     theme: { accent: '#48d576', accent2: '#9be7b5', bg: '#080a09', cream: '#f4f6f4' },
   },
+  // Ferramenta de uso próprio (não é página de cliente): fica fora da lista de modelos.
+  afiliado: {
+    id: 'afiliado',
+    name: 'Gerador de listas de ofertas',
+    desc: 'Ferramenta para afiliados: cadastra links por nicho e sorteia a lista do dia sem repetir.',
+    thumb: '/static/models/afiliado.jpg',
+    tags: ['Afiliados'],
+    hidden: true,
+    render: afiliado.render,
+    theme: { accent: '#10b981', accent2: '#34d399', bg: '#0b0d11', cream: '#f8fafc' },
+  },
 };
 
-export const templateList = () => Object.values(TEMPLATES).map(({ render, ...t }) => t);
+export const templateList = () => Object.values(TEMPLATES).filter((t) => !t.hidden).map(({ render, ...t }) => t);
 
 export function renderPage(tenant, config, opts = {}) {
   const tpl = TEMPLATES[config?.template] || TEMPLATES.glamour;
