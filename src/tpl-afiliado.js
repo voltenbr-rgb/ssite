@@ -3,7 +3,7 @@
 // Fonte em tools/afiliado/. Não aparece na lista de modelos (hidden).
 // Instalável (PWA): manifesto e ícones em /static/afiliado/ (o desenho do ícone está em tools/afiliado/icon.svg).
 
-const V = 5; // aumente a cada nova geração de app.js / app.css
+const V = 6; // aumente a cada nova geração de app.js / app.css
 
 export function makeAfiliado(H) {
   const { e } = H;

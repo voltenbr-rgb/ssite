@@ -91,6 +91,9 @@ import { analyzeBulkLinks, createId, normalizeAndValidateUrl } from '../utils/ur
 
 export const STORAGE_KEY = 'curadoria_ofertas_db_v1';
 export const THEME_STORAGE_KEY = 'curadoria_ofertas_theme';
+const CLOUD_CACHE_KEY = 'curadoria_ofertas_nuvem_copia';
+const MERGED_FLAG_KEY = 'curadoria_ofertas_juntado_na_conta';
+const BACKUP_KEY = 'curadoria_ofertas_backup_antes_da_nuvem';
 export const ACTIVE_STORAGE_DRIVER: StorageDriver = 'cloudflare-d1';
 export const CLOUDFLARE_API_BASE_URL = '/api'; // Ex.: 'https://curadoria-api.seu-usuario.workers.dev/api'
 
@@ -613,27 +616,51 @@ class SsiteCloudAdapter implements IStorageAdapter {
     return res.json();
   }
 
+  // A cópia de reserva da nuvem fica numa chave PRÓPRIA: os dados antigos deste navegador
+  // (STORAGE_KEY) nunca são apagados nem sobrescritos.
   private keepLocalCopy(text: string) {
-    try { window.localStorage.setItem(STORAGE_KEY, text); } catch { /* sem espaço: tudo bem, é só reserva */ }
+    try { window.localStorage.setItem(CLOUD_CACHE_KEY, text); } catch { /* sem espaço: tudo bem, é só reserva */ }
+  }
+
+  /** Dados que este navegador tinha antes da nuvem (só se ainda não foram juntados à conta). */
+  private pendingLocal(): DatabaseSchema | null {
+    try {
+      if (window.localStorage.getItem(MERGED_FLAG_KEY)) return null;
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const db = sanitizeDatabase(JSON.parse(raw));
+      if (!db.links.length && !db.history.length) return null; // só o exemplo inicial, nada a juntar
+      // cópia de segurança permanente, por garantia
+      if (!window.localStorage.getItem(BACKUP_KEY)) window.localStorage.setItem(BACKUP_KEY, raw);
+      return db;
+    } catch {
+      return null;
+    }
+  }
+  private markMerged() {
+    try { window.localStorage.setItem(MERGED_FLAG_KEY, new Date().toISOString()); } catch { /* ignora */ }
   }
 
   async loadAll(): Promise<DatabaseSchema> {
     const remote = await this.fetchRemote();
-    if (remote.data) {
-      this.version = remote.version;
-      this.keepLocalCopy(remote.data);
-      return sanitizeDatabase(JSON.parse(remote.data));
-    }
-    // Primeira vez: leva para o servidor o que já existia neste navegador (ou o exemplo inicial)
-    let start: DatabaseSchema;
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      start = raw ? sanitizeDatabase(JSON.parse(raw)) : createSeedDatabase();
-    } catch {
-      start = createSeedDatabase();
-    }
+    const local = this.pendingLocal();
     this.version = remote.version;
+    if (remote.data) {
+      const cloud = sanitizeDatabase(JSON.parse(remote.data));
+      if (!local) {
+        this.keepLocalCopy(remote.data);
+        return cloud;
+      }
+      // Este aparelho tinha links guardados antes: JUNTA com os da conta (não apaga nada)
+      const merged = mergeDatabases(cloud, local);
+      await this.saveAll(merged);
+      this.markMerged();
+      return merged;
+    }
+    // Conta ainda vazia: leva para o servidor o que este navegador tinha (ou o exemplo inicial)
+    const start = local ?? createSeedDatabase();
     await this.saveAll(start);
+    if (local) this.markMerged();
     return start;
   }
 
