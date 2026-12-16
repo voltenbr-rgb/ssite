@@ -1,9 +1,9 @@
 // Modelo "afiliado": ferramenta de uso próprio (gerador de listas de ofertas para afiliados).
 // Tudo roda no navegador (React em /static/afiliado/app.js); os dados ficam no aparelho de quem usa.
 // Fonte em tools/afiliado/. Não aparece na lista de modelos (hidden).
+// Instalável (PWA): manifesto e ícones em /static/afiliado/ (o desenho do ícone está em tools/afiliado/icon.svg).
 
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23047857'/%3E%3Crect x='14' y='18' width='28' height='7' rx='3.5' fill='white'/%3E%3Crect x='22' y='29' width='28' height='7' rx='3.5' fill='white'/%3E%3Crect x='14' y='40' width='32' height='7' rx='3.5' fill='white'/%3E%3C/svg%3E";
-const V = 2; // aumente a cada nova geração de app.js / app.css
+const V = 3; // aumente a cada nova geração de app.js / app.css
 
 export function makeAfiliado(H) {
   const { e } = H;
@@ -20,7 +20,15 @@ export function makeAfiliado(H) {
 <meta name="description" content="Organize links por nichos e subcategorias e sorteie listas diárias balanceadas sem repetição.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0d11">
-<link rel="icon" href="${FAVICON}">
+<link rel="icon" href="/static/afiliado/icon-32.png?v=1" sizes="32x32">
+<link rel="icon" href="/static/afiliado/icon.svg?v=1" type="image/svg+xml">
+<link rel="manifest" href="/static/afiliado/manifest.json?v=1">
+<link rel="apple-touch-icon" href="/static/afiliado/icon-180.png?v=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Afiliado">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="application-name" content="Afiliado">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
