@@ -28,7 +28,7 @@ const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '1.8');
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 1; // aumente a cada mudança em /static/mentoria/
+const V = 2; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -39,7 +39,7 @@ export const MENTORIA_DEFAULT = {
     description: 'Aprenda o caminho para gerar renda extra como afiliado no Mercado Livre e na Shopee, começando do zero, com Erick Arruda.',
     ogImage: '/seed/mentoria/erick.jpg',
   },
-  wa: { number: '5567996062521', message: 'Oi Erick, quero saber mais sobre a mentoria de afiliados' },
+  wa: { number: '5567996062521', message: 'Oi Erick, quero saber mais sobre a Mentoria do Afiliado' },
   nav: { mark: 'EA', cta: 'Quero começar' },
   hero: {
     badge: 'Turma piloto · vagas limitadas',
@@ -56,16 +56,12 @@ export const MENTORIA_DEFAULT = {
     enabled: true,
     title: 'Painel do afiliado',
     badge: 'resultados reais',
-    chip1: '🔗 10 links já na semana 1',
+    chip1: '',
     chip2: '🤖 Conteúdo criado com IA',
     prefix: 'R$',
     value: '1500',
     sub: 'em comissões no Mercado Livre em ~3 meses de trabalho',
-    stats: [
-      { icon: 'link', t: '10+ links', d: 'criados na semana 1' },
-      { icon: 'ia', t: '20 conteúdos', d: 'prontos com IA' },
-      { icon: 'sinal', t: '2 canais', d: 'ativos divulgando' },
-    ],
+    stats: [],
     rows: [
       { label: 'Mercado Livre', value: 'R$ 1.500', pct: '86', growing: false },
       { label: 'Shopee', value: 'em crescimento', pct: '52', growing: true },
@@ -201,7 +197,7 @@ function merge(d, c) {
 export function makeMentoria(H) {
   const { e, safeUrl } = H;
   // **negrito** (branco) e ==destaque== (verde)
-  const rich = (s) => e(s).replace(/R\$ (?=\d)/g, 'R$&nbsp;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/==(.+?)==/g, '<b class="g">$1</b>');
+  const rich = (s) => e(s).replace(/R\$ (?=\d)/g, () => 'R$\u00a0').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/==(.+?)==/g, '<b class="g">$1</b>');
   const ico = (k) => S(MENTORIA_ICONS[k] || MENTORIA_ICONS.estrela);
   const list = (a) => (Array.isArray(a) ? a : []).filter((x) => x !== '' && x != null);
   const num = (v, d, max = 100) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : d; };
@@ -246,7 +242,7 @@ export function makeMentoria(H) {
     const ticker = d.tickerOn ? list(d.ticker) : [];
     const bars = list(d.bars).slice(0, 12);
     const value = Math.round(num(d.value, 0, 1e9));
-    const dash = !on(d) ? '' : `<div class="dash reveal" style="--d:.2s">
+    const dash = !on(d) ? '' : `<div class="dash dash-now">
       ${d.chip1 ? `<span class="chip-float c1">${e(d.chip1)}</span>` : ''}
       ${d.chip2 ? `<span class="chip-float c2">${e(d.chip2)}</span>` : ''}
       <div class="dash-head">
@@ -268,18 +264,18 @@ export function makeMentoria(H) {
     const hero = `<section class="hero" id="inicio">
   <div class="wrap hero-grid${dash ? '' : ' solo'}">
     <div>
-      ${h.badge ? `<span class="hero-badge reveal"><span class="pulse-dot"></span>${e(h.badge)}</span>` : ''}
-      <h1 class="reveal" style="--d:.08s">${e(h.title)}${h.highlight ? ` <span class="hl">${e(h.highlight)}</span>` : ''}</h1>
-      ${h.subtitle ? `<p class="hero-sub reveal" style="--d:.16s">${rich(h.subtitle)}</p>` : ''}
-      ${h.author ? `<div class="hero-author reveal" style="--d:.22s">
+      ${h.badge ? `<span class="hero-badge"><span class="pulse-dot"></span>${e(h.badge)}</span>` : ''}
+      <h1>${e(h.title)}${h.highlight ? ` <span class="hl">${e(h.highlight)}</span>` : ''}</h1>
+      ${h.subtitle ? `<p class="hero-sub">${rich(h.subtitle)}</p>` : ''}
+      ${h.author ? `<div class="hero-author">
         <span class="mini-ava">${photo ? `<img src="${e(photo)}" alt="" width="38" height="38">` : e(mark)}</span>
         <p>com <b>${e(h.author)}</b>${h.authorRole ? ` · ${e(h.authorRole)}` : ''}</p>
       </div>` : ''}
-      <div class="reveal" style="--d:.28s">
+      <div>
         ${wa('capa', 'btn btn-primary', `${WA} ${e(h.ctaText || 'Quero começar')}`)}
         ${h.micro ? `<p class="micro">${e(h.micro)}</p>` : ''}
       </div>
-      ${list(h.checks).length ? `<ul class="hero-checks reveal" style="--d:.36s">${list(h.checks).map((x) => `<li>${CHECK}${e(x)}</li>`).join('')}</ul>` : ''}
+      ${list(h.checks).length ? `<ul class="hero-checks">${list(h.checks).map((x) => `<li>${CHECK}${e(x)}</li>`).join('')}</ul>` : ''}
     </div>
     ${dash}
   </div>

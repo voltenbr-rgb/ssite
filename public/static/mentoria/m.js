@@ -20,6 +20,10 @@
     revealEls.forEach(function (el) { io.observe(el); });
   }
 
+  /* Painel do topo: aparece na hora; só as barras e o gráfico crescem */
+  var dashNow = document.querySelector('.dash-now');
+  if (dashNow) requestAnimationFrame(function () { requestAnimationFrame(function () { dashNow.classList.add('in'); }); });
+
   /* Contador animado */
   function animateCount(el) {
     var target = parseInt(el.getAttribute('data-count'), 10) || 0;
