@@ -33,7 +33,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 4; // aumente a cada mudança em /static/mentoria/
+const V = 5; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -243,6 +243,15 @@ export function makeMentoria(H) {
   const list = (a) => (Array.isArray(a) ? a : []).filter((x) => x !== '' && x != null);
   const num = (v, d, max = 100) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : d; };
   const on = (x) => x && x.enabled !== false;
+  // números da legenda viram contadores verdes (sobem ao aparecer na tela; m.js)
+  const counters = (html) => html.replace(/(R\$[\s\u00a0])?\d[\d.]*(?:,\d+)?(?:[\s\u00a0]mil\b)?/g, (m, pre) => {
+    const suf = (m.match(/[\s\u00a0]mil$/) || [''])[0];
+    const core = m.slice(pre ? pre.length : 0, m.length - suf.length);
+    const dec = (core.split(',')[1] || '').length;
+    const to = parseFloat(core.replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(to)) return m;
+    return `<span class="cnt" data-to="${to}" data-dec="${dec}" data-pre="${pre ? 'R$\u00a0' : ''}" data-suf="${suf ? '\u00a0mil' : ''}">${m}</span>`;
+  });
   // print com moldura; toque abre ampliado (m.js)
   const shot = (s, cls = '', lazy = true) => {
     const src = safeUrl(s?.image);
@@ -251,7 +260,7 @@ export function makeMentoria(H) {
     return `<figure class="shot${cls ? ' ' + cls : ''}">
       ${s.badge ? `<span class="dash-badge shot-badge">${e(s.badge)}</span>` : ''}
       <button type="button" class="shot-btn" data-full="${e(full)}" data-alt="${e(s.alt || '')}" aria-label="Ampliar imagem${s.alt ? ': ' + e(s.alt) : ''}"><img src="${e(src)}" alt="${e(s.alt || '')}"${lazy ? ' loading="lazy"' : ''} decoding="async"></button>
-      ${s.caption ? `<figcaption>${rich(s.caption)}</figcaption>` : ''}
+      ${s.caption ? `<figcaption>${counters(rich(s.caption))}</figcaption>` : ''}
     </figure>`;
   };
 
@@ -341,7 +350,11 @@ export function makeMentoria(H) {
 
     /* ---------- quem sou eu ---------- */
     const chips = list(q.chips).map((x) => `<div class="stat-chip"><strong>${e(x.t)}</strong><span>${e(x.d)}</span></div>`).join('');
-    const qPrints = list(q.prints).map((s) => shot(s, s.small ? 'shot-sm' : '')).join('');
+    const qList = list(q.prints).filter((s) => safeUrl(s?.image));
+    const qPrints = qList.length > 1
+      ? `<div class="stack" data-stack>${qList.map((s, i) => shot(s, 'in-stack', i > 0).replace('<figure class="shot', `<figure data-pos="${i}" class="shot`)).join('')}</div>
+      <div class="stack-nav" aria-label="Trocar print"><button type="button" class="stack-prev" aria-label="Print anterior">‹</button><span class="stack-dots">${qList.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</span><button type="button" class="stack-next" aria-label="Próximo print">›</button></div>`
+      : qList.map((s) => shot(s, s.small ? 'shot-sm' : '')).join('');
     const quem = `<section class="sec alt" id="quem">
   <div class="wrap quem-grid${qPrints ? ' has-prints' : ''}">
     <div class="photo-wrap reveal">

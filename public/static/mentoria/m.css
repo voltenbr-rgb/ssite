@@ -554,3 +554,25 @@ body{padding-bottom:90px}
 .lb img{max-width:min(100%,900px);max-height:100%;height:auto;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .lb-x{position:fixed;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--white);display:grid;place-items:center;font-size:22px;line-height:1}
 @media(max-width:759px){.lb{align-items:flex-start}.lb img{max-height:none}}
+
+/* ============ CONTADORES VERDES NAS LEGENDAS ============ */
+.cnt{color:var(--green);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* ============ PRINTS EMPILHADOS ============ */
+.stack{display:grid;padding:0 14px 18px 0;touch-action:pan-y}
+.stack>.shot{grid-area:1/1;align-self:start;transition:transform .55s cubic-bezier(.22,1,.36,1),opacity .55s ease,filter .55s ease;will-change:transform}
+.stack>.shot[data-pos="0"]{z-index:3;transform:none}
+.stack>.shot[data-pos="1"]{z-index:2;transform:translate(14px,16px) rotate(2.2deg) scale(.96);filter:brightness(.55);pointer-events:none}
+.stack>.shot:not([data-pos="0"]):not([data-pos="1"]){z-index:1;transform:translate(20px,24px) rotate(3.5deg) scale(.92);opacity:0;pointer-events:none}
+.stack>.shot.out{animation:stackOut .5s cubic-bezier(.4,0,.2,1) forwards}
+.stack>.shot.out-back{animation:stackOutBack .5s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes stackOut{to{transform:translate(-115%,10px) rotate(-8deg);opacity:0}}
+@keyframes stackOutBack{from{transform:translate(-115%,10px) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.stack-nav{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:4px}
+.stack-nav button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--white);font-size:20px;line-height:1;display:grid;place-items:center;transition:border-color .3s ease,color .3s ease}
+.stack-nav button:hover{border-color:var(--green);color:var(--green)}
+.stack-dots{display:flex;gap:7px}
+.stack-dots i{width:7px;height:7px;border-radius:50%;background:#404040;transition:background .3s ease,width .3s ease}
+.stack-dots i.on{background:var(--green);width:20px;border-radius:999px}
+@media(prefers-reduced-motion:reduce){.stack>.shot.out,.stack>.shot.out-back{animation:none}}
+.stack>.shot{align-self:stretch}
+.stack>.shot figcaption{margin-top:auto}
