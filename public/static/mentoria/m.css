@@ -512,3 +512,45 @@ body{padding-bottom:90px}
 .how-ic{width:36px;height:36px;flex:none;border-radius:10px;border:1px solid var(--green-dim);color:var(--green);display:grid;place-items:center}
 .how-ic svg{width:18px;height:18px;stroke-width:1.5}
 @media(max-width:999px){.map-side .sec-head{margin-bottom:0}}
+
+/* ============ PRINTS REAIS (moldura + ampliar) ============ */
+.shot{margin:0;background:#141414;border:1px solid #262626;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:14px}
+@media(min-width:640px){.shot{padding:18px}}
+.shot-badge{align-self:flex-start}
+.shot-btn{display:block;width:100%;padding:0;border-radius:14px;overflow:hidden;cursor:zoom-in;background:#fff;border:1px solid #262626;transition:transform .35s ease,border-color .35s ease}
+.shot-btn:hover{transform:translateY(-2px);border-color:var(--green-dim)}
+.shot-btn img{display:block;width:100%;height:auto}
+.shot figcaption{font-size:13.5px;line-height:1.55;color:var(--muted)}
+.shot-hero{max-width:520px;width:100%;justify-self:center}
+@media(min-width:1000px){.shot-hero{justify-self:end}}
+.shot-sm{max-width:78%;align-self:flex-end;padding:12px;gap:10px;border-radius:20px}
+.shot-sm .shot-btn{border-radius:12px}
+.shot-sm figcaption{font-size:12.5px}
+/* quem sou eu com prints */
+.quem-prints{display:flex;flex-direction:column;gap:16px}
+@media(min-width:920px){.quem-grid.has-prints .quem-prints{grid-column:2}}
+@media(min-width:1100px){
+  .quem-grid.has-prints{grid-template-columns:230px minmax(0,1fr) 300px;gap:52px;align-items:start}
+  .quem-grid.has-prints .quem-prints{grid-column:auto}
+  .quem-grid.has-prints .photo-wrap{align-self:center}
+}
+@media(max-width:919px){.quem-prints{max-width:440px;margin-inline:auto;width:100%}}
+/* erros que eu cometi */
+.err-grid{display:grid;gap:40px}
+@media(min-width:920px){.err-grid{grid-template-columns:1.1fr .9fr;gap:64px;align-items:center}}
+.err-grid .sec-head{margin-bottom:20px}
+.err-text{font-size:clamp(1rem,.95rem + .3vw,1.08rem);color:var(--muted);max-width:58ch}
+.err-grid .shot{max-width:460px;margin-inline:auto}
+.err-list{display:grid;gap:14px;margin-top:48px}
+@media(min-width:760px){.err-list{grid-template-columns:repeat(3,1fr);gap:16px}}
+.err-list li{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px;font-size:14.5px;line-height:1.5;color:var(--white)}
+.err-ic{width:34px;height:34px;flex:none;border-radius:10px;border:1px solid var(--green-dim);color:var(--green);display:grid;place-items:center}
+.err-ic svg{width:17px;height:17px}
+.err-close{margin-top:24px;padding:18px 22px;border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);border-left:2px solid var(--green);font-size:15px;color:var(--white)}
+.sec.alt .err-list li,.sec.alt .err-close{background:var(--bg)}
+/* ampliar ao tocar */
+.lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;padding:56px 16px 24px;opacity:0;transition:opacity .25s ease;cursor:zoom-out;overflow:auto}
+.lb.open{opacity:1}
+.lb img{max-width:min(100%,900px);max-height:100%;height:auto;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb-x{position:fixed;top:14px;right:14px;width:42px;height:42px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--white);display:grid;place-items:center;font-size:22px;line-height:1}
+@media(max-width:759px){.lb{align-items:flex-start}.lb img{max-height:none}}

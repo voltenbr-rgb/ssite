@@ -129,6 +129,38 @@
   if (tl && 'ResizeObserver' in window) new ResizeObserver(function () { layoutTrack(); updateTrack(); }).observe(tl);
   layoutTrack(); onHeader(); updateTrack();
 
+  /* Prints: toque abre ampliado */
+  var lastBtn = null;
+  function closeLb() {
+    var lb = document.querySelector('.lb');
+    if (!lb) return;
+    lb.classList.remove('open');
+    document.documentElement.style.overflow = '';
+    setTimeout(function () { if (lb.parentNode) lb.parentNode.removeChild(lb); }, 250);
+    if (lastBtn) lastBtn.focus();
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest && ev.target.closest('.shot-btn');
+    if (!btn) return;
+    lastBtn = btn;
+    var lb = document.createElement('div');
+    lb.className = 'lb';
+    lb.setAttribute('role', 'dialog');
+    lb.setAttribute('aria-modal', 'true');
+    lb.setAttribute('aria-label', 'Imagem ampliada');
+    var img = document.createElement('img');
+    img.src = btn.getAttribute('data-full');
+    img.alt = btn.getAttribute('data-alt') || '';
+    var x = document.createElement('button');
+    x.type = 'button'; x.className = 'lb-x'; x.setAttribute('aria-label', 'Fechar'); x.textContent = '×';
+    lb.appendChild(x); lb.appendChild(img);
+    lb.addEventListener('click', closeLb);
+    document.body.appendChild(lb);
+    document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(function () { lb.classList.add('open'); x.focus(); });
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeLb(); });
+
   /* Ano do rodapé */
   var y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();

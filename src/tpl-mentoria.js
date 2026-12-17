@@ -29,10 +29,11 @@ const X_C = S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 
 const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2');
 const TARGET = S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.75" fill="currentColor"/>');
 const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '1.8');
+const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', '1.6');
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 3; // aumente a cada mudança em /static/mentoria/
+const V = 4; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -63,8 +64,8 @@ export const MENTORIA_DEFAULT = {
     chip1: '',
     chip2: '🤖 Conteúdo criado com IA',
     prefix: 'R$',
-    value: '1500',
-    sub: 'em comissões no Mercado Livre em ~3 meses de trabalho',
+    value: '1497',
+    sub: 'de ganho estimado no Mercado Livre em 90 dias',
     stats: [],
     rows: [
       { label: 'Mercado Livre', value: 'comissões ativas', pct: '86', growing: false, check: true },
@@ -77,6 +78,14 @@ export const MENTORIA_DEFAULT = {
     barsLeft: 'evolução mês a mês',
     barsRight: 'constância > sorte',
   },
+  proof: {
+    enabled: true,
+    badge: 'Print real · Últimos 90 dias',
+    image: '/seed/mentoria/print-mercadolivre.jpg',
+    full: '/seed/mentoria/print-mercadolivre-full.jpg',
+    alt: 'Print do painel de métricas do Mercado Livre nos últimos 90 dias: 6.237 cliques, 72 compradores, 189 ordens estimadas, R$ 12.822,00 em vendas estimadas e R$ 1.497,79 de ganho estimado.',
+    caption: '6.237 cliques, 72 compradores e R$ 1.497,79 de ganho estimado no Mercado Livre.',
+  },
   marquee: { enabled: true, words: ['Mercado Livre', 'Shopee', 'Links rastreados', 'Escolha de nicho', 'Conteúdo com IA', 'Vitrine própria', 'Divulgação orgânica', '12 encontros ao vivo', 'Suporte no WhatsApp'] },
   quem: {
     photo: '/seed/mentoria/erick.jpg',
@@ -85,15 +94,23 @@ export const MENTORIA_DEFAULT = {
     title: 'Prazer, sou o Erick Arruda',
     paragraphs: [
       'Comecei em **setembro de 2026**, do absoluto zero. Em cerca de **3 meses**, aprendi na prática a vender com links de afiliado, criei páginas, vitrines e conteúdo com ajuda de IA — testando, errando e ajustando no caminho.',
-      'Os resultados são reais: cerca de ==R$ 1.500 em comissões no Mercado Livre== e a ==Shopee em crescimento==. Nada de números inflados — é o que um começo honesto e constante produz. Agora quero ensinar esse caminho para quem está começando.',
+      'Os resultados são reais: ==R$ 1.497,79 de ganho estimado no Mercado Livre em 90 dias== e a ==Shopee em crescimento==. Nada de números inflados — é o que um começo honesto e constante produz. Agora quero ensinar esse caminho para quem está começando.',
     ],
     chips: [
       { t: 'Set/2026', d: 'comecei do zero, sem experiência' },
       { t: '~3 meses', d: 'de aprendizado na prática' },
-      { t: 'R$ 1.500', d: 'em comissões no Mercado Livre' },
+      { t: 'R$ 1.497,79', d: 'de ganho estimado no Mercado Livre em 90 dias' },
       { t: 'Shopee', d: 'em crescimento constante' },
     ],
     quote: 'Se eu tivesse um mapa quando comecei, teria economizado meses de tentativa e erro. Essa mentoria é esse mapa.',
+    prints: [
+      { image: '/seed/mentoria/print-shopee-insights.jpg', full: '/seed/mentoria/print-shopee-insights-full.jpg', badge: 'Shopee · Últimos 30 dias', small: false,
+        alt: 'Print do painel Insights da Shopee de 16/11 a 15/12/2026: 1,8 mil cliques, 49 pedidos, 54 itens vendidos, R$ 183,30 de comissão estimada e a camisa UV como produto mais vendido.',
+        caption: '1,8 mil cliques, 49 pedidos e R$ 183 em comissões. Produto campeão: camisa UV.' },
+      { image: '/seed/mentoria/print-shopee-renda.jpg', full: '/seed/mentoria/print-shopee-renda-full.jpg', badge: '', small: true,
+        alt: 'Print da tela Minha Renda da Shopee: R$ 104,43 em comissões a receber, com comissões concluídas a cada dia de 13 a 16 de dezembro.',
+        caption: 'Comissões entrando dia a dia.' },
+    ],
   },
   fit: {
     enabled: true,
@@ -132,9 +149,22 @@ export const MENTORIA_DEFAULT = {
       { tag: 'Etapa 04 · 3 encontros', t: 'Semana 4 – Páginas e vitrine', d: 'Landing page criada com IA, vitrine própria com hospedagem gratuita, Vitrine App, métricas de cliques e vendas.', goal: 'página no ar e plano para os próximos 30 dias.' },
     ],
   },
+  errors: {
+    enabled: true,
+    eyebrow: '04 · Aprendizado',
+    title: 'Erros que eu cometi (para você não repetir)',
+    text: 'Em dezembro de 2026, minha conta no Shopee Vídeo foi suspensa por alguns dias por reincidência em violações das diretrizes. O motivo: eu não prestei atenção às regras da plataforma e postei sem saber direito o que podia e o que não podia. Aprendi na prática que conhecer as regras vale mais do que qualquer vídeo viral.',
+    shot: {
+      image: '/seed/mentoria/print-shopee-banimento.jpg', full: '/seed/mentoria/print-shopee-banimento.jpg', badge: 'Erro real',
+      alt: 'Avisos do Shopee Vídeo: recurso de um vídeo negado por violar as diretrizes da comunidade e conta suspensa temporariamente até 15/12/2026 por reincidência de violações.',
+      caption: '',
+    },
+    items: ['Postar produto ou vídeo que viola as regras da plataforma', 'Fazer promessas exageradas sobre o produto', 'Focar em outra coisa e parar de divulgar'],
+    close: 'Na mentoria, você recebe a lista completa desses erros e como evitar cada um.',
+  },
   incl: {
     enabled: true,
-    eyebrow: '04 · Entregáveis',
+    eyebrow: '05 · Entregáveis',
     title: 'O que está incluído',
     lead: 'Tudo o que você recebe para sair da teoria, montar sua estrutura e continuar avançando após as aulas.',
     items: [
@@ -147,7 +177,7 @@ export const MENTORIA_DEFAULT = {
   },
   bonus: {
     enabled: true,
-    eyebrow: '05 · Bônus incluído',
+    eyebrow: '06 · Bônus incluído',
     title: '3 meses grátis do',
     highlight: 'Vitrine App',
     text: 'Sua vitrine de afiliado pronta para cadastrar produtos e divulgar. Após o período, mensalidade a partir de **R$ 20**.',
@@ -163,7 +193,7 @@ export const MENTORIA_DEFAULT = {
   },
   invest: {
     enabled: true,
-    eyebrow: '06 · Investimento',
+    eyebrow: '07 · Investimento',
     title: 'Faça parte da primeira turma',
     flag: 'Condição especial de abertura',
     label: 'Turma piloto',
@@ -181,7 +211,7 @@ export const MENTORIA_DEFAULT = {
   },
   faq: {
     enabled: true,
-    eyebrow: '07 · Tire suas dúvidas',
+    eyebrow: '08 · Tire suas dúvidas',
     title: 'Perguntas frequentes',
     highlight: '',
     items: [
@@ -213,6 +243,17 @@ export function makeMentoria(H) {
   const list = (a) => (Array.isArray(a) ? a : []).filter((x) => x !== '' && x != null);
   const num = (v, d, max = 100) => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : d; };
   const on = (x) => x && x.enabled !== false;
+  // print com moldura; toque abre ampliado (m.js)
+  const shot = (s, cls = '', lazy = true) => {
+    const src = safeUrl(s?.image);
+    if (!src) return '';
+    const full = safeUrl(s.full) || src;
+    return `<figure class="shot${cls ? ' ' + cls : ''}">
+      ${s.badge ? `<span class="dash-badge shot-badge">${e(s.badge)}</span>` : ''}
+      <button type="button" class="shot-btn" data-full="${e(full)}" data-alt="${e(s.alt || '')}" aria-label="Ampliar imagem${s.alt ? ': ' + e(s.alt) : ''}"><img src="${e(src)}" alt="${e(s.alt || '')}"${lazy ? ' loading="lazy"' : ''} decoding="async"></button>
+      ${s.caption ? `<figcaption>${rich(s.caption)}</figcaption>` : ''}
+    </figure>`;
+  };
 
   function render(tenant, cfg, { preview = false, offline = false } = {}) {
     const c = merge(MENTORIA_DEFAULT, cfg || {});
@@ -272,8 +313,9 @@ export function makeMentoria(H) {
       ${bars.length ? `<div class="mc" aria-hidden="true">${bars.map((v, i) => `<i style="--h:${num(v, 50)}%;--d:${(0.35 + i * 0.1).toFixed(2)}s"></i>`).join('')}</div>
       <div class="mc-cap"><span>${e(d.barsLeft)}</span><span>${e(d.barsRight)}</span></div>` : ''}
     </div>`;
+    const proofHtml = on(c.proof) ? shot(c.proof, 'shot-hero', false) : '';
     const hero = `<section class="hero" id="inicio">
-  <div class="wrap hero-grid${dash ? '' : ' solo'}">
+  <div class="wrap hero-grid${proofHtml || dash ? '' : ' solo'}">
     <div>
       ${h.badge ? `<span class="hero-badge"><span class="pulse-dot"></span>${e(h.badge)}</span>` : ''}
       <h1>${e(h.title)}${h.highlight ? ` <span class="hl">${e(h.highlight)}</span>` : ''}</h1>
@@ -288,7 +330,7 @@ export function makeMentoria(H) {
       </div>
       ${list(h.checks).length ? `<ul class="hero-checks">${list(h.checks).map((x) => `<li>${CHECK}${e(x)}</li>`).join('')}</ul>` : ''}
     </div>
-    ${dash}
+    ${proofHtml || dash}
   </div>
 </section>`;
 
@@ -299,8 +341,9 @@ export function makeMentoria(H) {
 
     /* ---------- quem sou eu ---------- */
     const chips = list(q.chips).map((x) => `<div class="stat-chip"><strong>${e(x.t)}</strong><span>${e(x.d)}</span></div>`).join('');
+    const qPrints = list(q.prints).map((s) => shot(s, s.small ? 'shot-sm' : '')).join('');
     const quem = `<section class="sec alt" id="quem">
-  <div class="wrap quem-grid">
+  <div class="wrap quem-grid${qPrints ? ' has-prints' : ''}">
     <div class="photo-wrap reveal">
       <div class="photo">
         <div class="photo-ring">${photo ? `<img src="${e(photo)}" alt="${e(h.author || name)}" width="198" height="198" loading="lazy">` : `<div class="photo-inner"><span class="e">${e(mark.slice(0, 1))}</span><span class="a">${e(mark.slice(1))}</span></div>`}</div>
@@ -314,6 +357,7 @@ export function makeMentoria(H) {
       ${chips ? `<div class="stat-chips reveal" style="--d:.24s">${chips}</div>` : ''}
       ${q.quote ? `<blockquote class="quote reveal" style="--d:.3s">${e(q.quote)}</blockquote>` : ''}
     </div>
+    ${qPrints ? `<div class="quem-prints reveal" style="--d:.15s">${qPrints}</div>` : ''}
   </div>
 </section>`;
 
@@ -362,6 +406,24 @@ export function makeMentoria(H) {
       </article>`).join('')}
     </div>
     </div>
+  </div>
+</section>`;
+
+    /* ---------- erros que eu cometi ---------- */
+    const er = c.errors || {};
+    const erShot = shot(er.shot);
+    const erItems = list(er.items);
+    const errors = !on(er) ? '' : `<section class="sec" id="erros">
+  <div class="wrap">
+    <div class="err-grid${erShot ? '' : ' solo'}">
+      <div>
+        ${head({ eyebrow: er.eyebrow, title: er.title })}
+        ${er.text ? `<p class="err-text reveal" style="--d:.12s">${rich(er.text)}</p>` : ''}
+      </div>
+      ${erShot ? `<div class="reveal" style="--d:.15s">${erShot}</div>` : ''}
+    </div>
+    ${erItems.length ? `<ul class="err-list">${erItems.map((x, i) => `<li class="reveal" style="--d:${(0.05 + i * 0.07).toFixed(2)}s"><span class="err-ic">${ALERT}</span><span>${rich(x)}</span></li>`).join('')}</ul>` : ''}
+    ${er.close ? `<p class="err-close reveal">${rich(er.close)}</p>` : ''}
   </div>
 </section>`;
 
@@ -462,12 +524,7 @@ ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</s
 ${hero}
 ${marquee}
 ${quem}
-${fit}
-${map}
-${incl}
-${bonus}
-${invest}
-${faq}
+${[fit, map, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
 </main>
 ${footer}
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>
