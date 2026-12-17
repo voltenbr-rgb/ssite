@@ -122,7 +122,7 @@ export const MENTORIA_DEFAULT = {
     howTitle: 'Como funcionam os encontros',
     how: [
       { icon: 'calendario', t: 'Encontros de 1h, em dias e horários agendados juntos' },
-      { icon: 'tela', t: 'Online, ou presenciais quando combinarmos' },
+      { icon: 'tela', t: '100% online: participe de qualquer cidade' },
       { icon: 'remarcar', t: 'Precisa remarcar? É só avisar com pelo menos 12h de antecedência' },
     ],
     weeks: [
@@ -189,7 +189,7 @@ export const MENTORIA_DEFAULT = {
       { q: 'Preciso investir em anúncios?', a: 'Não, o foco é divulgação orgânica, utilizando canais como Instagram, YouTube, grupos de WhatsApp, enquetes no Facebook e a sua vitrine.' },
       { q: 'Quanto tempo por dia preciso dedicar?', a: 'Recomendo pelo menos 1 a 2 horas por dia para acompanhar os encontros e aplicar as metas de cada semana com constância.' },
       { q: 'E depois da mentoria?', a: 'Você tem 30 dias de suporte pelo WhatsApp, com resposta em até 24h em dias úteis, além de sair com um plano pronto para os próximos 30 dias.' },
-      { q: 'Os encontros são online ou presenciais?', a: 'Os encontros são online por padrão, e podem ser presenciais quando combinarmos. Os dias e horários são agendados juntos, de acordo com a sua rotina.' },
+      { q: 'Os encontros são online ou presenciais?', a: 'Os encontros são online, então você participa de qualquer cidade. Os dias e horários são agendados juntos, de acordo com a sua rotina.' },
     ],
     more: 'Ficou com outra pergunta?',
     moreLink: 'Chame no WhatsApp',
