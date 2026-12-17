@@ -16,6 +16,10 @@ export const MENTORIA_ICONS = {
   grafico: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
   pessoas: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  calendario: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4"/><path d="M8 2.5v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>',
+  local: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  tela: '<rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
+  remarcar: '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>',
   estrela: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
 };
 const WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.52.149-.174.198-.298.297-.497.1-.198.05-.371-.025-.52-.074-.149-.668-1.612-.916-2.207-.242-.579-.487-.5-.669-.51l-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>';
@@ -28,7 +32,7 @@ const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '1.8');
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 2; // aumente a cada mudança em /static/mentoria/
+const V = 3; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -50,7 +54,7 @@ export const MENTORIA_DEFAULT = {
     authorRole: 'afiliado no Mercado Livre e na Shopee',
     ctaText: 'Quero começar',
     micro: 'Sem compromisso: tire suas dúvidas no WhatsApp antes de decidir.',
-    checks: ['12 encontros ao vivo', '3 meses grátis de Vitrine App', 'Suporte por 30 dias'],
+    checks: ['12 encontros ao vivo', '3 meses grátis do Vitrine App', 'Suporte por 30 dias'],
   },
   dash: {
     enabled: true,
@@ -63,7 +67,7 @@ export const MENTORIA_DEFAULT = {
     sub: 'em comissões no Mercado Livre em ~3 meses de trabalho',
     stats: [],
     rows: [
-      { label: 'Mercado Livre', value: 'R$ 1.500', pct: '86', growing: false },
+      { label: 'Mercado Livre', value: 'comissões ativas', pct: '86', growing: false, check: true },
       { label: 'Shopee', value: 'em crescimento', pct: '52', growing: true },
     ],
     tickerOn: false,
@@ -115,6 +119,12 @@ export const MENTORIA_DEFAULT = {
     title: 'Mapa da mentoria',
     lead: 'Quatro semanas de prática, com 3 encontros ao vivo por semana e uma meta clara ao final de cada etapa.',
     goalLabel: 'Meta da semana:',
+    howTitle: 'Como funcionam os encontros',
+    how: [
+      { icon: 'calendario', t: 'Encontros de 1h, em dias e horários agendados juntos' },
+      { icon: 'tela', t: 'Online, ou presenciais quando combinarmos' },
+      { icon: 'remarcar', t: 'Precisa remarcar? É só avisar com pelo menos 12h de antecedência' },
+    ],
     weeks: [
       { tag: 'Etapa 01 · 3 encontros', t: 'Semana 1 – Base', d: 'Cadastro correto no Mercado Livre e Shopee, links rastreados, escolha de nicho, regras e produtos proibidos.', goal: 'contas aprovadas e primeiros 10 links criados.' },
       { tag: 'Etapa 02 · 3 encontros', t: 'Semana 2 – Canais', d: 'Instagram, YouTube, grupos de WhatsApp, enquetes no Facebook e mensagens prontas.', goal: '2 canais ativos com as primeiras publicações.' },
@@ -179,6 +189,7 @@ export const MENTORIA_DEFAULT = {
       { q: 'Preciso investir em anúncios?', a: 'Não, o foco é divulgação orgânica, utilizando canais como Instagram, YouTube, grupos de WhatsApp, enquetes no Facebook e a sua vitrine.' },
       { q: 'Quanto tempo por dia preciso dedicar?', a: 'Recomendo pelo menos 1 a 2 horas por dia para acompanhar os encontros e aplicar as metas de cada semana com constância.' },
       { q: 'E depois da mentoria?', a: 'Você tem 30 dias de suporte pelo WhatsApp, com resposta em até 24h em dias úteis, além de sair com um plano pronto para os próximos 30 dias.' },
+      { q: 'Os encontros são online ou presenciais?', a: 'Os encontros são online por padrão, e podem ser presenciais quando combinarmos. Os dias e horários são agendados juntos, de acordo com a sua rotina.' },
     ],
     more: 'Ficou com outra pergunta?',
     moreLink: 'Chame no WhatsApp',
@@ -236,7 +247,7 @@ export function makeMentoria(H) {
     /* ---------- capa + painel ---------- */
     const stats = list(d.stats).map((s) => `<div class="dstat">${ico(s.icon)}<strong>${e(s.t)}</strong><span>${e(s.d)}</span></div>`).join('');
     const rows = list(d.rows).map((r) => `<div class="drow">
-        <div class="drow-top"><span>${e(r.label)}</span>${r.growing ? `<b class="growing">${e(r.value)} ${UP}</b>` : `<b>${e(r.value)}</b>`}</div>
+        <div class="drow-top"><span>${e(r.label)}</span>${r.growing ? `<b class="growing">${e(r.value)} ${UP}</b>` : r.check ? `<b class="ok">${CHECK}${e(r.value)}</b>` : `<b>${e(r.value)}</b>`}</div>
         <div class="bar"><i style="--w:${num(r.pct, 50)}%"></i></div>
       </div>`).join('');
     const ticker = d.tickerOn ? list(d.ticker) : [];
@@ -333,6 +344,11 @@ export function makeMentoria(H) {
       ${head(m)}
       <nav class="wk-nav" aria-label="Etapas da mentoria">${weeks.map((w, i) => `<a class="wk-link${i === 0 ? ' is-active' : ''}" href="#semana-${i + 1}" data-week-link="semana-${i + 1}"><i aria-hidden="true"></i><span>${e(w.t)}</span></a>`).join('')}</nav>
     </div>
+    <div class="map-main">
+    ${list(m.how).length ? `<div class="how reveal">
+      ${m.howTitle ? `<h3 class="how-title">${e(m.howTitle)}</h3>` : ''}
+      <ul class="how-list">${list(m.how).map((x) => `<li><span class="how-ic">${ico(x.icon)}</span><span>${rich(x.t)}</span></li>`).join('')}</ul>
+    </div>` : ''}
     <div class="tl2" id="tl2">
       <div class="tl2-track" id="tl2-track" aria-hidden="true"><div class="tl2-prog" id="tl2-prog"></div></div>
       ${weeks.map((w, i) => `<article class="step reveal${i === 0 ? ' is-active' : ''}" id="semana-${i + 1}">
@@ -344,6 +360,7 @@ export function makeMentoria(H) {
           ${w.goal ? `<div class="meta">${TARGET}<span>${m.goalLabel ? `<b>${e(m.goalLabel)}</b> ` : ''}${rich(w.goal)}</span></div>` : ''}
         </div>
       </article>`).join('')}
+    </div>
     </div>
   </div>
 </section>`;

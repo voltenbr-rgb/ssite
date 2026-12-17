@@ -493,3 +493,22 @@ h2 .g{color:var(--green)}
   .price-flag{letter-spacing:.12em;font-size:10.5px;padding:7px 14px}
 }
 @media(max-width:520px){.vm-item strong{white-space:normal}}
+
+/* ============ AJUSTES (dez/2026) ============ */
+/* espaço no fim para o botão flutuante nunca cobrir o rodapé */
+body{padding-bottom:90px}
+@media(max-width:759px){.fab{width:52px;height:52px;right:16px;bottom:16px}.fab svg{width:24px;height:24px}}
+/* linha do painel com check verde */
+.drow-top .ok{display:inline-flex;align-items:center;gap:6px;color:var(--white)}
+.drow-top .ok svg{width:14px;height:14px;color:var(--green);stroke-width:2.2}
+/* como funcionam os encontros */
+.how{background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);padding:22px 22px 20px;margin-bottom:36px}
+@media(min-width:640px){.how{padding:24px 26px}}
+.how-title{font-size:15.5px;letter-spacing:-.01em;margin-bottom:16px}
+.how-list{display:grid;gap:14px}
+@media(min-width:640px){.how-list{grid-template-columns:repeat(3,1fr);gap:18px}}
+.how-list li{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--muted)}
+@media(min-width:640px){.how-list li{flex-direction:column;gap:12px}}
+.how-ic{width:36px;height:36px;flex:none;border-radius:10px;border:1px solid var(--green-dim);color:var(--green);display:grid;place-items:center}
+.how-ic svg{width:18px;height:18px;stroke-width:1.5}
+@media(max-width:999px){.map-side .sec-head{margin-bottom:0}}
