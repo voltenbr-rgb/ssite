@@ -4,6 +4,7 @@ import { makeAtelie } from './tpl-atelie.js';
 import { makeVendas } from './tpl-vendas.js';
 import { makeVendas2 } from './tpl-vendas2.js';
 import { makeAfiliado } from './tpl-afiliado.js';
+import { makeMentoria } from './tpl-mentoria.js';
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => {
@@ -311,6 +312,7 @@ const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo
 const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });
+const mentoria = makeMentoria({ e, safeUrl });
 
 export const TEMPLATES = {
   glamour: {
@@ -368,6 +370,17 @@ export const TEMPLATES = {
     hidden: true,
     render: afiliado.render,
     theme: { accent: '#10b981', accent2: '#34d399', bg: '#0b0d11', cream: '#f8fafc' },
+  },
+  // Página da Mentoria do Afiliado (Erick): fica fora da lista de modelos.
+  mentoria: {
+    id: 'mentoria',
+    name: 'Mentoria',
+    desc: 'Página de mentoria: capa com painel de resultados, quem sou eu, para quem é, linha do tempo, entregáveis, bônus, preço e perguntas.',
+    thumb: '/static/models/mentoria.jpg',
+    tags: ['Vendas'],
+    hidden: true,
+    render: mentoria.render,
+    theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
   },
 };
 
