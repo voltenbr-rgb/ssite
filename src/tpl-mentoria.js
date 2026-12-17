@@ -60,7 +60,7 @@ export const MENTORIA_DEFAULT = {
     chip2: '🤖 Conteúdo criado com IA',
     prefix: 'R$',
     value: '1500',
-    sub: 'em comissões no Mercado Livre em ~5 meses de trabalho',
+    sub: 'em comissões no Mercado Livre em ~3 meses de trabalho',
     stats: [
       { icon: 'link', t: '10+ links', d: 'criados na semana 1' },
       { icon: 'ia', t: '20 conteúdos', d: 'prontos com IA' },
@@ -80,16 +80,16 @@ export const MENTORIA_DEFAULT = {
   marquee: { enabled: true, words: ['Mercado Livre', 'Shopee', 'Links rastreados', 'Escolha de nicho', 'Conteúdo com IA', 'Vitrine própria', 'Divulgação orgânica', '12 encontros ao vivo', 'Suporte no WhatsApp'] },
   quem: {
     photo: '/seed/mentoria/erick.jpg',
-    badge: 'afiliado desde set/2025',
+    badge: 'afiliado desde set/2026',
     eyebrow: '01 · Quem sou eu',
     title: 'Prazer, sou o Erick Arruda',
     paragraphs: [
-      'Comecei em **setembro de 2025**, do absoluto zero. Em cerca de **5 meses**, aprendi na prática a vender com links de afiliado, criei páginas, vitrines e conteúdo com ajuda de IA — testando, errando e ajustando no caminho.',
+      'Comecei em **setembro de 2026**, do absoluto zero. Em cerca de **3 meses**, aprendi na prática a vender com links de afiliado, criei páginas, vitrines e conteúdo com ajuda de IA — testando, errando e ajustando no caminho.',
       'Os resultados são reais: cerca de ==R$ 1.500 em comissões no Mercado Livre== e a ==Shopee em crescimento==. Nada de números inflados — é o que um começo honesto e constante produz. Agora quero ensinar esse caminho para quem está começando.',
     ],
     chips: [
-      { t: 'Set/2025', d: 'comecei do zero, sem experiência' },
-      { t: '~5 meses', d: 'de aprendizado na prática' },
+      { t: 'Set/2026', d: 'comecei do zero, sem experiência' },
+      { t: '~3 meses', d: 'de aprendizado na prática' },
       { t: 'R$ 1.500', d: 'em comissões no Mercado Livre' },
       { t: 'Shopee', d: 'em crescimento constante' },
     ],
