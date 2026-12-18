@@ -596,3 +596,8 @@ html.no-header{scroll-padding-top:24px}
 .f-ig{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--green);transition:border-color .35s ease}
 .f-ig:hover{border-color:var(--green)}
 .f-ig svg{width:19px;height:19px}
+/* Instagram com as cores da marca */
+.ig-link,.f-ig{background:linear-gradient(45deg,#f09433 0%,#e6683c 25%,#dc2743 50%,#cc2366 75%,#bc1888 100%);border-color:transparent;color:#fff;font-weight:500}
+.ig-link svg,.f-ig svg{color:#fff}
+.ig-link:hover,.f-ig:hover{color:#fff;border-color:transparent;filter:brightness(1.08);transform:translateY(-1px)}
+.ig-link,.f-ig{transition:filter .3s ease,transform .3s ease}
