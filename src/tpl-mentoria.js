@@ -47,6 +47,8 @@ export const MENTORIA_DEFAULT = {
     title: 'Mentoria do Afiliado – Erick Arruda',
     description: 'Aprenda o caminho para gerar renda extra como afiliado no Mercado Livre e na Shopee, começando do zero, com Erick Arruda.',
     ogImage: '/seed/mentoria/erick.jpg',
+    favicon: '/seed/mentoria/favicon.png',
+    appleIcon: '/seed/mentoria/apple-icon.png',
   },
   wa: { number: '5567996062521', message: 'Oi Erick, quero saber mais sobre a Mentoria do Afiliado' },
   nav: { show: false, mark: 'EA', cta: 'Quero começar' },
@@ -621,6 +623,7 @@ ${footer}
 <meta property="og:type" content="website">
 ${og ? `<meta property="og:image" content="${e(og)}">` : ''}
 <link rel="icon" href="${e(fav)}">
+${safeUrl(b.appleIcon) ? `<link rel="apple-touch-icon" href="${e(safeUrl(b.appleIcon))}">` : ''}
 ${preview ? '<meta name="robots" content="noindex">' : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
