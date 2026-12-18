@@ -581,3 +581,18 @@ body{padding-bottom:90px}
 /* títulos: linhas de tamanho parecido; textos: sem palavra sozinha na última linha */
 h1,h2,h3,.dash-title,.faq-q{text-wrap:balance}
 p,li,figcaption,blockquote,.lead,.stat-chip span{text-wrap:pretty}
+
+/* ============ SEM BARRA DO TOPO + INSTAGRAM ============ */
+html.no-header{scroll-padding-top:24px}
+.no-header .step{scroll-margin-top:32px}
+.no-header .map-side{top:40px}
+.ig-link{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--white);font-size:13.5px;transition:border-color .3s ease,color .3s ease}
+.ig-link:hover{border-color:var(--green);color:var(--green)}
+.ig-link svg{width:17px;height:17px;color:var(--green)}
+@media(min-width:920px){.photo-wrap{width:218px;align-items:center}}
+.f-links{display:flex;align-items:center;gap:10px;align-self:flex-start}
+@media(min-width:760px){.f-links{align-self:center;margin-right:72px}.f-links .f-wa{margin-right:0}}
+@media(min-width:1260px){.f-links{margin-right:0}}
+.f-ig{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--green);transition:border-color .35s ease}
+.f-ig:hover{border-color:var(--green)}
+.f-ig svg{width:19px;height:19px}

@@ -26,6 +26,7 @@ const WA = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><pat
 const CHECK = S('<path d="M20 6 9 17l-5-5"/>', '1.8');
 const CHECK_C = S('<circle cx="12" cy="12" r="10"/><path d="m8.5 12.3 2.4 2.4 4.8-5"/>', '1.8');
 const X_C = S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '1.8');
+const IG = S('<rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"/>', '1.7');
 const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2');
 const TARGET = S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.75" fill="currentColor"/>');
 const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '1.8');
@@ -33,7 +34,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 6; // aumente a cada mudança em /static/mentoria/
+const V = 7; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -45,7 +46,8 @@ export const MENTORIA_DEFAULT = {
     ogImage: '/seed/mentoria/erick.jpg',
   },
   wa: { number: '5567996062521', message: 'Oi Erick, quero saber mais sobre a Mentoria do Afiliado' },
-  nav: { mark: 'EA', cta: 'Quero começar' },
+  nav: { show: false, mark: 'EA', cta: 'Quero começar' },
+  social: { instagram: 'https://www.instagram.com/erick_arruda_swd', handle: '@erick_arruda_swd' },
   hero: {
     badge: 'Turma piloto · vagas limitadas',
     title: 'Mentoria',
@@ -284,7 +286,11 @@ export function makeMentoria(H) {
     </div>`;
 
     /* ---------- topo ---------- */
-    const header = `<header id="header">
+    const showHeader = c.nav?.show === true;
+    const igUrl = safeUrl(c.social?.instagram);
+    const igHandle = c.social?.handle || (igUrl ? '@' + igUrl.replace(/\/+$/, '').split('/').pop() : '');
+    const ig = (label, cls, inner, extra = '') => igUrl ? `<a class="${cls}" href="${e(igUrl)}" target="_blank" rel="noopener" data-track="instagram" data-label="${e(label)}"${extra}>${inner}</a>` : '';
+    const header = !showHeader ? '' : `<header id="header">
   <div class="wrap nav">
     <a class="brand" href="#inicio" aria-label="${e(name)} — início">
       <span class="brand-mark">${e(mark)}</span>
@@ -362,6 +368,7 @@ export function makeMentoria(H) {
         <div class="photo-ring">${photo ? `<img src="${e(photo)}" alt="${e(h.author || name)}" width="198" height="198" loading="lazy">` : `<div class="photo-inner"><span class="e">${e(mark.slice(0, 1))}</span><span class="a">${e(mark.slice(1))}</span></div>`}</div>
         ${q.badge ? `<span class="photo-badge">${e(q.badge)}</span>` : ''}
       </div>
+      ${ig('foto', 'ig-link', `${IG}<span>${e(igHandle)}</span>`)}
     </div>
     <div class="quem-text">
       ${q.eyebrow ? `<span class="eyebrow reveal">${e(q.eyebrow)}</span>` : ''}
@@ -520,7 +527,10 @@ export function makeMentoria(H) {
       ${ft.line ? `<p class="f-name">${e(ft.line)}</p>` : ''}
       <p class="f-copy">© <span id="year">${new Date().getFullYear()}</span> ${e(ft.owner || h.author || name)}. Todos os direitos reservados.</p>
     </div>
-    ${ft.waText ? wa('rodapé', 'f-wa', `${WA}<span>${e(ft.waText)}</span>`) : ''}
+    <div class="f-links">
+      ${ig('rodapé', 'f-ig', IG, ` aria-label="Instagram ${e(igHandle)}" title="Instagram ${e(igHandle)}"`)}
+      ${ft.waText ? wa('rodapé', 'f-wa', `${WA}<span>${e(ft.waText)}</span>`) : ''}
+    </div>
   </div>
 </footer>
 ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</span>` : ''}`, ` aria-label="${e(ft.fab || 'Falar no WhatsApp')}"`)}`;
@@ -544,7 +554,7 @@ ${footer}
 <script src="/static/page.js" defer></script>
 <script src="/static/mentoria/m.js?v=${V}" defer></script>`;
     return `<!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR"${showHeader ? '' : ' class="no-header"'}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
