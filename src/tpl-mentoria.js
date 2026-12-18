@@ -46,7 +46,7 @@ export const MENTORIA_DEFAULT = {
     tagline: 'com Erick Arruda',
     title: 'Mentoria do Afiliado – Erick Arruda',
     description: 'Aprenda o caminho para gerar renda extra como afiliado no Mercado Livre e na Shopee, começando do zero, com Erick Arruda.',
-    ogImage: '/seed/mentoria/erick.jpg',
+    ogImage: '/seed/mentoria/share.jpg',
     favicon: '/seed/mentoria/favicon.png',
     appleIcon: '/seed/mentoria/apple-icon.png',
   },
@@ -622,7 +622,16 @@ ${footer}
 <meta property="og:title" content="${e(docTitle)}">
 <meta property="og:description" content="${e(desc)}">
 <meta property="og:type" content="website">
-${og ? `<meta property="og:image" content="${e(og)}">` : ''}
+<meta property="og:url" content="https://${e(tenant.slug)}.ssite.com.br/">
+<meta property="og:site_name" content="${e(name)}">
+<meta property="og:locale" content="pt_BR">
+${og ? `<meta property="og:image" content="${e(og)}">
+<meta property="og:image:secure_url" content="${e(og)}">
+${/\.jpe?g$/i.test(og) ? '<meta property="og:image:type" content="image/jpeg">' : ''}
+${/\/share\.jpg$/.test(og) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
+<meta property="og:image:alt" content="${e(docTitle)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${e(og)}">` : ''}
 <link rel="icon" href="${e(fav)}">
 ${safeUrl(b.appleIcon) ? `<link rel="apple-touch-icon" href="${e(safeUrl(b.appleIcon))}">` : ''}
 ${preview ? '<meta name="robots" content="noindex">' : ''}
