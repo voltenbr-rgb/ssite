@@ -222,6 +222,8 @@ export const MENTORIA_DEFAULT = {
       { q: 'Quanto tempo por dia preciso dedicar?', a: 'Recomendo pelo menos 1 a 2 horas por dia para acompanhar os encontros e aplicar as metas de cada semana com constância.' },
       { q: 'E depois da mentoria?', a: 'Você tem 30 dias de suporte pelo WhatsApp, com resposta em até 24h em dias úteis, além de sair com um plano pronto para os próximos 30 dias.' },
       { q: 'Os encontros são online ou presenciais?', a: 'Os encontros são online, então você participa de qualquer cidade. Os dias e horários são agendados juntos, de acordo com a sua rotina.' },
+      { q: 'Quando começa a mentoria?', a: 'Assim que combinarmos. Depois que você fala comigo no WhatsApp, definimos juntos a data de início e os dias e horários dos encontros.' },
+      { q: 'Quais são as formas de pagamento?', a: 'Pix ou cartão de crédito em até **2x sem juros**. Depois que conversamos no WhatsApp, eu te envio o link de pagamento.' },
     ],
     more: 'Ficou com outra pergunta?',
     moreLink: 'Chame no WhatsApp',
