@@ -41,6 +41,7 @@ O Erick não é técnico: responda sempre em **português do Brasil, linguagem s
 | 10 | tiktok | página do Erick (telão de live) |
 | 11 | afiliado | página do Erick (ferramenta de afiliado; dados na tabela `afiliado_data`) |
 | 12 | mentoria | página do Erick (Mentoria do Afiliado, modelo `mentoria`, fora da lista de modelos) |
+| 13 | cursos | página do Erick (vitrine Membros Elite, modelo `cursos`; os cursos vêm de membroselite.pages.dev/api/vitrine) |
 | 5 | ericavitoria | Érica Vitória (atelie) |
 | 6 | erickstudio | teste (atelie) |
 | 9 | clarice | Mural da Clarice (mural) |
