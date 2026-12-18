@@ -36,7 +36,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 10; // aumente a cada mudança em /static/mentoria/
+const V = 11; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -461,6 +461,8 @@ export function makeMentoria(H) {
     const safeBg = (v) => /^(#[0-9a-f]{3,8}|linear-gradient\([#0-9a-z ,.%()-]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : '';
     const tMark = (x) => {
       if (x.lock) return `<span class="tl-mark tl-plain">${LOCK}</span>`;
+      const img = safeUrl(x.img);
+      if (img) return `<span class="tl-mark tl-img"><img src="${e(img)}" alt="" width="38" height="38" loading="lazy"></span>`;
       const bg = safeBg(x.color);
       if (x.mark && bg) return `<span class="tl-mark" style="background:${bg}">${e(x.mark)}</span>`;
       return `<span class="tl-mark tl-plain">${ico(x.icon || 'estrela')}</span>`;
