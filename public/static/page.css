@@ -109,3 +109,8 @@ html{scroll-behavior:smooth}
 .lane.dragging{cursor:grabbing}
 .lane img,.lane video{-webkit-user-drag:none;user-drag:none}
 .track.js-drive{animation:none !important;will-change:transform}
+
+/* Quebra de linha mais bonita: títulos com linhas de tamanho parecido; textos sem palavra sozinha na última linha.
+   :where() = peso zero, não passa por cima de nenhuma regra do modelo. */
+:where(h1,h2,h3,h4){text-wrap:balance}
+:where(p,li,figcaption,blockquote,dd){text-wrap:pretty}

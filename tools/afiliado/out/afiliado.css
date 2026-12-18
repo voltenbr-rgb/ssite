@@ -1336,6 +1336,14 @@ input[type="number"].no-spinner::-webkit-outer-spin-button, input[type="number"]
 input[type="number"].no-spinner {
   -moz-appearance: textfield;
 }
+@layer base {
+  :where(h1,h2,h3,h4) {
+    text-wrap: balance;
+  }
+  :where(p,li,figcaption,blockquote,dd) {
+    text-wrap: pretty;
+  }
+}
 @property --tw-translate-x {
   syntax: "*";
   inherits: false;

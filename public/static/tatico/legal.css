@@ -28,3 +28,8 @@ footer{border-top:1px solid var(--line);padding:32px 0 44px;color:#7a7a7a;font-s
 footer nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:10px}
 footer nav a{color:#a8a8a8;text-decoration:none}
 footer nav a:hover{color:var(--o2)}
+
+/* Quebra de linha mais bonita: títulos com linhas de tamanho parecido; textos sem palavra sozinha na última linha.
+   :where() = peso zero, não passa por cima de nenhuma regra do modelo. */
+:where(h1,h2,h3,h4){text-wrap:balance}
+:where(p,li,figcaption,blockquote,dd){text-wrap:pretty}

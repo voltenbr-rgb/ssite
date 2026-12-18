@@ -361,3 +361,8 @@ html{overflow-x:hidden}
 .bk-slot{margin:-6px 0 0;font-size:13px;opacity:.8;min-height:1em}
 .bk-slot.warn{color:#F59E0B;opacity:1;font-weight:600}
 .bk select:disabled{opacity:.6}
+
+/* Quebra de linha mais bonita: títulos com linhas de tamanho parecido; textos sem palavra sozinha na última linha.
+   :where() = peso zero, não passa por cima de nenhuma regra do modelo. */
+:where(h1,h2,h3,h4){text-wrap:balance}
+:where(p,li,figcaption,blockquote,dd){text-wrap:pretty}

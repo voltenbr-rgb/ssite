@@ -1817,3 +1817,8 @@ body.embed #st,body.embed #toast{display:none}
 .offline{min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px}
 .hero-grid.no-photo{grid-template-columns:minmax(0,1fr);max-width:860px}
 .sol-grid.no-video{grid-template-columns:minmax(0,1fr)}
+
+/* Quebra de linha mais bonita: títulos com linhas de tamanho parecido; textos sem palavra sozinha na última linha.
+   :where() = peso zero, não passa por cima de nenhuma regra do modelo. */
+:where(h1,h2,h3,h4){text-wrap:balance}
+:where(p,li,figcaption,blockquote,dd){text-wrap:pretty}
