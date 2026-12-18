@@ -594,7 +594,8 @@ ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</s
 
     const docTitle = b.title || name;
     const desc = b.description || h.subtitle || name;
-    const og = safeUrl(b.ogImage) || photo;
+    const ogRel = safeUrl(b.ogImage) || photo;
+    const og = ogRel && ogRel.startsWith('/') ? `https://${tenant.slug}.ssite.com.br${ogRel}` : ogRel; // WhatsApp lê melhor o endereço completo
     const fav = safeUrl(b.favicon) || FAVICON;
     const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
     const body = offline
