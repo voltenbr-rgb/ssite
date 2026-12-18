@@ -576,3 +576,8 @@ body{padding-bottom:90px}
 @media(prefers-reduced-motion:reduce){.stack>.shot.out,.stack>.shot.out-back{animation:none}}
 .stack>.shot{align-self:stretch}
 .stack>.shot figcaption{margin-top:auto}
+
+/* ============ QUEBRA DE LINHA MAIS BONITA ============ */
+/* títulos: linhas de tamanho parecido; textos: sem palavra sozinha na última linha */
+h1,h2,h3,.dash-title,.faq-q{text-wrap:balance}
+p,li,figcaption,blockquote,.lead,.stat-chip span{text-wrap:pretty}
