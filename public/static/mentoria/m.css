@@ -601,3 +601,6 @@ html.no-header{scroll-padding-top:24px}
 .ig-link svg,.f-ig svg{color:#fff}
 .ig-link:hover,.f-ig:hover{color:#fff;border-color:transparent;filter:brightness(1.08);transform:translateY(-1px)}
 .ig-link,.f-ig{transition:filter .3s ease,transform .3s ease}
+/* parcelas abaixo do preço */
+.price-inst{margin:-4px 0 14px;font-size:15px;color:var(--white);font-weight:500}
+.price-inst b,.price-inst strong{color:var(--green)}

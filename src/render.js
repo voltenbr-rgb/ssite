@@ -5,6 +5,7 @@ import { makeVendas } from './tpl-vendas.js';
 import { makeVendas2 } from './tpl-vendas2.js';
 import { makeAfiliado } from './tpl-afiliado.js';
 import { makeMentoria } from './tpl-mentoria.js';
+import { makeCursos } from './tpl-cursos.js';
 
 export const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const safeUrl = (u) => {
@@ -313,6 +314,7 @@ const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });
 const mentoria = makeMentoria({ e, safeUrl });
+const cursos = makeCursos({ e });
 
 export const TEMPLATES = {
   glamour: {
@@ -380,6 +382,17 @@ export const TEMPLATES = {
     tags: ['Vendas'],
     hidden: true,
     render: mentoria.render,
+    theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
+  },
+  // Vitrine pública da Membros Elite (Erick): cursos vêm da área de membros dele; fora da lista de modelos.
+  cursos: {
+    id: 'cursos',
+    name: 'Vitrine de cursos',
+    desc: 'Vitrine pública da Membros Elite: lista os cursos da área de membros.',
+    thumb: '/static/models/cursos.jpg',
+    tags: ['Cursos'],
+    hidden: true,
+    render: cursos.render,
     theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
   },
 };
