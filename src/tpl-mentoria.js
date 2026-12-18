@@ -16,6 +16,7 @@ export const MENTORIA_ICONS = {
   grafico: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/>',
   pessoas: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  ideia: '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   calendario: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M16 2.5v4"/><path d="M8 2.5v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/>',
   local: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
   tela: '<rect x="2" y="3.5" width="20" height="13.5" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
@@ -36,7 +37,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 11; // aumente a cada mudança em /static/mentoria/
+const V = 12; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -170,7 +171,7 @@ export const MENTORIA_DEFAULT = {
       { name: 'Ferramenta secreta', mark: '', color: '', lock: true, free: false, paid: false, tag: 'Revelada na mentoria' },
       { name: 'Prompts prontos', mark: '', icon: 'brilho', color: '', free: false, paid: false, tag: 'Incluso' },
       { name: 'Criação de prompts', mark: '', icon: 'ia', color: '', free: false, paid: false, tag: 'Incluso' },
-      { name: 'Sites de inspiração (Pinterest e outros)', mark: 'P', color: '#E60023', free: true, paid: false, tag: '' },
+      { name: 'Sites de inspiração', mark: '', icon: 'ideia', color: '', free: true, paid: true, tag: '' },
     ],
     note: 'Dá para começar só com as versões **gratuitas**. As pagas são opcionais, para quem quiser ir além.',
   },
