@@ -30,11 +30,13 @@ const IG = S('<rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx=
 const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2');
 const TARGET = S('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.75" fill="currentColor"/>');
 const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '1.8');
+const LOCK = S('<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>', '1.7');
+const DASH = '<span class="tl-no" aria-label="não usado">—</span>';
 const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>', '1.6');
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 9; // aumente a cada mudança em /static/mentoria/
+const V = 10; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -151,9 +153,30 @@ export const MENTORIA_DEFAULT = {
       { tag: 'Etapa 04 · 3 encontros', t: 'Semana 4 – Páginas e vitrine', d: 'Landing page criada com IA, vitrine própria com hospedagem gratuita, Vitrine App, métricas de cliques e vendas.', goal: 'página no ar e plano para os próximos 30 dias.' },
     ],
   },
+  tools: {
+    enabled: true,
+    eyebrow: '04 · Ferramentas',
+    title: 'Ferramentas que você vai usar',
+    lead: 'As ferramentas que vamos usar na prática durante a mentoria.',
+    colTool: 'Ferramenta',
+    colFree: 'Grátis',
+    colPaid: 'Pago',
+    items: [
+      { name: 'ChatGPT', mark: 'GPT', color: '#10A37F', free: true, paid: true, tag: '' },
+      { name: 'Claude', mark: 'Cl', color: '#D97757', free: true, paid: true, tag: '' },
+      { name: 'Gemini', mark: 'Ge', color: 'linear-gradient(135deg,#4285F4,#9B72CB)', free: true, paid: true, tag: '' },
+      { name: 'Google Flow', mark: 'Fl', color: 'linear-gradient(135deg,#1A73E8,#34A853)', free: true, paid: true, tag: '' },
+      { name: 'Muse (Meta)', mark: 'Mu', color: '#0866FF', free: true, paid: true, tag: '' },
+      { name: 'Ferramenta secreta', mark: '', color: '', lock: true, free: false, paid: false, tag: 'Revelada na mentoria' },
+      { name: 'Prompts prontos', mark: '', icon: 'brilho', color: '', free: false, paid: false, tag: 'Incluso' },
+      { name: 'Criação de prompts', mark: '', icon: 'ia', color: '', free: false, paid: false, tag: 'Incluso' },
+      { name: 'Sites de inspiração (Pinterest e outros)', mark: 'P', color: '#E60023', free: true, paid: false, tag: '' },
+    ],
+    note: 'Dá para começar só com as versões **gratuitas**. As pagas são opcionais, para quem quiser ir além.',
+  },
   errors: {
     enabled: true,
-    eyebrow: '04 · Aprendizado',
+    eyebrow: '05 · Aprendizado',
     title: 'Erros que eu cometi (para você não repetir)',
     text: 'Em dezembro de 2026, minha conta no Shopee Vídeo foi suspensa por alguns dias por reincidência em violações das diretrizes. O motivo: eu não prestei atenção às regras da plataforma e postei sem saber direito o que podia e o que não podia. Aprendi na prática que conhecer as regras vale mais do que qualquer vídeo viral.',
     shot: {
@@ -166,7 +189,7 @@ export const MENTORIA_DEFAULT = {
   },
   incl: {
     enabled: true,
-    eyebrow: '05 · Entregáveis',
+    eyebrow: '06 · Entregáveis',
     title: 'O que está incluído',
     lead: 'Tudo o que você recebe para sair da teoria, montar sua estrutura e continuar avançando após as aulas.',
     items: [
@@ -179,7 +202,7 @@ export const MENTORIA_DEFAULT = {
   },
   bonus: {
     enabled: true,
-    eyebrow: '06 · Bônus incluído',
+    eyebrow: '07 · Bônus incluído',
     title: '3 meses grátis do',
     highlight: 'Vitrine App',
     text: 'Sua vitrine de afiliado pronta para cadastrar produtos e divulgar. Após o período, mensalidade a partir de **R$ 20**.',
@@ -195,7 +218,7 @@ export const MENTORIA_DEFAULT = {
   },
   invest: {
     enabled: true,
-    eyebrow: '07 · Investimento',
+    eyebrow: '08 · Investimento',
     title: 'Faça parte da primeira turma',
     flag: 'Condição especial de abertura',
     label: 'Turma piloto',
@@ -214,7 +237,7 @@ export const MENTORIA_DEFAULT = {
   },
   faq: {
     enabled: true,
-    eyebrow: '08 · Tire suas dúvidas',
+    eyebrow: '09 · Tire suas dúvidas',
     title: 'Perguntas frequentes',
     highlight: '',
     items: [
@@ -432,6 +455,31 @@ export function makeMentoria(H) {
   </div>
 </section>`;
 
+    /* ---------- ferramentas (tabela grátis / pago) ---------- */
+    const tl = c.tools || {};
+    const tItems = list(tl.items).filter((x) => x && x.name);
+    const safeBg = (v) => /^(#[0-9a-f]{3,8}|linear-gradient\([#0-9a-z ,.%()-]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : '';
+    const tMark = (x) => {
+      if (x.lock) return `<span class="tl-mark tl-plain">${LOCK}</span>`;
+      const bg = safeBg(x.color);
+      if (x.mark && bg) return `<span class="tl-mark" style="background:${bg}">${e(x.mark)}</span>`;
+      return `<span class="tl-mark tl-plain">${ico(x.icon || 'estrela')}</span>`;
+    };
+    const tools = !on(tl) || !tItems.length ? '' : `<section class="sec" id="ferramentas">
+  <div class="wrap">
+    ${head(tl)}
+    <div class="tl-table reveal" style="--d:.1s" role="table" aria-label="${e(tl.title || 'Ferramentas')}">
+      <div class="tl-row tl-head" role="row"><span role="columnheader">${e(tl.colTool || 'Ferramenta')}</span><span role="columnheader" class="tl-c"><i class="tl-dot free"></i>${e(tl.colFree || 'Grátis')}</span><span role="columnheader" class="tl-c"><i class="tl-dot paid"></i>${e(tl.colPaid || 'Pago')}</span></div>
+      ${tItems.map((x) => `<div class="tl-row" role="row">
+        <span class="tl-name" role="cell">${tMark(x)}<b>${e(x.name)}</b></span>
+        ${x.tag ? `<span class="tl-tag-cell" role="cell"><span class="tl-tag${x.lock ? ' secret' : ''}">${e(x.tag)}</span></span>`
+          : `<span class="tl-c" role="cell">${x.free ? `<span class="tl-ok free" aria-label="${e(tl.colFree || 'Grátis')}: sim">${CHECK}</span>` : DASH}</span><span class="tl-c" role="cell">${x.paid ? `<span class="tl-ok paid" aria-label="${e(tl.colPaid || 'Pago')}: sim">${CHECK}</span>` : DASH}</span>`}
+      </div>`).join('')}
+    </div>
+    ${tl.note ? `<p class="tl-note reveal">${rich(tl.note)}</p>` : ''}
+  </div>
+</section>`;
+
     /* ---------- erros que eu cometi ---------- */
     const er = c.errors || {};
     const erShot = shot(er.shot);
@@ -551,7 +599,7 @@ ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</s
 ${hero}
 ${marquee}
 ${quem}
-${[fit, map, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
+${[fit, map, tools, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
 </main>
 ${footer}
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>
