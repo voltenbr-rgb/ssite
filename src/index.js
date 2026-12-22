@@ -232,7 +232,20 @@ async function api(request, env, url) {
     if (['landing', 'signup_start', 'demo_click'].includes(d.type)) await siteEvent(env, d.type, clean(d.label, 60));
     return new Response(null, { status: 204 });
   }
-  if (p === '/api/templates' && m === 'GET') return json({ templates: templateList() });
+  if (p === '/api/templates' && m === 'GET') {
+    // Contas master (MASTER_ACCOUNTS, ex.: "3") também veem os modelos exclusivos.
+    const ctx = await currentCtx(env, request).catch(() => null);
+    const masters = String(env.MASTER_ACCOUNTS || '').split(',').map((x) => Number(x.trim())).filter(Boolean);
+    const master = !!(ctx && masters.includes(ctx.account.id));
+    const list = Object.values(TEMPLATES).filter((t) => master || !t.hidden).map(({ render, ...t }) => ({ ...t, exclusive: !!t.hidden }));
+    // Uma página pronta de cada modelo, para "Ver exemplo" (vitrine primeiro)
+    const rows = (await env.DB.prepare(`SELECT t.slug, COALESCE(json_extract(p.config, '$.template'), 'glamour') AS tpl
+      FROM tenants t JOIN pages p ON p.tenant_id = t.id
+      WHERE t.status IN ('active', 'trial') ORDER BY (t.showcase = 0), t.showcase, t.id`).all()).results;
+    const ex = {};
+    for (const r of rows) if (!ex[r.tpl]) ex[r.tpl] = publicUrl(env, url, r.slug);
+    return json({ templates: list.map((t) => ({ ...t, example: ex[t.id] || '' })) });
+  }
 
   // ---- cadastro / login ----
   if (p === '/api/slug-check' && m === 'GET') {

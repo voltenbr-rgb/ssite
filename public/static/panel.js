@@ -882,15 +882,59 @@
   }
   function fieldTemplate(obj) {
     const wrap = h('div', { class: 'f' }, h('p', { class: 'muted', style: 'margin:0' }, 'Carregando modelos…'));
+    const apply = (t) => {
+      if (obj.template === t.id) return;
+      obj.template = t.id; if (t.theme) obj.theme = { ...t.theme };
+      changed(); draw();
+      toast('Modelo ' + t.name + ' aplicado. As cores foram ajustadas, dá para mudar em Cores.');
+      setTimeout(() => pagePagina(), 50);
+    };
+    // Galeria em tela cheia: todos os modelos lado a lado, com exemplo de página pronta
+    const gallery = () => {
+      const cur = obj.template || S.templates[0]?.id;
+      let filter = 'todos';
+      const grid = h('div', { class: 'tg-grid' });
+      const hasEx = S.templates.some((t) => t.exclusive);
+      const chips = h('div', { class: 'tg-chips', role: 'tablist' });
+      const close = () => { modal.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      const paint = () => {
+        const list = S.templates.filter((t) => filter === 'todos' || (filter === 'exclusivos' ? t.exclusive : !t.exclusive));
+        grid.replaceChildren(...list.map((t) => h('article', { class: 'tg-card' + (t.id === cur ? ' on' : '') },
+          h('div', { class: 'tg-img' }, h('img', { src: t.thumb, alt: 'Modelo ' + t.name, loading: 'lazy' }),
+            t.id === cur ? h('span', { class: 'tg-badge' }, 'Em uso') : t.exclusive ? h('span', { class: 'tg-badge ex' }, 'Exclusivo') : ''),
+          h('div', { class: 'tg-txt' }, h('b', {}, t.name), h('small', {}, t.desc)),
+          h('div', { class: 'tg-act' },
+            t.example ? h('a', { class: 'btn btn-line btn-sm', href: t.example, target: '_blank', rel: 'noopener' }, 'Ver exemplo ↗') : '',
+            t.id === cur ? h('span', { class: 'tg-cur' }, '✓ Em uso')
+              : h('button', { class: 'btn btn-main btn-sm', type: 'button', onclick: () => { close(); apply(t); } }, 'Usar este')))));
+        chips.replaceChildren(...(hasEx ? [['todos', 'Todos'], ['publicos', 'Para clientes'], ['exclusivos', 'Exclusivos']] : []).map(([k, l]) =>
+          h('button', { type: 'button', role: 'tab', class: 'tg-chip' + (filter === k ? ' on' : ''), 'aria-selected': String(filter === k), onclick: () => { filter = k; paint(); } }, l)));
+      };
+      const modal = h('div', { class: 'modal tg-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'tgT', onclick: (e) => { if (e.target === modal) close(); } },
+        h('div', { class: 'modal-card tg-card-wrap' },
+          h('div', { class: 'modal-h' }, h('div', {}, h('h2', { id: 'tgT' }, 'Modelos de página'), h('small', { class: 'muted' }, S.templates.length + ' modelos · seus textos, fotos e serviços continuam iguais, só muda o visual')),
+            h('button', { class: 'tbtn', type: 'button', 'aria-label': 'Fechar', onclick: close }, icon(IC.x, 16))),
+          chips, grid));
+      paint();
+      document.body.append(modal);
+      document.addEventListener('keydown', onKey);
+      modal.querySelector('.tbtn').focus();
+    };
+    const draw = () => {
+      const cur = obj.template || S.templates[0]?.id;
+      const t0 = S.templates.find((t) => t.id === cur) || { name: cur, desc: '', thumb: '' };
+      wrap.replaceChildren(
+        h('div', { class: 'tg-now' },
+          t0.thumb ? h('span', { class: 'tg-now-img' }, h('img', { src: t0.thumb, alt: '' })) : '',
+          h('div', {}, h('small', { class: 'muted' }, 'Modelo em uso'), h('b', {}, t0.name), h('small', {}, t0.desc),
+            t0.example ? h('a', { href: t0.example, target: '_blank', rel: 'noopener', class: 'tg-link' }, 'Ver exemplo pronto ↗') : '')),
+        h('div', { class: 'tg-strip', role: 'radiogroup', 'aria-label': 'Modelos' }, S.templates.map((t) => h('button', { type: 'button', class: 'tg-mini', role: 'radio', 'aria-checked': String(t.id === cur), title: t.name, onclick: gallery },
+          h('img', { src: t.thumb, alt: t.name, loading: 'lazy' }), h('span', {}, t.name)))),
+        h('button', { type: 'button', class: 'btn btn-main tg-open', onclick: gallery }, 'Ver todos os modelos (' + S.templates.length + ')'));
+    };
     (async () => {
       if (!S.templates) S.templates = (await api('/api/templates')).templates;
-      const draw = () => {
-        const cur = obj.template || S.templates[0]?.id;
-        wrap.replaceChildren(h('small', {}, 'Seus textos, fotos e serviços continuam iguais. Só muda o visual.'),
-          h('div', { class: 'tpl-grid', role: 'radiogroup', 'aria-label': 'Modelo da página' }, S.templates.map((t) => h('button', { type: 'button', class: 'tpl', role: 'radio', 'aria-checked': String(t.id === cur), onclick: () => { if (obj.template === t.id) return; obj.template = t.id; if (t.theme) obj.theme = { ...t.theme }; changed(); draw(); toast('Modelo ' + t.name + ' aplicado. As cores foram ajustadas, dá para mudar em Cores.'); setTimeout(() => pagePagina(), 50); } },
-            h('span', { class: 'tpl-img' }, h('img', { src: t.thumb, alt: '' })), h('b', {}, t.name), h('small', {}, t.desc)))),
-          S.templates.length === 1 ? h('small', {}, 'Novos modelos aparecem aqui assim que forem lançados.') : '');
-      };
       draw();
     })();
     return wrap;

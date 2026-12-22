@@ -41,7 +41,7 @@ const ASSETS = { fetch: async (req) => {
   if (!p.startsWith(path.join(root, 'public')) || !existsSync(p) || statSync(p).isDirectory()) return new Response('404', { status: 404 });
   return new Response(readFileSync(p), { headers: { 'Content-Type': TYPES[path.extname(p)] || 'application/octet-stream' } });
 } };
-const env = { DB, MEDIA, ASSETS, BRAND_NAME: 'ssite', ROOT_DOMAIN: 'ssite.com.br', ADMIN_PASSWORD: 'admin-teste', SUPPORT_WHATSAPP: '5567999999999' };
+const env = { DB, MEDIA, ASSETS, BRAND_NAME: 'ssite', ROOT_DOMAIN: 'ssite.com.br', ADMIN_PASSWORD: 'admin-teste', SUPPORT_WHATSAPP: '5567999999999', MASTER_ACCOUNTS: process.env.MASTER_ACCOUNTS || '' };
 
 http.createServer(async (req, res) => {
   const chunks = []; for await (const c of req) chunks.push(c);
