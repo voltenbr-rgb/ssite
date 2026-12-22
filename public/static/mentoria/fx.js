@@ -177,5 +177,40 @@
     track.style.setProperty('--dur', (items.length * reps * 7) + 's');
     strip.appendChild(label); strip.appendChild(track);
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
+
+    /* Amplia o print enquanto segura o dedo (ou passa o mouse); volta ao soltar */
+    var held = null, timer = null, longPress = false;
+    function zoom(it) {
+      if (held === it) return;
+      unzoom();
+      var r = it.getBoundingClientRect(), vw = window.innerWidth, cx = r.left + r.width / 2;
+      it.style.transformOrigin = cx < vw * 0.3 ? 'left center' : cx > vw * 0.7 ? 'right center' : 'center center';
+      it.classList.add('is-zoom'); strip.classList.add('is-holding'); held = it;
+    }
+    function unzoom() {
+      clearTimeout(timer);
+      if (held) held.classList.remove('is-zoom');
+      strip.classList.remove('is-holding'); held = null;
+    }
+    $$('.fx-proofs-item', track).forEach(function (it) {
+      it.querySelector('img').draggable = false;
+      it.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') zoom(it); });
+      it.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') unzoom(); });
+      it.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    });
+    track.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType === 'mouse') return;
+      var it = ev.target.closest('.fx-proofs-item'); if (!it) return;
+      longPress = false; strip.classList.add('is-holding');
+      timer = setTimeout(function () { longPress = true; zoom(it); }, 160);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (n) {
+      track.addEventListener(n, function (ev) { if (ev.pointerType !== 'mouse') unzoom(); });
+    });
+    window.addEventListener('scroll', function () { if (held && !strip.matches(':hover')) unzoom(); }, { passive: true });
+    /* toque rápido continua abrindo o print em tela cheia; segurar não abre */
+    track.addEventListener('click', function (ev) {
+      if (longPress) { ev.preventDefault(); ev.stopPropagation(); longPress = false; }
+    }, true);
   }
 })();
