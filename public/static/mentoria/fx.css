@@ -1,0 +1,81 @@
+/* Modelo "mentoria" — efeitos extras (só quando a página tem fx.enabled; <html class="fx">).
+   Texto revelado, surgir no scroll com desfoque, brilho/pulso/borda de luz/preenchimento/magnético/clique 3D/carregando
+   nos botões, card 3D no preço e carrossel infinito de prints. */
+
+/* ---------- 1. Texto revelado (topo) ---------- */
+.fx .tr-line{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
+.fx .tr-word{display:inline-block;transform:translateY(105%);opacity:0;animation:trUp .9s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--td,0s)}
+@keyframes trUp{to{transform:none;opacity:1}}
+.fx .hero-sub.tr-fade,.fx .hero-author.tr-fade,.fx .hero .tr-fade{opacity:0;transform:translateY(14px);filter:blur(6px);animation:trFade .9s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--td,0s)}
+@keyframes trFade{to{opacity:1;transform:none;filter:blur(0)}}
+
+/* ---------- 2. Surgir no scroll (com desfoque) ---------- */
+.fx .reveal{filter:blur(8px);transform:translateY(34px) scale(.985);transition:opacity .9s cubic-bezier(.22,1,.36,1) var(--d,0s),transform .9s cubic-bezier(.22,1,.36,1) var(--d,0s),filter .9s ease var(--d,0s)}
+.fx .reveal.in{filter:none;transform:none}
+
+/* ---------- 3. Brilho (botão principal da capa) ---------- */
+.fx .fx-shine{position:relative;overflow:hidden;isolation:isolate}
+.fx .fx-shine::after{content:"";position:absolute;inset:-2px;z-index:1;pointer-events:none;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.65) 48%,rgba(255,255,255,.1) 56%,transparent 70%);transform:translateX(-120%);animation:fxShine 3.2s ease-in-out 1.4s infinite}
+@keyframes fxShine{0%{transform:translateX(-120%)}45%,100%{transform:translateX(120%)}}
+.fx .fx-shine>*{position:relative;z-index:2}
+
+/* ---------- 4. Magnético (segue o dedo/mouse de leve) ---------- */
+.fx .fx-magnet{transition:transform .25s cubic-bezier(.22,1,.36,1),background .35s ease,color .35s ease}
+
+/* ---------- 5. Pulso (botão flutuante do WhatsApp) ---------- */
+.fx .fab.fx-pulse::before,.fx .fab.fx-pulse::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--green);animation:fxPulse 2.4s cubic-bezier(.22,1,.36,1) infinite;pointer-events:none}
+.fx .fab.fx-pulse::after{animation-delay:1.2s}
+@keyframes fxPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.9);opacity:0}}
+
+/* ---------- 6. Borda de luz (botão do preço) ---------- */
+@property --fx-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.fx .fx-border{position:relative;isolation:isolate}
+.fx .fx-border::before{content:"";position:absolute;inset:-3px;border-radius:15px;z-index:-1;background:conic-gradient(from var(--fx-a),#22C55E,#E6FFEF,#22C55E 30%,transparent 45%,transparent 70%,#4ADE80 85%,#22C55E);animation:fxSpin 2.6s linear infinite;filter:drop-shadow(0 0 8px rgba(34,197,94,.55))}
+@keyframes fxSpin{to{--fx-a:360deg}}
+
+/* ---------- 7. Clique 3D (afunda ao tocar) ---------- */
+.fx .fx-press{box-shadow:0 6px 0 #15803D,0 14px 24px -10px rgba(34,197,94,.55);transform:translateY(-3px);transition:transform .12s ease,box-shadow .12s ease,background .35s ease,color .35s ease}
+.fx .fx-press:hover{transform:translateY(-4px);box-shadow:0 7px 0 #15803D,0 16px 26px -10px rgba(34,197,94,.6)}
+.fx .fx-press:active,.fx .fx-press.is-down{transform:translateY(3px);box-shadow:0 0 0 #15803D,0 4px 10px -6px rgba(34,197,94,.5)}
+
+/* ---------- 8. Carregando → confirma ---------- */
+.fx .fx-confirm .fx-state{display:inline-flex;align-items:center;gap:10px}
+.fx .fx-confirm .fx-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(10,10,10,.25);border-top-color:#0A0A0A;animation:fxRot .7s linear infinite}
+@keyframes fxRot{to{transform:rotate(360deg)}}
+.fx .fx-confirm .fx-ok{width:20px;height:20px;stroke:#0A0A0A;stroke-width:3;fill:none;stroke-dasharray:24;stroke-dashoffset:24;animation:fxDraw .45s ease forwards}
+@keyframes fxDraw{to{stroke-dashoffset:0}}
+
+/* ---------- 9. Preenchimento ao tocar (botão do rodapé) ---------- */
+.fx .fx-fill{position:relative;overflow:hidden;isolation:isolate}
+.fx .fx-fill .fx-ink{position:absolute;z-index:-1;border-radius:50%;background:var(--green);transform:translate(-50%,-50%) scale(0);width:10px;height:10px;transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.fx .fx-fill.is-filled{color:#0A0A0A!important;border-color:var(--green)!important}
+.fx .fx-fill.is-filled svg{color:#0A0A0A!important}
+.fx .fx-fill.is-filled .fx-ink{transform:translate(-50%,-50%) scale(var(--ink,60))}
+
+/* ---------- 10. Card 3D interativo (quadro do preço) ---------- */
+.fx .price-wrap{perspective:1100px}
+.fx .price-card.fx-3d{transform-style:preserve-3d;transition:transform .5s cubic-bezier(.22,1,.36,1),box-shadow .5s ease;will-change:transform;
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 30px 70px -30px rgba(34,197,94,.35)}
+.fx .price-card.fx-3d.is-tilting{transition:transform .08s linear,box-shadow .3s ease}
+.fx .price-card.fx-3d::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.12),transparent 45%);opacity:var(--go,0);transition:opacity .4s ease}
+.fx .price-card.fx-3d>*{transform:translateZ(14px)}
+.fx .price-card.fx-3d .price{transform:translateZ(34px)}
+.fx .price-card.fx-3d .price-flag{transform:translateZ(24px)}
+.fx .fx-3d-hint{display:block;margin-top:14px;text-align:center;font-size:12px;color:var(--faint)}
+
+/* ---------- 11. Carrossel infinito de provas (prints) ---------- */
+.fx-proofs{position:relative;overflow:hidden;padding:34px 0 30px;background:var(--bg);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.fx-proofs-label{display:block;text-align:center;margin-bottom:20px;font-size:11.5px;font-weight:500;letter-spacing:.22em;text-transform:uppercase;color:var(--green)}
+.fx-proofs-track{display:flex;gap:18px;width:max-content;animation:fxRail var(--dur,40s) linear infinite}
+.fx-proofs:hover .fx-proofs-track{animation-play-state:paused}
+.fx-proofs-item.shot-btn{width:auto}
+.fx-proofs-item{flex:none;height:190px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff;cursor:zoom-in;padding:0}
+@media(min-width:760px){.fx-proofs-item{height:240px}}
+.fx-proofs-item img{height:100%;width:auto;display:block}
+@keyframes fxRail{to{transform:translateX(-50%)}}
+
+@media(prefers-reduced-motion:reduce){
+  .fx .tr-word,.fx .tr-fade{animation:none;opacity:1;transform:none;filter:none}
+  .fx .fx-shine::after,.fx .fab.fx-pulse::before,.fx .fab.fx-pulse::after,.fx .fx-border::before,.fx-proofs-track{animation:none}
+}

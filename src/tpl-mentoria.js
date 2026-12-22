@@ -37,7 +37,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 13; // aumente a cada mudança em /static/mentoria/
+const V = 14; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -329,6 +329,7 @@ export function makeMentoria(H) {
 
     /* ---------- topo ---------- */
     const showHeader = c.nav?.show === true;
+    const fx = c.fx?.enabled === true; // efeitos extras (versão de teste)
     const igUrl = safeUrl(c.social?.instagram);
     const igHandle = c.social?.handle || (igUrl ? '@' + igUrl.replace(/\/+$/, '').split('/').pop() : '');
     const ig = (label, cls, inner, extra = '') => igUrl ? `<a class="${cls}" href="${e(igUrl)}" target="_blank" rel="noopener" data-track="instagram" data-label="${e(label)}"${extra}>${inner}</a>` : '';
@@ -640,9 +641,9 @@ ${[results, fit, map, tools, errors, incl, bonus, invest, faq].filter(Boolean).m
 ${footer}
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>
 <script src="/static/page.js" defer></script>
-<script src="/static/mentoria/m.js?v=${V}" defer></script>`;
+${fx ? `<script src="/static/mentoria/fx.js?v=${V}" defer></script>\n` : ''}<script src="/static/mentoria/m.js?v=${V}" defer></script>`;
     return `<!doctype html>
-<html lang="pt-BR"${showHeader ? '' : ' class="no-header"'}>
+<html lang="pt-BR"${(() => { const cl = [showHeader ? '' : 'no-header', fx ? 'fx' : ''].filter(Boolean).join(' '); return cl ? ` class="${cl}"` : ''; })()}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -669,6 +670,7 @@ ${preview ? '<meta name="robots" content="noindex">' : ''}
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/mentoria/m.css?v=${V}">
+${fx ? `<link rel="stylesheet" href="/static/mentoria/fx.css?v=${V}">` : ''}
 </head>
 <body>
 ${body}
