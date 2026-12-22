@@ -4,6 +4,7 @@
   var root = document.documentElement;
   if (!root.classList.contains('fx')) return;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lite = root.classList.contains('fx-lite'); // versão enxuta: só os efeitos recomendados
   var fine = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -38,8 +39,9 @@
   /* 2. Botão principal da capa: brilho + magnético */
   var heroBtn = $('.hero .btn-primary');
   if (heroBtn) {
-    heroBtn.classList.add('fx-shine', 'fx-magnet');
-    if (fine && !reduce) {
+    heroBtn.classList.add('fx-shine');
+    if (!lite) heroBtn.classList.add('fx-magnet');
+    if (!lite && fine && !reduce) {
       var wrapH = heroBtn.parentElement;
       wrapH.addEventListener('pointermove', function (ev) {
         var r = heroBtn.getBoundingClientRect();
@@ -53,11 +55,12 @@
 
   /* 3. Pulso no botão flutuante do WhatsApp */
   var fab = $('.fab');
-  if (fab) fab.classList.add('fx-pulse');
+  if (fab && !lite) fab.classList.add('fx-pulse');
 
   /* 4. Botão do preço: borda de luz + clique 3D + carregando → confirma */
   var buy = $('.price-card .btn-primary');
-  if (buy) {
+  if (buy && lite) buy.classList.add('fx-border');
+  if (buy && !lite) {
     buy.classList.add('fx-border', 'fx-press', 'fx-confirm');
     var busy = false, original = buy.innerHTML;
     buy.addEventListener('pointerdown', function () { buy.classList.add('is-down'); });
@@ -81,7 +84,7 @@
   }
 
   /* 5. Preenchimento ao tocar: botão do WhatsApp do rodapé */
-  $$('.f-wa').forEach(function (b) {
+  if (!lite) $$('.f-wa').forEach(function (b) {
     b.classList.add('fx-fill');
     var ink = document.createElement('span'); ink.className = 'fx-ink'; ink.setAttribute('aria-hidden', 'true');
     b.insertBefore(ink, b.firstChild);
@@ -102,7 +105,7 @@
 
   /* 6. Card 3D interativo: quadro do preço inclina conforme o dedo/mouse; balança devagar sozinho */
   var card = $('.price-card');
-  if (card && !reduce) {
+  if (card && !reduce && !lite) {
     card.classList.add('fx-3d');
     var hint = document.createElement('span');
     hint.className = 'fx-3d-hint';
