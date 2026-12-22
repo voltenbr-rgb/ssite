@@ -655,3 +655,12 @@ html.no-header{scroll-padding-top:24px}
     linear-gradient(var(--line),var(--line)) border-box}
 @keyframes tlLaser{to{--tl-a:360deg}}
 @media(prefers-reduced-motion:reduce){.tl-table{animation:none}}
+
+/* ============ COMISSÕES CHEGANDO ============ */
+.rs-grid{display:grid;gap:40px}
+@media(min-width:920px){.rs-grid{grid-template-columns:1fr 420px;gap:72px;align-items:center}}
+.rs-grid .sec-head{margin-bottom:24px}
+.rs-prints{width:100%;max-width:420px;margin-inline:auto}
+.rs-points{display:flex;flex-direction:column;gap:12px}
+.rs-points li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--white)}
+.rs-points svg{width:18px;height:18px;flex:none;margin-top:3px;color:var(--green);stroke-width:2}

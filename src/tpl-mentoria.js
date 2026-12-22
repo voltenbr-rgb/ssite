@@ -37,7 +37,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 12; // aumente a cada mudança em /static/mentoria/
+const V = 13; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -119,9 +119,22 @@ export const MENTORIA_DEFAULT = {
         caption: 'Comissões entrando dia a dia.' },
     ],
   },
+  results: {
+    enabled: true,
+    eyebrow: '02 · Resultados recentes',
+    title: 'Comissões chegando',
+    lead: 'Prints das vendas mais recentes. Os valores aparecem como "em revisão" até a plataforma confirmar.',
+    interval: '5',
+    points: ['Vendas de produtos de nichos diferentes', 'Comissões entrando dia após dia'],
+    prints: [
+      { image: '/seed/mentoria/print-ml-comissoes-18dez.jpg', full: '/seed/mentoria/print-ml-comissoes-18dez.jpg', badge: 'Mercado Livre · Dezembro', small: false,
+        alt: 'Print de vendas recentes no Mercado Livre, em revisão: R$ 419 com ganho de R$ 68,71; R$ 102,40 com ganho de R$ 10,08; e R$ 19,19 com ganho de R$ 2,20. Nomes das lojas e números dos pedidos escondidos.',
+        caption: '3 vendas recentes: R$ 80,99 de ganho no Mercado Livre (ainda em revisão).' },
+    ],
+  },
   fit: {
     enabled: true,
-    eyebrow: '02 · Alinhamento',
+    eyebrow: '03 · Alinhamento',
     title: 'Para quem é esta mentoria',
     lead: 'Antes de entrar, vale conferir se o momento e a expectativa combinam com a proposta.',
     yesTitle: 'É para você que…',
@@ -139,7 +152,7 @@ export const MENTORIA_DEFAULT = {
   },
   map: {
     enabled: true,
-    eyebrow: '03 · Linha do tempo',
+    eyebrow: '04 · Linha do tempo',
     title: 'Mapa da mentoria',
     lead: 'Quatro semanas de prática, com 3 encontros ao vivo por semana e uma meta clara ao final de cada etapa.',
     goalLabel: 'Meta da semana:',
@@ -158,7 +171,7 @@ export const MENTORIA_DEFAULT = {
   },
   tools: {
     enabled: true,
-    eyebrow: '04 · Ferramentas',
+    eyebrow: '05 · Ferramentas',
     title: 'Ferramentas que você vai usar',
     lead: 'As ferramentas que vamos usar na prática durante a mentoria.',
     colTool: 'Ferramenta',
@@ -179,7 +192,7 @@ export const MENTORIA_DEFAULT = {
   },
   errors: {
     enabled: true,
-    eyebrow: '05 · Aprendizado',
+    eyebrow: '06 · Aprendizado',
     title: 'Erros que eu cometi (para você não repetir)',
     text: 'Em dezembro de 2026, minha conta no Shopee Vídeo foi suspensa por alguns dias por reincidência em violações das diretrizes. O motivo: eu não prestei atenção às regras da plataforma e postei sem saber direito o que podia e o que não podia. Aprendi na prática que conhecer as regras vale mais do que qualquer vídeo viral.',
     shot: {
@@ -192,7 +205,7 @@ export const MENTORIA_DEFAULT = {
   },
   incl: {
     enabled: true,
-    eyebrow: '06 · Entregáveis',
+    eyebrow: '07 · Entregáveis',
     title: 'O que está incluído',
     lead: 'Tudo o que você recebe para sair da teoria, montar sua estrutura e continuar avançando após as aulas.',
     items: [
@@ -205,7 +218,7 @@ export const MENTORIA_DEFAULT = {
   },
   bonus: {
     enabled: true,
-    eyebrow: '07 · Bônus incluído',
+    eyebrow: '08 · Bônus incluído',
     title: '3 meses grátis do',
     highlight: 'Vitrine App',
     text: 'Sua vitrine de afiliado pronta para cadastrar produtos e divulgar. Após o período, mensalidade a partir de **R$ 20**.',
@@ -221,7 +234,7 @@ export const MENTORIA_DEFAULT = {
   },
   invest: {
     enabled: true,
-    eyebrow: '08 · Investimento',
+    eyebrow: '09 · Investimento',
     title: 'Faça parte da primeira turma',
     flag: 'Condição especial de abertura',
     label: 'Turma piloto',
@@ -240,7 +253,7 @@ export const MENTORIA_DEFAULT = {
   },
   faq: {
     enabled: true,
-    eyebrow: '09 · Tire suas dúvidas',
+    eyebrow: '10 · Tire suas dúvidas',
     title: 'Perguntas frequentes',
     highlight: '',
     items: [
@@ -385,11 +398,15 @@ export function makeMentoria(H) {
 
     /* ---------- quem sou eu ---------- */
     const chips = list(q.chips).map((x) => `<div class="stat-chip"><strong>${e(x.t)}</strong><span>${e(x.d)}</span></div>`).join('');
-    const qList = list(q.prints).filter((s) => safeUrl(s?.image));
-    const qPrints = qList.length > 1
-      ? `<div class="stack" data-stack>${qList.map((s, i) => shot(s, 'in-stack', i > 0).replace('<figure class="shot', `<figure data-pos="${i}" class="shot`)).join('')}</div>
-      <div class="stack-nav" aria-label="Trocar print"><button type="button" class="stack-prev" aria-label="Print anterior">‹</button><span class="stack-dots">${qList.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</span><button type="button" class="stack-next" aria-label="Próximo print">›</button></div>`
-      : qList.map((s) => shot(s, s.small ? 'shot-sm' : '')).join('');
+    // prints empilhados (2 ou mais): trocam sozinhos a cada "interval" segundos
+    const stackHtml = (arr, interval) => {
+      const L = list(arr).filter((s) => safeUrl(s?.image));
+      if (L.length < 2) return L.map((s) => shot(s, s.small ? 'shot-sm' : '')).join('');
+      const sec = Math.max(2, Math.round(num(interval, 5, 60)));
+      return `<div class="stack" data-stack data-interval="${sec}">${L.map((s, i) => shot(s, 'in-stack', i > 0).replace('<figure class="shot', `<figure data-pos="${i}" class="shot`)).join('')}</div>
+      <div class="stack-nav" aria-label="Trocar print"><button type="button" class="stack-prev" aria-label="Print anterior">‹</button><span class="stack-dots">${L.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</span><button type="button" class="stack-next" aria-label="Próximo print">›</button></div>`;
+    };
+    const qPrints = stackHtml(q.prints, q.interval);
     const quem = `<section class="sec alt" id="quem">
   <div class="wrap quem-grid${qPrints ? ' has-prints' : ''}">
     <div class="photo-wrap reveal">
@@ -407,6 +424,19 @@ export function makeMentoria(H) {
       ${q.quote ? `<blockquote class="quote reveal" style="--d:.3s">${e(q.quote)}</blockquote>` : ''}
     </div>
     ${qPrints ? `<div class="quem-prints reveal" style="--d:.15s">${qPrints}</div>` : ''}
+  </div>
+</section>`;
+
+    /* ---------- comissões chegando (prints recentes) ---------- */
+    const rs = c.results || {};
+    const rsStack = stackHtml(rs.prints, rs.interval);
+    const results = !on(rs) || !rsStack ? '' : `<section class="sec" id="resultados">
+  <div class="wrap rs-grid">
+    <div>
+      ${head(rs)}
+      ${list(rs.points).length ? `<ul class="rs-points reveal" style="--d:.15s">${list(rs.points).map((x) => `<li>${CHECK}<span>${rich(x)}</span></li>`).join('')}</ul>` : ''}
+    </div>
+    <div class="rs-prints reveal" style="--d:.12s">${rsStack}</div>
   </div>
 </section>`;
 
@@ -605,7 +635,7 @@ ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</s
 ${hero}
 ${marquee}
 ${quem}
-${[fit, map, tools, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
+${[results, fit, map, tools, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
 </main>
 ${footer}
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>

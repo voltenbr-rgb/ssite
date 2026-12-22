@@ -204,7 +204,7 @@
       new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (touched) return;
-          if (en.isIntersecting && !auto) auto = setInterval(function () { if (!document.querySelector('.lb')) go(1); }, 5000);
+          if (en.isIntersecting && !auto) auto = setInterval(function () { if (!document.querySelector('.lb')) go(1); }, (parseInt(stack.getAttribute('data-interval'), 10) || 5) * 1000);
           else if (!en.isIntersecting && auto) { clearInterval(auto); auto = null; }
         });
       }, { threshold: 0.5 }).observe(stack);
