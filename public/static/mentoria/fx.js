@@ -159,7 +159,7 @@
     var strip = document.createElement('section');
     strip.className = 'fx-proofs';
     strip.setAttribute('aria-label', 'Prints de resultados');
-    var label = document.createElement('span'); label.className = 'fx-proofs-label'; label.textContent = 'Prints reais · toque para ampliar';
+    var label = document.createElement('span'); label.className = 'fx-proofs-label'; label.textContent = 'Prints reais · arraste para o lado · toque para ampliar';
     var track = document.createElement('div'); track.className = 'fx-proofs-track';
     var items = shots.map(function (b) {
       var btn = document.createElement('button');
@@ -178,42 +178,98 @@
     strip.appendChild(label); strip.appendChild(track);
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
 
-    /* Amplia o print enquanto segura o dedo (ou passa o mouse); volta ao soltar */
-    var held = null, timer = null, resume = null, longPress = false;
+    /* Carrossel controlado por JS: anda sozinho, dá para arrastar com o dedo/mouse
+       (com embalo), segurar amplia o print, e volta a andar 1 s depois de soltar. */
+    track.classList.add('js-rail');
+    var speed = 0, loopW = 0, x = 0, v = 0, last = 0, raf = null, visible = false;
+    var hold = false, hoverMouse = false, waitUntil = 0;
+    var held = null, timer = null, longPress = false, moved = false;
+    var ptr = null; // { id, type, x0, y0, lx, lt, drag }
+    var dur = items.length * reps * 7;
+    function measure() {
+      var kids = track.children, half = kids.length / 2;
+      if (!kids[half]) return;
+      loopW = kids[half].offsetLeft - kids[0].offsetLeft;
+      speed = loopW / dur;
+    }
+    function wrap() { if (loopW > 0) { x = x % loopW; if (x < 0) x += loopW; } }
+    function frame(now) {
+      if (!visible) { raf = null; last = 0; return; }
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0; last = now;
+      if (!loopW) measure();
+      var dragging = ptr && ptr.drag;
+      if (!dragging) {
+        if (Math.abs(v) > 8) { x += v * dt; v *= Math.exp(-dt * 3.2); } else v = 0;
+        var paused = hold || hoverMouse || now < waitUntil || v !== 0;
+        if (!paused && !reduce) x += speed * dt;
+      }
+      wrap();
+      track.style.transform = 'translate3d(' + (-x).toFixed(2) + 'px,0,0)';
+      raf = requestAnimationFrame(frame);
+    }
+    function start() { if (visible && !raf) raf = requestAnimationFrame(frame); }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { visible = en[0].isIntersecting; start(); }, { rootMargin: '100px' }).observe(strip);
+    } else { visible = true; start(); }
+    window.addEventListener('resize', function () { var r = loopW ? x / loopW : 0; measure(); x = r * loopW; });
+    $$('img', track).forEach(function (im) { im.draggable = false; im.addEventListener('load', measure); });
+
     function zoom(it) {
       if (held === it) return;
       unzoom();
       var r = it.getBoundingClientRect(), vw = window.innerWidth, cx = r.left + r.width / 2;
       it.style.transformOrigin = cx < vw * 0.3 ? 'left center' : cx > vw * 0.7 ? 'right center' : 'center center';
-      it.classList.add('is-zoom'); strip.classList.add('is-holding'); held = it;
+      it.classList.add('is-zoom'); held = it;
     }
-    function unzoom(wait) {
-      clearTimeout(timer); clearTimeout(resume);
-      if (held) held.classList.remove('is-zoom');
-      held = null;
-      /* soltou o dedo: espera 1 segundo e o carrossel volta a correr */
-      if (wait) resume = setTimeout(function () { strip.classList.remove('is-holding'); }, 1000);
-      else strip.classList.remove('is-holding');
-    }
+    function unzoom() { clearTimeout(timer); if (held) held.classList.remove('is-zoom'); held = null; }
+    function release() { hold = false; waitUntil = performance.now() + 1000; } // espera 1 s e volta a andar
+
     $$('.fx-proofs-item', track).forEach(function (it) {
-      it.querySelector('img').draggable = false;
-      it.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') zoom(it); });
-      it.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') unzoom(); });
+      it.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse' && !ptr) zoom(it); });
+      it.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse' && !(ptr && ptr.drag)) unzoom(); });
       it.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
     });
+    strip.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') hoverMouse = true; });
+    strip.addEventListener('pointerleave', function (ev) { if (ev.pointerType === 'mouse') { hoverMouse = false; waitUntil = 0; } });
+
     track.addEventListener('pointerdown', function (ev) {
-      if (ev.pointerType === 'mouse') return;
-      var it = ev.target.closest('.fx-proofs-item'); if (!it) return;
-      clearTimeout(resume); longPress = false; strip.classList.add('is-holding');
-      timer = setTimeout(function () { longPress = true; zoom(it); }, 160);
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      ptr = { id: ev.pointerId, type: ev.pointerType, x0: ev.clientX, y0: ev.clientY, lx: ev.clientX, lt: performance.now(), drag: false };
+      hold = true; v = 0; longPress = false; moved = false;
+      var it = ev.target.closest('.fx-proofs-item');
+      if (it && ev.pointerType !== 'mouse') timer = setTimeout(function () { if (ptr && !ptr.drag) { longPress = true; zoom(it); } }, 160);
     });
-    ['pointerup', 'pointercancel'].forEach(function (n) {
-      track.addEventListener(n, function (ev) { if (ev.pointerType !== 'mouse') unzoom(true); });
+    window.addEventListener('pointermove', function (ev) {
+      if (!ptr || ev.pointerId !== ptr.id) return;
+      var tx = ev.clientX - ptr.x0, ty = ev.clientY - ptr.y0;
+      if (!ptr.drag) {
+        if (Math.abs(tx) > 8 && Math.abs(tx) > Math.abs(ty)) {
+          ptr.drag = true; moved = true; clearTimeout(timer); unzoom();
+          strip.classList.add('is-dragging');
+          try { track.setPointerCapture(ev.pointerId); } catch (e) {}
+        } else return;
+      }
+      var now = performance.now(), dx = ev.clientX - ptr.lx, dt = Math.max(1, now - ptr.lt) / 1000;
+      x -= dx; wrap();
+      v = v * 0.6 + (-dx / dt) * 0.4;
+      ptr.lx = ev.clientX; ptr.lt = now;
     });
-    window.addEventListener('scroll', function () { if (held && !strip.matches(':hover')) unzoom(); }, { passive: true });
-    /* toque rápido continua abrindo o print em tela cheia; segurar não abre */
+    function end(ev) {
+      if (!ptr || ev.pointerId !== ptr.id) return;
+      var wasDrag = ptr.drag;
+      if (wasDrag && performance.now() - ptr.lt > 90) v = 0; // parou antes de soltar: sem embalo
+      if (!wasDrag) v = 0;
+      v = Math.max(-2500, Math.min(2500, v));
+      ptr = null; strip.classList.remove('is-dragging');
+      if (ev.pointerType !== 'mouse') unzoom();
+      release();
+    }
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('scroll', function () { if (held && !hoverMouse) unzoom(); }, { passive: true });
+    /* toque rápido abre o print em tela cheia; arrastar ou segurar não abre */
     track.addEventListener('click', function (ev) {
-      if (longPress) { ev.preventDefault(); ev.stopPropagation(); longPress = false; }
+      if (longPress || moved) { ev.preventDefault(); ev.stopPropagation(); longPress = false; moved = false; }
     }, true);
   }
 })();
