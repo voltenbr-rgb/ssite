@@ -179,7 +179,7 @@
     if (after && after.parentNode) after.parentNode.insertBefore(strip, after.nextSibling);
 
     /* Amplia o print enquanto segura o dedo (ou passa o mouse); volta ao soltar */
-    var held = null, timer = null, longPress = false;
+    var held = null, timer = null, resume = null, longPress = false;
     function zoom(it) {
       if (held === it) return;
       unzoom();
@@ -187,10 +187,13 @@
       it.style.transformOrigin = cx < vw * 0.3 ? 'left center' : cx > vw * 0.7 ? 'right center' : 'center center';
       it.classList.add('is-zoom'); strip.classList.add('is-holding'); held = it;
     }
-    function unzoom() {
-      clearTimeout(timer);
+    function unzoom(wait) {
+      clearTimeout(timer); clearTimeout(resume);
       if (held) held.classList.remove('is-zoom');
-      strip.classList.remove('is-holding'); held = null;
+      held = null;
+      /* soltou o dedo: espera 1 segundo e o carrossel volta a correr */
+      if (wait) resume = setTimeout(function () { strip.classList.remove('is-holding'); }, 1000);
+      else strip.classList.remove('is-holding');
     }
     $$('.fx-proofs-item', track).forEach(function (it) {
       it.querySelector('img').draggable = false;
@@ -201,11 +204,11 @@
     track.addEventListener('pointerdown', function (ev) {
       if (ev.pointerType === 'mouse') return;
       var it = ev.target.closest('.fx-proofs-item'); if (!it) return;
-      longPress = false; strip.classList.add('is-holding');
+      clearTimeout(resume); longPress = false; strip.classList.add('is-holding');
       timer = setTimeout(function () { longPress = true; zoom(it); }, 160);
     });
     ['pointerup', 'pointercancel'].forEach(function (n) {
-      track.addEventListener(n, function (ev) { if (ev.pointerType !== 'mouse') unzoom(); });
+      track.addEventListener(n, function (ev) { if (ev.pointerType !== 'mouse') unzoom(true); });
     });
     window.addEventListener('scroll', function () { if (held && !strip.matches(':hover')) unzoom(); }, { passive: true });
     /* toque rápido continua abrindo o print em tela cheia; segurar não abre */
