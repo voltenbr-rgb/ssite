@@ -342,11 +342,25 @@
     return out;
   }
   const svcChips = (cls) => SERV.map((sv) => h('button', { type: 'button', class: cls + (S.service === sv.name ? ' on' : ''), 'aria-pressed': S.service === sv.name ? 'true' : 'false', onclick: () => pickService(sv.name) },
-    h('span', { class: 'bkc-radio', 'aria-hidden': 'true' }), h('span', { class: 'bkc-svc-t' }, h('b', null, sv.name), h('small', null, durFmt(sv.duration) + (sv.price ? ' · R$\u00a0' + sv.price.replace(/^R\$\s*/i, '') : '')))));
+    h('span', { class: 'bkc-radio', 'aria-hidden': 'true' }), h('span', { class: 'bkc-svc-t' }, h('b', null, sv.name), D.plain ? null : h('small', null, durFmt(sv.duration) + (sv.price ? ' · R$\u00a0' + sv.price.replace(/^R\$\s*/i, '') : '')))));
 
   // Mensagem da Carta (com as partes que faltam em itálico na prévia)
   function cartaText() {
     const who = D.first || SS.name || '';
+    const TX = D.texts || {};
+    const low = (x) => (x && !/^[A-ZÀ-Ú]{2}/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x);
+    if (TX.msg) {
+      // mensagem escrita pelo dono: {nome} {servico} {dia} {hora} {obs}
+      const vals = { nome: [S.name.trim(), 'seu nome'], servico: [low(S.service), 'o que você quer'], 'serviço': [low(S.service), 'o que você quer'], dia: [S.date ? dayLong(S.date).replace(/^./, (x) => x.toLowerCase()) : '', 'o dia que você prefere'], hora: [S.time, 'o horário que você prefere'], obs: [S.note.trim(), ''] };
+      const out = [];
+      let txt = TX.msg;
+      if (!S.note.trim()) txt = txt.replace(/^.*\{obs\}.*\n?/m, '');
+      txt.split(/(\{[a-zç]+\})/i).forEach((part) => {
+        const m = /^\{([a-zç]+)\}$/i.exec(part);
+        if (m && vals[m[1].toLowerCase()]) { const [v, ph] = vals[m[1].toLowerCase()]; out.push(v ? [0, v] : [1, ph]); } else if (part) out.push([0, part]);
+      });
+      return out;
+    }
     const pend = (v, ph) => (v ? [0, v] : [1, ph]);
     const parts = [[0, 'Oi' + (who ? ', ' + who : '') + '! Tudo bem? Meu nome é '], pend(S.name.trim(), 'seu nome'), [0, '.\n']];
     parts.push([0, 'Queria marcar '], pend(S.service, 'o serviço que você quer'), [0, ' com você.\n']);
@@ -378,26 +392,27 @@
         onclick: () => { S.date = d.date; S.time = ''; S.err = ''; render(); const tp = root.querySelector('.bkc-times'); if (tp) tp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
         h('small', null, relDay(d.date) === 'Hoje' || relDay(d.date) === 'Amanhã' ? relDay(d.date) : WD[new Date(d.date + 'T12:00:00').getDay()]), h('b', null, String(Number(d.date.slice(8)))), h('span', null, d.s === 'open' ? MONTHS[Number(d.date.slice(5, 7)) - 1].slice(0, 3) : d.s === 'full' ? 'lotado' : d.s === 'holiday' ? 'feriado' : 'fechado'))));
     const times = h('div', { class: 'bkc-times' }, !S.date ? h('p', { class: 'bkw-note left' }, 'Escolha um dia para ver os horários livres.')
-      : nx && nx.free ? h('label', { class: 'bkw-field' }, 'Que horas?', h('input', { type: 'time', value: S.time, oninput: (e) => { S.time = e.target.value; paintPreview(); } }))
+      : nx && nx.free ? h('label', { class: 'bkw-field' }, h('span', { class: 'bkc-sub' }, 'Que horas?'), h('input', { type: 'time', value: S.time, oninput: (e) => { S.time = e.target.value; paintPreview(); } }))
       : sel ? [h('p', { class: 'bkc-lbl' }, 'Que horas? ', h('span', null, dayLong(S.date) + (nx.duration ? ' · ' + durFmt(nx.duration) : ''))), ...timeGroups(sel.times, sel.lunch, (t) => { S.time = t; S.err = ''; render(); })] : null);
-    const name = h('input', { name: 'name', autocomplete: 'name', maxlength: '80', placeholder: 'Seu nome', value: S.name, oninput: (e) => { S.name = e.target.value; paintPreview(); } });
+    const TX = D.texts || {};
+    const name = h('input', { name: 'name', autocomplete: 'name', maxlength: '80', placeholder: TX.q2ph || 'Seu nome', value: S.name, oninput: (e) => { S.name = e.target.value; paintPreview(); } });
     const phone = h('input', { name: 'phone', inputmode: 'tel', autocomplete: 'tel', maxlength: '20', placeholder: '(67) 99999-9999', value: S.phone, oninput: (e) => { S.phone = e.target.value; } });
-    const note = h('textarea', { name: 'note', rows: '3', maxlength: '300', placeholder: 'Ex.: se esse horário não der, também posso no fim da tarde.', oninput: (e) => { S.note = e.target.value; paintPreview(); } }); note.value = S.note;
+    const note = h('textarea', { name: 'note', rows: '3', maxlength: '300', placeholder: TX.q4ph || 'Ex.: se esse horário não der, também posso no fim da tarde.', oninput: (e) => { S.note = e.target.value; paintPreview(); } }); note.value = S.note;
     const thenWa = SS.thenWa !== false;
     let n = 1;
     root.replaceChildren(h('div', { class: 'bkc-body' },
-      hasServices ? h('section', { class: 'bkc-sec', 'data-k': 'svc' }, q(n++, 'O que você quer fazer?'), h('div', { class: 'bkc-svc' }, svcChips('bkc-opt'))) : null,
-      h('section', { class: 'bkc-sec', 'data-k': 'day' }, q(n++, 'Qual dia fica melhor pra você?'), hasServices && !S.service ? h('p', { class: 'bkw-note left' }, 'Escolha o serviço primeiro: assim mostramos só os horários em que ele cabe.') : [dayStrip, times]),
-      h('section', { class: 'bkc-sec', 'data-k': 'name' }, q(n++, 'Como posso te chamar?'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Seu nome'), name), h('label', { class: 'bkw-field', 'data-k': 'phone' }, 'Seu WhatsApp', phone)),
-      h('section', { class: 'bkc-sec' }, q(n++, 'Quer contar mais alguma coisa?', '(se quiser)'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Observação'), note)),
-      h('div', { class: 'bkc-msg' }, h('p', { class: 'bkc-msg-h' }, thenWa ? 'Olha como vai chegar pra mim' : 'Seu pedido'), h('p', { class: 'bkc-msg-t' })),
+      hasServices ? h('section', { class: 'bkc-sec', 'data-k': 'svc' }, q(n++, TX.q1 || 'O que você quer fazer?'), h('div', { class: 'bkc-svc' + (D.plain ? ' plain' : '') }, svcChips('bkc-opt'))) : null,
+      h('section', { class: 'bkc-sec', 'data-k': 'name' }, q(n++, TX.q2 || 'Como posso te chamar?'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Seu nome'), name), h('label', { class: 'bkw-field', 'data-k': 'phone' }, h('span', { class: 'bkc-sub' }, 'Seu WhatsApp'), phone)),
+      h('section', { class: 'bkc-sec', 'data-k': 'day' }, q(n++, TX.q3 || 'Qual dia fica melhor pra você?'), hasServices && !S.service ? h('p', { class: 'bkw-note left' }, 'Escolha primeiro ' + (D.plain ? 'o que você quer' : 'o serviço: assim mostramos só os horários em que ele cabe') + '.') : [nx && nx.free ? h('p', { class: 'bkc-sub' }, 'Que dia?') : null, dayStrip, times]),
+      h('section', { class: 'bkc-sec' }, q(n++, TX.q4 || 'Quer contar mais alguma coisa?', '(se quiser)'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Observação'), note)),
+      h('div', { class: 'bkc-msg' }, h('p', { class: 'bkc-msg-h' }, thenWa ? (TX.msgHead || 'Olha como vai chegar pra mim') : 'Seu pedido'), h('p', { class: 'bkc-msg-t' })),
       S.err ? h('p', { class: 'bkw-err', role: 'alert' }, S.err) : null,
       h('button', { type: 'button', class: 'bkw-main bkc-send', disabled: S.busy ? true : null, onclick: () => {
         const bad = validate();
         if (bad) { S.err = bad[1]; render(); const el = root.querySelector('[data-k=' + bad[0] + ']'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = el && el.querySelector('input'); if (inp && (bad[0] === 'name' || bad[0] === 'phone')) setTimeout(() => inp.focus(), 300); return; }
         submit();
-      } }, S.busy ? 'Enviando…' : thenWa ? [svg(IC.wa, 20), 'Enviar pra ' + (D.first || 'mim') + ' no WhatsApp'] : [svg(IC.check, 20), 'Enviar pedido de horário']),
-      h('p', { class: 'bkw-note' }, thenWa ? 'Assim que eu receber, te respondo no WhatsApp para confirmar seu horário.' : 'Vou te chamar no WhatsApp para confirmar seu horário.')));
+      } }, S.busy ? 'Enviando…' : thenWa ? [svg(IC.wa, 20), TX.button || 'Enviar pra ' + (D.first || 'mim') + ' no WhatsApp'] : [svg(IC.check, 20), TX.button || 'Enviar pedido de horário']),
+      h('p', { class: 'bkw-note' }, TX.foot || (thenWa ? 'Assim que eu receber, te respondo no WhatsApp para confirmar seu horário.' : 'Vou te chamar no WhatsApp para confirmar seu horário.'))));
     paintPreview();
   }
 

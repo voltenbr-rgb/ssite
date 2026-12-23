@@ -27,14 +27,23 @@ export function bookingVars(c) {
 // Dados que o booking.js precisa (vai num <script type="application/json">)
 export function bookingData(c, extra = {}) {
   const b = c.booking || {};
-  const services = (c.services?.items || []).filter((x) => x && x.name).map((x) => ({
+  const k = b.carta || {};
+  const opts = extra.model === 'carta' && Array.isArray(k.options) ? k.options.filter((x) => x && String(x.name || '').trim()) : [];
+  const svcSrc = opts.length ? opts.map((x) => { const sv = (c.services?.items || []).find((y) => y.name === x.name); return { name: String(x.name).trim(), price: '', duration: sv?.duration }; }) : (c.services?.items || []);
+  if (extra.model === 'carta') {
+    const cut = (v, n) => String(v || '').trim().slice(0, n);
+    extra.texts = { q1: cut(k.q1, 120), q2: cut(k.q2, 120), q2ph: cut(k.q2ph, 80), q3: cut(k.q3, 120), q4: cut(k.q4, 120), q4ph: cut(k.q4ph, 160), msgHead: cut(k.msgHead, 80), msg: cut(k.msg, 800), button: cut(k.button, 80), foot: cut(k.foot, 300) };
+    if (cut(k.name, 40)) extra.first = cut(k.name, 40);
+    if (opts.length) extra.plain = true;
+  }
+  const services = svcSrc.filter((x) => x && x.name).map((x) => ({
     name: String(x.name).slice(0, 80), price: String(x.price || '').slice(0, 20),
     duration: Number(x.duration) >= 10 && Number(x.duration) <= 600 ? Number(x.duration) : 60,
   }));
   return { title: b.title || 'Agende seu horário', services, schedule: !!(b.schedule && Array.isArray(b.schedule.days)), hours: hoursSummary(c), ...extra };
 }
 const dataTag = (d) => `<script type="application/json" id="bkData">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`;
-const assets = () => `<link rel="stylesheet" href="/static/booking.css?v=1"><script src="/static/booking.js?v=1" defer></script>`;
+const assets = () => `<link rel="stylesheet" href="/static/booking.css?v=2"><script src="/static/booking.js?v=2" defer></script>`;
 
 /** Caixa de agendamento das páginas (abre pelo botão "Agendar"). */
 export function bookingWizard(c) {
@@ -60,7 +69,7 @@ export function hoursBoard(c, { cls = '' } = {}) {
 <ul>${h.rows.map((r) => `<li${r.off ? ' class="off"' : ''}><span>${esc(r.days)}</span><b>${esc(r.hours)}</b></li>`).join('')}
 ${h.lunch ? `<li class="lunch"><span>Almoço</span><b>${esc(h.lunch)}</b></li>` : ''}
 ${h.noHolidays ? '<li class="off"><span>Feriados</span><b>Fechado</b></li>' : ''}</ul>
-<link rel="stylesheet" href="/static/booking.css?v=1">
+<link rel="stylesheet" href="/static/booking.css?v=2">
 </div>
 </section>`;
 }
@@ -102,14 +111,18 @@ ${dataTag(bookingData(c, { inline: true, model, preset: preset || '', source: 'l
 </body></html>`;
   const hours = hoursBoard({ ...c, booking: { ...(c.booking || {}), showHours: true } }, { cls: 'in-page' });
   if (model === 'carta') {
+    const k = c.booking?.carta || {};
+    const tx = (v, d, n = 300) => esc(String(v || '').trim().slice(0, n) || d);
+    const ornament = '<svg class="bkc-orn" width="150" height="80" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 70 C50 55 95 35 138 14"/><path d="M40 58 c-8-10-6-26 2-30 c6 4 5 18-2 30z"/><path d="M68 46 c-8-10-6-26 2-30 c6 4 5 18-2 30z"/><circle cx="138" cy="14" r="4" fill="currentColor" stroke="none"/></svg>';
+    const showName = String(k.name || '').trim() || name;
     return `${head}<body class="bkw-page bkc-page" style="${bookingVars(c)}">
 <main class="bkc">
 <header class="bkc-hero">
-<div class="bkc-av">${avatar}</div>
-<p class="bkc-name">${esc(name)}</p>
-<h1>Vamos marcar seu horário?</h1>
-${c.brand?.tagline ? `<p class="bkc-tag"><span>${esc(c.brand.tagline)}</span></p>` : ''}
-<p class="bkc-intro">Que alegria ter você por aqui! Escolha o que você quer, o dia e o horário livre, e ${ss.thenWa === false ? 'seu pedido chega direto para mim' : 'a mensagem chega prontinha no meu WhatsApp'}.</p>
+${k.ornament ? ornament : `<div class="bkc-av">${avatar}</div>`}
+<p class="bkc-name">${esc(showName)}</p>
+<h1>${tx(k.title, 'Vamos marcar seu horário?', 80)}</h1>
+${(k.tagline || c.brand?.tagline) ? `<p class="bkc-tag"><span>${tx(k.tagline, c.brand?.tagline, 80)}</span></p>` : ''}
+<p class="bkc-intro">${tx(k.intro, `Que alegria ter você por aqui! Escolha o que você quer, o dia e o horário livre, e ${ss.thenWa === false ? 'seu pedido chega direto para mim' : 'a mensagem chega prontinha no meu WhatsApp'}.`, 500)}</p>
 ${ig ? `<a class="bkc-ig" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(ig)}</a>` : ''}
 </header>
 <div class="bkw bkw-inline bkc-card" id="bkw"></div>

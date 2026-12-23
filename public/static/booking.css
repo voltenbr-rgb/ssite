@@ -220,3 +220,7 @@
 .bkr-sheet-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--bkw-line)}
 .bkr-sheet-h b{display:block;font-size:18px}
 .bkr-sheet-h small{color:var(--bkw-muted)}
+.bkc-orn{color:var(--bkw-acc);display:block;margin:0 auto -4px;width:120px;height:64px}
+.bkc-sub{display:block;color:var(--bkw-acc);font-size:15px;font-weight:500;margin:2px 0 6px}
+.bkc-svc.plain .bkc-opt{justify-content:center;min-height:58px}
+.bkc-svc.plain .bkc-svc-t b{font-weight:500;font-size:17px}

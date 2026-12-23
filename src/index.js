@@ -103,15 +103,15 @@ async function serveTenantPage(env, slug, embed = false, base = '', legal = null
     const abs = (u) => (!u ? '' : /^https:\/\//.test(u) ? u : new URL(u, url).toString());
     const preset = String(url.searchParams.get('servico') || url.searchParams.get('service') || '').slice(0, 80);
     const q = url.searchParams;
-    const model = LINK_MODELS.includes(q.get('modelo')) ? q.get('modelo') : 'passos';
+    const model = LINK_MODELS.includes(q.get('modelo')) ? q.get('modelo') : LINK_MODELS.includes(cfg.booking?.linkModel) ? cfg.booking.linkModel : 'passos';
     const keep = new URLSearchParams();
     if (preset) keep.set('servico', preset);
-    if (model !== 'passos') keep.set('modelo', model);
+    if (q.get('modelo') && model !== 'passos') keep.set('modelo', model);
     if (['claro', 'escuro'].includes(q.get('tema'))) keep.set('tema', q.get('tema'));
     if (/^[0-9a-f]{6}$/i.test(q.get('cor') || '')) keep.set('cor', q.get('cor'));
     const canonical = new URL((base || '') + '/agendar', url).toString() + (keep.toString() ? '?' + keep : '');
     const ss = { slug: t.slug, wa: bi.wa, booking: true, thenWa: bi.thenWa, name: bi.name, preview: q.has('previa') };
-    const c2 = linkTheme(cfg, q.get('tema'), q.get('cor'));
+    const c2 = linkTheme(model === 'carta' && cfg.booking?.carta?.theme && !q.get('tema') && !q.get('cor') ? { ...cfg, theme: { ...(cfg.theme || {}), ...cfg.booking.carta.theme } } : cfg, q.get('tema'), q.get('cor'));
     return html(renderBookingPage({ tenant: t, c: c2, ss, pageUrl, image: abs(img), preset, canonical, model }), 200, { 'Cache-Control': 'no-cache' });
   }
   if (legal) {
