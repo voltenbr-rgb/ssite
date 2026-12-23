@@ -4,7 +4,7 @@
 const WA_PATH = 'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4Z';
 
 export function makeAtelie(H) {
-  const { e, safeUrl, color, digits, bookingModal, bookingInfo } = H;
+  const { e, safeUrl, color, digits, bookingModal, bookingInfo, hoursBoard } = H;
   const WA = `<svg viewBox="0 0 24 24"><path d="${WA_PATH}"/></svg>`;
 
   function render(tenant, c, { preview = false, offline = false, embed = false } = {}) {
@@ -171,7 +171,7 @@ export function makeAtelie(H) {
       phone && k.showPhone !== false ? `<a href="tel:+${e(phone)}" data-track="phone"><small>Telefone</small><b>${e(phoneFmt)}</b></a>` : '',
       email ? `<a href="mailto:${e(email)}" data-track="email"><small>E-mail</small><b>${e(email)}</b></a>` : '',
     ].filter(Boolean);
-    const final = `
+    const final = `${hoursBoard(c)}
 <section id="contato" class="final">
   <div class="wrap">
     ${k.eyebrow ? `<p class="eyebrow rv" style="justify-content:center">${e(k.eyebrow)}</p>` : ''}

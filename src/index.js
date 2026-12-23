@@ -1,7 +1,8 @@
 // ssite — Worker principal (Cloudflare Workers + D1 + KV)
 import { hashPassword, verifyPassword, createSession, readSession, destroySession, cookie, randomToken } from './auth.js';
-import { renderPage, renderLegalPage, TEMPLATES, templateList } from './render.js';
-import { freeSlots, durationOf, toMin } from './agenda.js';
+import { renderPage, renderLegalPage, TEMPLATES, templateList, bookingInfo } from './render.js';
+import { freeSlots, durationOf, toMin, monthDays, blocksBetween, dayPlan } from './agenda.js';
+import { renderBookingPage } from './booking-ui.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
@@ -92,6 +93,18 @@ async function serveTenantPage(env, slug, embed = false, base = '', legal = null
   }
   if (isMural(cfg) && !offline && !legal) {
     return html(muralPage(kind === 'wall' ? 'wall' : 'guest', { t, cfg, urls: muralUrls(env, url, t) }), 200, { 'Cache-Control': 'no-cache' });
+  }
+  if (kind === 'agendar') {
+    // Link direto de agendamento: só o passo a passo, com botão para a página completa
+    const pageUrl = (base || '') + '/';
+    const bi = bookingInfo(t, cfg);
+    if (offline || !cfg.booking?.enabled || !bi.booking || isMural(cfg) || isLive(cfg)) return Response.redirect(new URL(pageUrl, url).toString(), 302);
+    const img = await avatarOf(env, t);
+    const abs = (u) => (!u ? '' : /^https:\/\//.test(u) ? u : new URL(u, url).toString());
+    const preset = String(url.searchParams.get('servico') || url.searchParams.get('service') || '').slice(0, 80);
+    const canonical = new URL((base || '') + '/agendar', url).toString() + (preset ? '?servico=' + encodeURIComponent(preset) : '');
+    const ss = { slug: t.slug, wa: bi.wa, booking: true, thenWa: bi.thenWa, name: bi.name, preview: false };
+    return html(renderBookingPage({ tenant: t, c: cfg, ss, pageUrl, image: abs(img), preset, canonical }), 200, { 'Cache-Control': 'no-cache' });
   }
   if (legal) {
     const doc = offline ? null : renderLegalPage(t, cfg, legal, { base });
@@ -188,6 +201,15 @@ async function api(request, env, url) {
     const c = row ? JSON.parse(row.config) : {};
     return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
   }
+  // Situação de cada dia do mês (calendário do cliente): livre, lotado, fechado, feriado, bloqueado
+  if (p === '/api/days' && m === 'GET') {
+    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
+    const month = url.searchParams.get('month') || '';
+    if (!t || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return err('Dados inválidos.');
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+    const c = row ? JSON.parse(row.config) : {};
+    return json({ days: await monthDays(env, t.id, c, month, clean(url.searchParams.get('service'), 80), nowBR()) }, 200, { 'Cache-Control': 'no-store' });
+  }
   if (p === '/api/book' && m === 'POST') {
     const d = await body(request);
     if (d.website) return json({ ok: true }); // robô (campo escondido preenchido)
@@ -213,7 +235,8 @@ async function api(request, env, url) {
         dur = fs.duration;
       }
     }
-    const ins = await env.DB.prepare('INSERT INTO bookings (tenant_id, client_name, client_phone, service, date, time, note, duration) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(t.id, name, phone, service, date, time, clean(d.note, 300), dur).first();
+    const source = d.source === 'link' ? 'link' : null;
+    const ins = await env.DB.prepare('INSERT INTO bookings (tenant_id, client_name, client_phone, service, date, time, note, duration, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id').bind(t.id, name, phone, service, date, time, clean(d.note, 300), dur, source).first();
     if (dur && ins) {
       // duas pessoas no mesmo segundo: fica quem chegou primeiro
       const others = (await env.DB.prepare("SELECT id, time, service, duration FROM bookings WHERE tenant_id = ? AND date = ? AND status != 'cancelado' AND id < ? AND time IS NOT NULL").bind(t.id, date, ins.id).all()).results;
@@ -459,6 +482,61 @@ async function api(request, env, url) {
     const counts = await env.DB.prepare('SELECT status, COUNT(*) AS n FROM bookings WHERE tenant_id = ? GROUP BY status').bind(t.id).all();
     return json({ bookings: r.results, counts: Object.fromEntries(counts.results.map((x) => [x.status, x.n])) });
   }
+  // Agenda em calendário: agendamentos do período + bloqueios + como é cada dia (aberto, almoço, fechado, feriado)
+  if (p === '/api/agenda' && m === 'GET') {
+    const from = url.searchParams.get('from') || '', to = url.searchParams.get('to') || '';
+    const okD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+    if (!okD(from) || !okD(to) || to < from) return err('Período inválido.');
+    const span = (Date.parse(to) - Date.parse(from)) / 86400000;
+    if (span > 62) return err('Período muito longo.');
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+    const c = row ? JSON.parse(row.config) : {};
+    const [bks, blocks] = await Promise.all([
+      env.DB.prepare('SELECT id, client_name, client_phone, service, date, time, note, status, created_at, duration, source FROM bookings WHERE tenant_id = ? AND date >= ? AND date <= ? ORDER BY date, time').bind(t.id, from, to).all().then((r) => r.results),
+      blocksBetween(env, t.id, from, to),
+    ]);
+    const days = {};
+    for (let d = new Date(from + 'T12:00:00Z'); d.toISOString().slice(0, 10) <= to; d.setUTCDate(d.getUTCDate() + 1)) {
+      const iso = d.toISOString().slice(0, 10);
+      const pl = dayPlan(c, iso);
+      days[iso] = pl.closed ? { closed: true, kind: pl.kind, holiday: pl.holiday || null } : pl.free ? { free: true, holiday: pl.holiday || null } : {
+        start: pl.starts.length ? Math.min(...pl.starts) : null, end: pl.end, lunch: pl.lunch || null, holiday: pl.holiday || null,
+      };
+    }
+    for (const b of bks) if (!b.duration) b.duration = durationOf(c, b.service);
+    const bookingOn = !!(c.booking?.enabled && bookingInfo(t, c).booking);
+    return json({ bookingOn, bookings: bks, blocks, days, services: (c.services?.items || []).filter((x) => x?.name).map((x) => ({ name: x.name, duration: Number(x.duration) || 60 })) }, 200, { 'Cache-Control': 'no-store' });
+  }
+  // Mini calendário: quais dias do mês têm agendamento
+  if (p === '/api/agenda/marks' && m === 'GET') {
+    const month = url.searchParams.get('month') || '';
+    if (!/^\d{4}-\d{2}$/.test(month)) return err('Mês inválido.');
+    const r = await env.DB.prepare("SELECT date, COUNT(*) AS n FROM bookings WHERE tenant_id = ? AND date LIKE ? AND status != 'cancelado' GROUP BY date").bind(t.id, month + '-%').all();
+    const blocks = await blocksBetween(env, t.id, month + '-01', month + '-31');
+    return json({ marks: Object.fromEntries(r.results.map((x) => [x.date, x.n])), blocks });
+  }
+  // Dias bloqueados (folga, férias): somem para o cliente e ficam cinza na agenda
+  if (p === '/api/blocks' && m === 'GET') {
+    const r = await env.DB.prepare('SELECT id, start_date, end_date, reason FROM booking_blocks WHERE tenant_id = ? AND end_date >= ? ORDER BY start_date LIMIT 100').bind(t.id, brDay()).all();
+    return json({ blocks: r.results });
+  }
+  if (p === '/api/blocks' && m === 'POST') {
+    const d = await body(request);
+    const okD = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x || '');
+    const from = d.from, to = d.to || d.from;
+    if (!okD(from) || !okD(to) || to < from) return err('Escolha as datas do bloqueio.');
+    if ((Date.parse(to) - Date.parse(from)) / 86400000 > 366) return err('O bloqueio pode ter no máximo 1 ano.');
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM booking_blocks WHERE tenant_id = ? AND end_date >= ?').bind(t.id, brDay()).first();
+    if ((n?.n || 0) >= 100) return err('Muitos bloqueios ativos. Apague alguns antigos.');
+    const r = await env.DB.prepare('INSERT INTO booking_blocks (tenant_id, start_date, end_date, reason) VALUES (?, ?, ?, ?) RETURNING id').bind(t.id, from, to, clean(d.reason, 80) || null).first();
+    const clash = await env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ? AND date >= ? AND date <= ? AND status IN ('novo', 'confirmado')").bind(t.id, from, to).first();
+    return json({ ok: true, id: r?.id, clash: clash?.n || 0 });
+  }
+  const bl = p.match(/^\/api\/blocks\/(\d+)$/);
+  if (bl && m === 'DELETE') {
+    await env.DB.prepare('DELETE FROM booking_blocks WHERE id = ? AND tenant_id = ?').bind(Number(bl[1]), t.id).run();
+    return json({ ok: true });
+  }
   const bk = p.match(/^\/api\/bookings\/(\d+)$/);
   if (bk && m === 'PATCH') {
     const d = await body(request);
@@ -651,6 +729,8 @@ async function adminApi(request, env, url, secure) {
 // Agendamentos ficam guardados por este tempo e depois são apagados sozinhos (para não ocupar espaço)
 export const BOOKING_KEEP_DAYS = 60;
 export async function cleanupBookings(env) {
+  // bloqueios (folga, férias) que já terminaram há mais de 60 dias
+  await env.DB.prepare("DELETE FROM booking_blocks WHERE end_date < date('now', ?)").bind(`-${BOOKING_KEEP_DAYS} days`).run().catch(() => {});
   // apaga só quando o dia do atendimento E o dia em que o pedido foi feito já passaram do prazo
   return env.DB.prepare(`DELETE FROM bookings WHERE created_at < datetime('now', ?) AND COALESCE(NULLIF(date, ''), substr(created_at, 1, 10)) < date('now', ?)`)
     .bind(`-${BOOKING_KEEP_DAYS} days`, `-${BOOKING_KEEP_DAYS} days`).run();
@@ -721,11 +801,14 @@ export default {
           if (p === '/' || p === '') return await serveTenantPage(env, sub, false, '', null, 'page', url);
           if (p === '/telao') return await serveTenantPage(env, sub, false, '', null, 'wall', url);
           if (p === '/controle') return await serveTenantPage(env, sub, false, '', null, 'controle', url);
+          if (p === '/agendar' || p === '/agendar/') return await serveTenantPage(env, sub, false, '', null, 'agendar', url);
           if (p === '/termos' || p === '/privacidade') return await serveTenantPage(env, sub, false, '', p.slice(1));
           return Response.redirect(`https://${sub}.${root}/`, 302);
         }
       }
 
+      const sa = p.match(/^\/s\/([a-z0-9-]+)\/agendar\/?$/);
+      if (sa) return await serveTenantPage(env, sa[1], false, `/s/${sa[1]}`, null, 'agendar', url);
       const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade|telao|controle))?\/?$/);
       if (sm) return await serveTenantPage(env, sm[1], url.searchParams.has('embed'), `/s/${sm[1]}`, ['telao', 'controle'].includes(sm[2]) ? null : sm[2] || null, sm[2] === 'telao' ? 'wall' : sm[2] === 'controle' ? 'controle' : 'page', url);
 

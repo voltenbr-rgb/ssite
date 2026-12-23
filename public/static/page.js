@@ -157,6 +157,8 @@
       if (!SS.preview) window.open(waLink(text), '_blank', 'noopener');
       return;
     }
+    // agendamento passo a passo (todas as páginas novas)
+    if (bk.dataset.wizard !== undefined) { if (window.__BKW) window.__BKW.open(service, note); return; }
     track('booking_open', service || '');
     lastFocus = document.activeElement;
     { const fm = bk.querySelector('form'), dn = bk.querySelector('.bk-done'); if (fm) fm.hidden = false; if (dn) dn.hidden = true; }
@@ -179,7 +181,7 @@
     e.preventDefault();
     openBooking(a.dataset.book, a.dataset.note);
   });
-  if (bk) {
+  if (bk && form) {
     bk.querySelector('.bk-x').addEventListener('click', closeBooking);
     bk.addEventListener('click', (e) => { if (e.target === bk) closeBooking(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !bk.hidden) closeBooking(); });

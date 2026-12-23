@@ -1,4 +1,5 @@
 // Gera o HTML da página pública de um assinante a partir da configuração (JSON).
+import { bookingWizard, hoursBoard } from './booking-ui.js';
 import { makeTatico } from './tpl-tatico.js';
 import { makeAtelie } from './tpl-atelie.js';
 import { makeVendas } from './tpl-vendas.js';
@@ -217,32 +218,8 @@ export function bookingInfo(tenant, c) {
   return { wa, booking: mode === 'form' && !safeUrl(c.cta?.url), msg: String(b.message || '').slice(0, 600), thenWa: b.thenWhatsapp !== false, name: c.brand?.name || tenant.business_name };
 }
 
-function bookingModal(c) {
-  const b = c.booking || {};
-  if (!b.enabled) return '';
-  const svc = (c.services?.items || []).filter((x) => x.name);
-  const times = (b.times || []).filter(Boolean);
-  return `
-<div class="bk" id="bk" role="dialog" aria-modal="true" aria-labelledby="bkTitle" hidden>
-<form class="bk-card" id="bkForm" novalidate>
-<button type="button" class="bk-x" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-<h2 id="bkTitle">${e(b.title || 'Agende seu horário')}</h2>
-<p class="bk-sub">${b.thenWhatsapp === false ? 'Preencha e envie. Entraremos em contato pelo seu WhatsApp para confirmar.' : 'Preencha e envie. Abriremos o WhatsApp com tudo pronto para confirmar.'}</p>
-<label>Seu nome<input name="name" required autocomplete="name" maxlength="80"></label>
-<label>Seu WhatsApp<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="(67) 99999-9999" maxlength="20"></label>
-${svc.length ? `<label>Serviço<select name="service">${svc.map((x) => `<option>${e(x.name)}</option>`).join('')}<option value="Outro">Outro / ainda não sei</option></select></label>` : '<input type="hidden" name="service" value="">'}
-<div class="bk-row">
-<label>Data<input type="date" name="date" required></label>
-<label>Horário${b.schedule?.days ? '<select name="time" data-slots><option value="">Escolha a data</option></select>' : times.length ? `<select name="time" data-slots>${times.map((t) => `<option>${e(t)}</option>`).join('')}</select>` : '<input type="time" name="time" required>'}</label>
-</div>
-<p class="bk-slot" aria-live="polite"></p>
-<label>Observação <span class="opt">(opcional)</span><textarea name="note" rows="2" maxlength="300"></textarea></label>
-<input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button type="submit" class="btn btn-main bk-send">${b.thenWhatsapp === false ? 'Enviar agendamento' : `${CHAT()} Enviar e abrir WhatsApp`}</button>
-<p class="bk-msg" role="status" aria-live="polite"></p>
-</form>
-</div>`;
-}
+// Caixa de agendamento passo a passo (igual em todos os modelos; ver src/booking-ui.js)
+function bookingModal(c) { return bookingWizard(c); }
 
 function renderGlamour(tenant, config, { preview = false, offline = false, embed = false } = {}) {
   const c = config || {};
@@ -274,6 +251,7 @@ ${about(c)}
 ${services(c)}
 ${info(c)}
 ${feedback(c)}
+${hoursBoard(c)}
 ${contact(c)}
 <a href="#agendar" data-book="" class="wa-float" aria-label="Agendar horário">${CHAT(28)}</a>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Foto ampliada"><button type="button" id="lbClose" aria-label="Fechar">✕</button><img id="lbImg" alt=""></div>
@@ -309,8 +287,8 @@ ${body}
 /* ---------------- Modelos de página ----------------
    Cada modelo recebe a MESMA configuração (seções, fotos, serviços…) e desenha do seu jeito.
    Para adicionar um modelo: crie a função render e registre aqui. */
-const tatico = makeTatico({ e, safeUrl, color, digits, bookingModal, loop, bookingInfo });
-const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo });
+const tatico = makeTatico({ e, safeUrl, color, digits, bookingModal, loop, bookingInfo, hoursBoard });
+const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo, hoursBoard });
 const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });

@@ -387,13 +387,336 @@
       h('div', { class: 'ws-grid' }, h('div', { class: 'ws-col' }, pagesSec, leads, highlights), summary));
   }
 
-  /* ---------- Agendamentos ---------- */
+  /* ---------- Agendamentos: agenda em calendário (Dia / Semana / Mês) e lista ---------- */
+  const AG_ST = { novo: 'Novo', confirmado: 'Confirmado', concluido: 'Concluído', cancelado: 'Cancelado' };
+  const AG_WD = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+  const AG_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const agPad = (n) => String(n).padStart(2, '0');
+  const agISO = (d) => d.getFullYear() + '-' + agPad(d.getMonth() + 1) + '-' + agPad(d.getDate());
+  const agDate = (iso) => new Date(iso + 'T12:00:00');
+  const agAdd = (iso, n) => { const d = agDate(iso); d.setDate(d.getDate() + n); return agISO(d); };
+  const agMon = (iso) => { const d = agDate(iso); return agAdd(iso, -((d.getDay() + 6) % 7)); }; // segunda-feira da semana
+  const agMin = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const agHM = (n) => agPad(Math.floor(n / 60)) + ':' + agPad(n % 60);
+  const agH = (n) => Math.floor(n / 60) + 'h' + (n % 60 ? agPad(n % 60) : '');
+  const agWide = () => window.matchMedia('(min-width: 900px)').matches;
+  const agSlug = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const AGI = {
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4h-4"/>',
+    print: '<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>',
+  };
+
+  function agModal(title, kids, { wide } = {}) {
+    const close = () => { modal.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e) => { if (e.key === 'Escape') close(); };
+    const id = 'agm' + Math.random().toString(36).slice(2, 7);
+    const modal = h('div', { class: 'modal ag-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id, onclick: (e) => { if (e.target === modal) close(); } },
+      h('div', { class: 'modal-card', style: `max-width:${wide ? 620 : 480}px` },
+        h('div', { class: 'modal-h' }, h('h2', { id }, title), h('button', { class: 'tbtn', type: 'button', 'aria-label': 'Fechar', onclick: close }, icon(IC.x, 20))),
+        typeof kids === 'function' ? kids(close) : kids));
+    document.addEventListener('keydown', esc);
+    document.body.append(modal);
+    setTimeout(() => { const f = modal.querySelector('[data-focus]') || modal.querySelector('.tbtn'); if (f) f.focus(); }, 40);
+    return close;
+  }
+
   async function pageAgendamentos() {
-    const box = h('div'); layout(box);
-    box.append(topline('Agendamentos', 'Pedidos feitos pela sua página. Ficam guardados por 60 dias depois do atendimento e depois são apagados sozinhos.'));
+    const wide = agWide();
+    if (!S.agView) S.agView = wide ? 'semana' : 'dia';
+    if (S.agView === 'semana' && !wide) S.agView = 'dia';
+    if (!S.agDate) S.agDate = brToday();
+    const box = h('div', { class: 'ag' }); layout(box);
+    box.append(topline('Agenda', null,
+      h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: blockDialog }, icon(AGI.lock, 16), 'Bloquear dia'),
+      h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => linkDialog() }, icon(AGI.link, 16), 'Link de agendamento')));
+    const views = [['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['lista', 'Lista']].filter(([v]) => v !== 'semana' || wide);
+    const tabs = h('div', { class: 'ag-tabs', role: 'tablist', 'aria-label': 'Como ver a agenda' }, views.map(([v, l]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(S.agView === v), class: 'ag-tab', onclick: () => { S.agView = v; pageAgendamentos(); } }, l)));
+    if (S.agView === 'lista') { box.append(tabs); const holder = h('div'); box.append(holder); return agList(holder); }
+
+    // período carregado: semana (Dia/Semana) ou o mês inteiro em semanas completas
+    const v = S.agView;
+    let from, to;
+    if (v === 'mes') { const f = S.agDate.slice(0, 8) + '01'; from = agMon(f); const last = agDate(f); last.setMonth(last.getMonth() + 1, 0); to = agAdd(agMon(agISO(last)), 6); }
+    else { from = agMon(S.agDate); to = agAdd(from, 6); }
+    const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const label = cap(v === 'mes' ? AG_MES[agDate(S.agDate).getMonth()] + ' ' + agDate(S.agDate).getFullYear()
+      : v === 'dia' ? AG_WD[agDate(S.agDate).getDay()] + ', ' + agDate(S.agDate).getDate() + ' de ' + AG_MES[agDate(S.agDate).getMonth()]
+      : (() => { const a = agDate(from), b = agDate(to); return a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + AG_MES[a.getMonth()].slice(0, 3) : '') + ' – ' + b.getDate() + ' ' + AG_MES[b.getMonth()].slice(0, 3) + ' ' + b.getFullYear(); })());
+    const move = (n) => { S.agDate = v === 'mes' ? (() => { const d = agDate(S.agDate.slice(0, 8) + '01'); d.setMonth(d.getMonth() + n); return agISO(d); })() : agAdd(S.agDate, v === 'semana' ? 7 * n : n); pageAgendamentos(); };
+    const isToday = v === 'mes' ? S.agDate.slice(0, 7) === brToday().slice(0, 7) : v === 'semana' ? agMon(brToday()) === from : S.agDate === brToday();
+    const bar = h('div', { class: 'ag-bar' },
+      tabs,
+      h('div', { class: 'ag-nav' },
+        h('button', { type: 'button', class: 'circle ag-arrow', 'aria-label': 'Anterior', onclick: () => move(-1) }, icon(IC.left, 18)),
+        h('button', { type: 'button', class: 'btn btn-line btn-sm', disabled: isToday ? true : null, onclick: () => { S.agDate = brToday(); pageAgendamentos(); } }, 'Hoje'),
+        h('button', { type: 'button', class: 'circle ag-arrow', 'aria-label': 'Próximo', onclick: () => move(1) }, icon(IC.right, 18)),
+        h('b', { class: 'ag-label', 'aria-live': 'polite' }, label)));
+    const stage = h('div', { class: 'ag-stage' }, h('p', { class: 'muted' }, 'Carregando…'));
+    const side = h('aside', { class: 'ag-side' });
+    box.append(bar, h('div', { class: 'ag-wrap' }, side, stage));
+
+    let data;
+    try { data = await api(`/api/agenda?from=${from}&to=${to}`); } catch (e) { stage.replaceChildren(h('p', {}, e.message)); return; }
+    if (from <= brToday() && to >= brToday()) S.bk = data.bookings;
+    S.agServices = data.services;
+    S.agBookingOn = data.bookingOn;
+    pendingCount = data.bookings.filter((b) => b.status === 'novo' && b.date >= brToday()).length || pendingCount;
+    const blockOf = (iso) => data.blocks.find((b) => b.start_date <= iso && b.end_date >= iso) || null;
+    const byDay = {};
+    data.bookings.forEach((b) => { (byDay[b.date] = byDay[b.date] || []).push(b); });
+
+    agSide(side, data, blockOf);
+    if (!data.bookingOn) stage.before(h('div', { class: 'banner info ag-off' }, h('span', {}, 'O agendamento pela página está desligado. Os clientes só conseguem marcar quando você ligar em Editar página › Como os clientes falam com você.'), h('a', { href: '#pagina', class: 'btn btn-line btn-sm' }, 'Ligar')));
+
+    if (v === 'mes') stage.replaceChildren(agMonth(from, to, data, byDay, blockOf));
+    else {
+      const days = v === 'dia' ? [S.agDate] : Array.from({ length: 7 }, (_, i) => agAdd(from, i));
+      const strip = v === 'dia' ? h('div', { class: 'ag-strip', role: 'tablist', 'aria-label': 'Dias da semana' }, Array.from({ length: 7 }, (_, i) => {
+        const iso = agAdd(from, i), dd = data.days[iso] || {}, n = (byDay[iso] || []).filter((b) => b.status !== 'cancelado').length;
+        const off = dd.closed || blockOf(iso);
+        return h('button', { type: 'button', role: 'tab', class: 'ag-sd' + (iso === S.agDate ? ' on' : '') + (off ? ' off' : '') + (iso === brToday() ? ' today' : ''), 'aria-selected': String(iso === S.agDate), 'aria-label': `${AG_WD[agDate(iso).getDay()]} ${agDate(iso).getDate()}${n ? ', ' + n + ' agendamento' + (n > 1 ? 's' : '') : ''}`, onclick: () => { S.agDate = iso; pageAgendamentos(); } },
+          h('small', {}, AG_WD[agDate(iso).getDay()]), h('b', {}, agDate(iso).getDate()), h('span', { class: 'ag-sd-n' }, n ? String(n) : ''));
+      })) : null;
+      stage.replaceChildren(...[strip, agGrid(days, data, byDay, blockOf)].filter(Boolean));
+      const now = stage.querySelector('.ag-now') || stage.querySelector('.ag-card');
+      const sc = stage.querySelector('.ag-scroll');
+      if (sc && now) sc.scrollTop = Math.max(0, now.offsetTop - 80);
+    }
+  }
+
+  // Grade de horários (Dia ou Semana): cinza = fora do atendimento; cartões coloridos = agendamentos
+  function agGrid(days, data, byDay, blockOf) {
+    const PX = days.length === 1 ? 1.7 : 1.15; // pixels por minuto
+    let g0 = 24 * 60, g1 = 0;
+    days.forEach((iso) => {
+      const d = data.days[iso] || {};
+      if (d.start != null) { g0 = Math.min(g0, d.start); g1 = Math.max(g1, d.end); }
+      (byDay[iso] || []).forEach((b) => { const s = agMin(b.time); if (s != null) { g0 = Math.min(g0, s); g1 = Math.max(g1, s + (b.duration || 60)); } });
+    });
+    if (g1 <= g0) { g0 = 8 * 60; g1 = 19 * 60; }
+    g0 = Math.max(0, Math.floor(g0 / 60) * 60 - 60); g1 = Math.min(24 * 60, Math.ceil(g1 / 60) * 60 + 60);
+    const H = (g1 - g0) * PX;
+    const y = (m) => (m - g0) * PX;
+    const hours = [];
+    for (let m = g0; m < g1; m += 60) hours.push(m);
+    const head = days.length > 1 ? h('div', { class: 'ag-head' }, h('span', { class: 'ag-gut' }), days.map((iso) => {
+      const n = (byDay[iso] || []).filter((b) => b.status !== 'cancelado').length;
+      const dd = data.days[iso] || {}, blk = blockOf(iso);
+      const tag = blk ? (blk.reason || 'Bloqueado') : dd.kind === 'holiday' ? dd.holiday : dd.closed ? 'Fechado' : dd.holiday || '';
+      return h('button', { type: 'button', class: 'ag-hd' + (iso === brToday() ? ' today' : ''), onclick: () => { S.agDate = iso; S.agView = 'dia'; pageAgendamentos(); }, 'aria-label': 'Abrir o dia ' + fmtDate(iso) },
+        h('small', {}, AG_WD[agDate(iso).getDay()]), h('b', {}, agDate(iso).getDate()), tag && !n ? h('span', { class: 'ag-hd-n off' }, tag) : n ? h('span', { class: 'ag-hd-n' }, n + ' agend.') : null);
+    })) : null;
+    const gut = h('div', { class: 'ag-gut', style: `height:${H}px` }, hours.map((m) => h('span', { style: `top:${y(m)}px` }, agHM(m))));
+    const cols = days.map((iso) => {
+      const d = data.days[iso] || {}, blk = blockOf(iso);
+      const col = h('div', { class: 'ag-col' + (iso === brToday() ? ' today' : ''), style: `height:${H}px` });
+      hours.forEach((m) => col.append(h('i', { class: 'ag-line', style: `top:${y(m)}px` })));
+      const gray = (a, b, txt, cls) => { if (b <= a) return; col.append(h('div', { class: 'ag-off ' + (cls || ''), style: `top:${y(Math.max(a, g0))}px;height:${(Math.min(b, g1) - Math.max(a, g0)) * PX}px` }, txt ? h('span', {}, txt) : null)); };
+      if (blk) gray(g0, g1, 'Bloqueado' + (blk.reason ? ': ' + blk.reason : ''), 'full blk');
+      else if (d.closed) gray(g0, g1, d.kind === 'holiday' ? 'Feriado: ' + d.holiday : 'Fechado', 'full');
+      else if (!d.free && d.start != null) {
+        gray(g0, d.start, ''); gray(d.end, g1, '');
+        if (d.lunch) gray(d.lunch[0], d.lunch[1], 'Almoço', 'lunch');
+      }
+      if (d.holiday && !d.closed && !blk) col.append(h('div', { class: 'ag-holtag' }, d.holiday));
+      // cartões lado a lado quando se sobrepõem
+      const list = (byDay[iso] || []).filter((b) => agMin(b.time) != null).map((b) => ({ b, s: agMin(b.time), e: agMin(b.time) + (b.duration || 60) })).sort((a, b) => a.s - b.s || a.e - b.e);
+      let group = [], gEnd = -1;
+      const flush = () => { const lanes = []; group.forEach((x) => { let l = lanes.findIndex((end) => end <= x.s); if (l < 0) { l = lanes.length; lanes.push(0); } lanes[l] = x.e; x.lane = l; }); group.forEach((x) => { x.n = lanes.length; }); group = []; };
+      list.forEach((x) => { if (x.s >= gEnd) { flush(); gEnd = x.e; } else gEnd = Math.max(gEnd, x.e); group.push(x); });
+      flush();
+      list.forEach((x) => {
+        const b = x.b, hgt = Math.max((x.e - x.s) * PX - 2, 24);
+        col.append(h('button', {
+          type: 'button', class: 'ag-card st-' + b.status + (hgt < 44 ? ' tiny' : ''), onclick: () => bookingSheet(b),
+          style: `top:${y(x.s) + 1}px;height:${hgt}px;left:calc(${(x.lane / x.n) * 100}% + 2px);width:calc(${100 / x.n}% - 4px)`,
+          'aria-label': `${b.time} às ${agHM(x.e)}, ${b.client_name}${b.service ? ', ' + b.service : ''}, ${AG_ST[b.status]}`,
+        }, h('span', { class: 'ag-c-t' }, hgt < 44 ? b.time : b.time + '–' + agHM(x.e), b.source === 'link' ? h('span', { class: 'ag-c-link', title: 'Veio pelo link de agendamento' }, icon(AGI.link, 11)) : null),
+          h('b', {}, b.client_name), b.service ? h('small', {}, b.service) : null));
+      });
+      if (iso === brToday()) { const nb = new Date(Date.now() - 4 * 3600e3), nm = nb.getUTCHours() * 60 + nb.getUTCMinutes(); if (nm > g0 && nm < g1) col.append(h('div', { class: 'ag-now', style: `top:${y(nm)}px` })); }
+      return col;
+    });
+    return h('div', { class: 'card ag-grid' + (days.length > 1 ? ' ag-week' : ' ag-day') },
+      head, h('div', { class: 'ag-scroll' }, h('div', { class: 'ag-body' }, gut, h('div', { class: 'ag-cols', style: `grid-template-columns:repeat(${days.length},minmax(0,1fr))` }, cols))));
+  }
+
+  function agMonth(from, to, data, byDay, blockOf) {
+    const cur = S.agDate.slice(0, 7);
+    const cells = [];
+    for (let iso = from; iso <= to; iso = agAdd(iso, 1)) {
+      const d = data.days[iso] || {}, blk = blockOf(iso);
+      const list = (byDay[iso] || []).slice().sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      const act = list.filter((b) => b.status !== 'cancelado');
+      const off = blk || d.closed;
+      cells.push(h('button', { type: 'button', class: 'ag-mc' + (iso.slice(0, 7) !== cur ? ' other' : '') + (off ? ' off' : '') + (iso === brToday() ? ' today' : ''), onclick: () => { S.agDate = iso; S.agView = 'dia'; pageAgendamentos(); }, 'aria-label': `${fmtDate(iso)}: ${act.length ? act.length + ' agendamento' + (act.length > 1 ? 's' : '') : 'sem agendamentos'}${blk ? ', bloqueado' : d.closed ? ', fechado' : ''}` },
+        h('b', { class: 'ag-mc-d' }, agDate(iso).getDate()),
+        blk ? h('small', { class: 'ag-mc-off' }, blk.reason || 'Bloqueado') : d.kind === 'holiday' ? h('small', { class: 'ag-mc-off' }, d.holiday) : null,
+        h('span', { class: 'ag-mc-list' }, list.slice(0, 3).map((b) => h('span', { class: 'ag-mc-i st-' + b.status }, h('i', {}), (b.time || '') + ' ' + b.client_name.split(' ')[0]))),
+        list.length > 3 ? h('small', { class: 'ag-mc-more' }, '+' + (list.length - 3) + ' mais') : null,
+        act.length ? h('span', { class: 'ag-mc-dot', 'aria-hidden': 'true' }, String(act.length)) : null));
+    }
+    return h('div', { class: 'card ag-month' }, h('div', { class: 'ag-mw' }, ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((w) => h('span', {}, w))), h('div', { class: 'ag-mg' }, cells));
+  }
+
+  // Lateral: mini calendário do mês (com marcação nos dias com agendamento), legenda e dias bloqueados
+  async function agSide(side, data) {
+    if (!S.agMini) S.agMini = S.agDate.slice(0, 7);
+    if (S.agMini !== S.agDate.slice(0, 7) && !S.agMiniFree) S.agMini = S.agDate.slice(0, 7);
+    S.agMiniFree = false;
+    const mini = h('div', { class: 'card ag-mini' });
+    const legend = h('div', { class: 'card ag-legend' }, h('b', {}, 'Cores'), ...Object.entries(AG_ST).map(([k, l]) => h('span', { class: 'st-' + k }, h('i'), l)), h('span', { class: 'off' }, h('i'), 'Fora do atendimento'));
+    const blocks = h('div', { class: 'card ag-blocks' });
+    const wide = agWide();
+    const toggle = !wide ? h('button', { type: 'button', class: 'btn btn-line btn-sm ag-mini-tg', 'aria-expanded': String(!!S.agMiniOpen), onclick: () => { S.agMiniOpen = !S.agMiniOpen; mini.hidden = !S.agMiniOpen; toggle.setAttribute('aria-expanded', String(S.agMiniOpen)); } }, icon(IC.cal, 16), 'Escolher data') : null;
+    mini.hidden = !wide && !S.agMiniOpen;
+    side.replaceChildren(...[toggle, mini, wide ? legend : null, blocks].filter(Boolean));
+    const drawMini = async () => {
+      const [yy, mm] = S.agMini.split('-').map(Number);
+      mini.replaceChildren(h('p', { class: 'muted small' }, '…'));
+      let mk = { marks: {}, blocks: [] };
+      try { mk = await api('/api/agenda/marks?month=' + S.agMini); } catch (_) {}
+      const first = agISO(new Date(yy, mm - 1, 1)), start = agMon(first);
+      const cells = [];
+      for (let i = 0; i < 42; i++) {
+        const iso = agAdd(start, i);
+        if (i >= 35 && iso.slice(0, 7) !== S.agMini) break;
+        const n = mk.marks[iso] || 0, blk = mk.blocks.some((b) => b.start_date <= iso && b.end_date >= iso);
+        cells.push(h('button', { type: 'button', class: 'ag-md' + (iso.slice(0, 7) !== S.agMini ? ' other' : '') + (iso === S.agDate ? ' on' : '') + (iso === brToday() ? ' today' : '') + (blk ? ' blk' : ''), 'aria-label': fmtDate(iso) + (n ? `, ${n} agendamento${n > 1 ? 's' : ''}` : '') + (blk ? ', bloqueado' : ''), onclick: () => { S.agDate = iso; if (S.agView === 'mes' || S.agView === 'lista') S.agView = agWide() ? 'semana' : 'dia'; S.agMiniOpen = false; pageAgendamentos(); } },
+          agDate(iso).getDate(), n ? h('i', { class: 'ag-md-dot', 'aria-hidden': 'true' }) : null));
+      }
+      const shift = (k) => { const d = new Date(yy, mm - 1 + k, 1); S.agMini = d.getFullYear() + '-' + agPad(d.getMonth() + 1); drawMini(); };
+      mini.replaceChildren(
+        h('div', { class: 'ag-mini-h' }, h('button', { type: 'button', class: 'tbtn', 'aria-label': 'Mês anterior', onclick: () => shift(-1) }, icon(IC.left, 16)), h('b', {}, AG_MES[mm - 1] + ' ' + yy), h('button', { type: 'button', class: 'tbtn', 'aria-label': 'Próximo mês', onclick: () => shift(1) }, icon(IC.right, 16))),
+        h('div', { class: 'ag-mini-w', 'aria-hidden': 'true' }, ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((w) => h('span', {}, w))),
+        h('div', { class: 'ag-mini-g' }, cells));
+    };
+    drawMini();
+    // dias bloqueados daqui para frente
+    try {
+      const r = await api('/api/blocks');
+      blocks.replaceChildren(h('div', { class: 'ag-bl-h' }, h('b', {}, 'Dias bloqueados'), h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: blockDialog }, icon(IC.plus, 14), 'Bloquear')),
+        r.blocks.length ? h('ul', { class: 'ag-bl' }, r.blocks.map((b) => h('li', {}, h('span', {}, h('b', {}, b.start_date === b.end_date ? fmtDate(b.start_date) : fmtDate(b.start_date).slice(0, 5) + ' a ' + fmtDate(b.end_date)), b.reason ? h('small', {}, b.reason) : null),
+          h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await api('/api/blocks/' + b.id, { method: 'DELETE' }); toast('Dia desbloqueado. Já aparece para os clientes.'); pageAgendamentos(); } catch (e) { toast(e.message, true); } } }, 'Desbloquear'))))
+          : h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Nenhum. Use para folga, férias ou um dia que você não vai atender.'));
+    } catch (_) { blocks.remove(); }
+  }
+
+  // Detalhes de um agendamento (abre ao tocar no cartão)
+  function bookingSheet(b) {
+    const end = agMin(b.time) != null ? agHM(agMin(b.time) + (b.duration || 60)) : '';
+    const setStatus = async (s, close) => { try { await api('/api/bookings/' + b.id, { method: 'PATCH', body: JSON.stringify({ status: s }) }); toast('Agendamento ' + AG_ST[s].toLowerCase() + '.'); close(); pageAgendamentos(); } catch (e) { toast(e.message, true); } };
+    const msg = `Olá, ${b.client_name.split(' ')[0]}! Aqui é ${S.me.owner_name.split(' ')[0]}, do ${S.me.business_name}. ` + (b.status === 'cancelado' ? 'Sobre o seu pedido de agendamento' : `Confirmando seu horário${b.service ? ' de ' + b.service : ''}${b.date ? ' em ' + fmtDate(b.date) : ''}${b.time ? ' às ' + b.time : ''}.`);
+    const row = (k, v) => v ? h('li', {}, h('span', {}, k), h('b', {}, v)) : null;
+    agModal(b.client_name, (close) => [
+      h('div', { class: 'ag-sh-top' }, h('span', { class: 'pill ' + b.status }, AG_ST[b.status]), b.source === 'link' ? h('span', { class: 'ag-from' }, icon(AGI.link, 13), 'Veio pelo link') : null),
+      h('ul', { class: 'ag-sh' },
+        row('Serviço', b.service), row('Dia', b.date ? AG_WD[agDate(b.date).getDay()] + ', ' + fmtDate(b.date) : ''), row('Horário', b.time ? b.time + (end ? ' às ' + end : '') : ''),
+        row('WhatsApp', phoneFmt(b.client_phone)), row('Observação', b.note), row('Pedido em', fmtDate(b.created_at) + ' ' + (b.created_at || '').slice(11, 16) + ' (UTC)')),
+      h('div', { class: 'ag-sh-act' },
+        h('a', { class: 'btn btn-wa btn-ic', href: `https://wa.me/${waNum(b.client_phone)}?text=${encodeURIComponent(msg)}`, target: '_blank', rel: 'noopener', 'data-focus': '' }, icon(IC.chat, 16), 'WhatsApp'),
+        b.status === 'novo' ? h('button', { class: 'btn btn-main btn-ic', onclick: () => setStatus('confirmado', close) }, 'Confirmar') : null,
+        b.status === 'confirmado' ? h('button', { class: 'btn btn-main btn-ic', onclick: () => setStatus('concluido', close) }, 'Concluir') : null,
+        b.status !== 'cancelado' && b.status !== 'concluido' ? h('button', { class: 'btn btn-line btn-ic', onclick: () => setStatus('cancelado', close) }, 'Cancelar') : null,
+        h('button', { class: 'btn btn-danger btn-ic', 'aria-label': 'Excluir agendamento de ' + b.client_name, onclick: async () => { if (!confirm('Excluir este agendamento?')) return; try { await api('/api/bookings/' + b.id, { method: 'DELETE' }); toast('Excluído.'); close(); pageAgendamentos(); } catch (e) { toast(e.message, true); } } }, icon(IC.trash, 16), 'Excluir')),
+    ]);
+  }
+
+  // Bloquear dia: um dia ou um período, com motivo opcional
+  function blockDialog() {
+    let mode = 'dia';
+    const d1 = h('input', { type: 'date', id: 'blk1', value: S.agDate && S.agDate >= brToday() ? S.agDate : brToday(), min: brToday(), 'data-focus': '' });
+    const d2 = h('input', { type: 'date', id: 'blk2', value: d1.value, min: brToday() });
+    const reason = h('input', { type: 'text', id: 'blkR', maxlength: 80, placeholder: 'Ex.: Folga, Férias, Curso' });
+    const err = h('p', { class: 'err', role: 'alert', style: 'margin:0;color:var(--neg)' });
+    const f2 = h('div', { class: 'f', hidden: true }, h('label', { for: 'blk2' }, 'Até'), d2);
+    const l1 = h('label', { for: 'blk1' }, 'Dia');
+    d1.addEventListener('change', () => { if (d2.value < d1.value) d2.value = d1.value; d2.min = d1.value; });
+    const modes = h('div', { class: 'ag-tabs', role: 'group', 'aria-label': 'Tipo de bloqueio' }, [['dia', 'Um dia'], ['periodo', 'Período (férias)']].map(([v, l]) => h('button', { type: 'button', class: 'ag-tab', 'aria-pressed': String(v === mode), onclick: (e) => { mode = v; modes.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === e.currentTarget))); f2.hidden = v === 'dia'; l1.textContent = v === 'dia' ? 'Dia' : 'De'; } }, l)));
+    const sugg = h('div', { class: 'chips' }, ['Folga', 'Férias', 'Curso', 'Compromisso'].map((t) => h('button', { type: 'button', class: 'chip sm', onclick: () => { reason.value = t; } }, t)));
+    agModal('Bloquear dia', (close) => [
+      h('p', { class: 'muted', style: 'margin:0' }, 'Dia bloqueado não aparece para o cliente agendar e fica cinza na sua agenda. Dá para desbloquear quando quiser.'),
+      modes,
+      h('div', { class: 'formgrid' }, h('div', { class: 'f' }, l1, d1), f2),
+      h('div', { class: 'f' }, h('label', { for: 'blkR' }, 'Motivo ', h('span', { class: 'muted' }, '(opcional)')), reason, sugg),
+      err,
+      h('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' }, h('button', { class: 'btn btn-line', type: 'button', onclick: close }, 'Cancelar'),
+        h('button', { class: 'btn btn-main', type: 'button', onclick: async (e) => {
+          err.textContent = '';
+          const from = d1.value, to = mode === 'dia' ? d1.value : d2.value;
+          const btn = e.currentTarget;
+          if (!from || !to) { err.textContent = 'Escolha a data.'; return; }
+          btn.disabled = true;
+          try {
+            const r = await api('/api/blocks', { method: 'POST', body: JSON.stringify({ from, to, reason: reason.value }) });
+            close();
+            toast(r.clash ? `Bloqueado. Atenção: já existe${r.clash > 1 ? 'm' : ''} ${r.clash} agendamento${r.clash > 1 ? 's' : ''} nesse período. Avise o cliente.` : 'Bloqueado. O cliente não consegue mais marcar nesse período.', !!r.clash);
+            pageAgendamentos();
+          } catch (x) { err.textContent = x.message; btn.disabled = false; }
+        } }, icon(AGI.lock, 16), 'Bloquear')),
+    ]);
+  }
+
+  // Link de agendamento: escolher serviço, copiar, mandar no WhatsApp e QR Code
+  async function linkDialog() {
+    if (!S.agServices) { try { S.agServices = (await api(`/api/agenda?from=${brToday()}&to=${brToday()}`)).services; } catch (_) { S.agServices = []; } }
+    const base = S.me.url.replace(/\/$/, '') + '/agendar';
+    let svc = '';
+    const linkOf = () => base + (svc ? '?servico=' + agSlug(svc) : '');
+    const sel = h('select', { id: 'lkS' }, h('option', { value: '' }, 'Todos os serviços (o cliente escolhe)'), S.agServices.map((s) => h('option', { value: s.name }, s.name)));
+    const out = h('input', { type: 'text', readonly: true, class: 'ag-lk-url', 'aria-label': 'Link de agendamento', onclick: (e) => e.target.select() });
+    const defMsg = () => `Oi! Marque seu horário${svc ? ' de ' + svc : ''} por aqui: ${linkOf()}`;
+    const msg = h('textarea', { id: 'lkM', rows: 3, maxlength: 600 });
+    let edited = false;
+    msg.addEventListener('input', () => { edited = true; });
+    const qrBox = h('div', { class: 'ag-qr', role: 'img' });
+    const canvasOf = (scale) => {
+      const m = window.ssQR(linkOf()), n = m.length, q = 4, size = (n + q * 2) * scale;
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, size, size); x.fillStyle = '#111';
+      m.forEach((row, r) => row.forEach((on, k) => { if (on) x.fillRect((k + q) * scale, (r + q) * scale, scale, scale); }));
+      return c;
+    };
+    const draw = () => {
+      out.value = linkOf();
+      if (!edited) msg.value = defMsg(); else msg.value = msg.value.replace(/https?:\/\/\S+\/agendar\S*/g, linkOf());
+      qrBox.setAttribute('aria-label', 'QR Code do link ' + linkOf());
+      if (window.ssQR) { const c = canvasOf(6); c.style.width = c.style.height = '168px'; qrBox.replaceChildren(c); }
+    };
+    sel.addEventListener('change', () => { svc = sel.value; draw(); });
+    if (!window.ssQR) { const sc = document.createElement('script'); sc.src = '/static/qr.js?v=1'; sc.onload = draw; document.head.append(sc); }
+    const download = () => {
+      const c = canvasOf(16), a = document.createElement('a');
+      a.href = c.toDataURL('image/png'); a.download = 'qrcode-agendar-' + S.me.slug + (svc ? '-' + agSlug(svc) : '') + '.png'; document.body.append(a); a.click(); a.remove();
+    };
+    const print = () => {
+      const img = canvasOf(14).toDataURL('image/png');
+      const w = window.open('', '_blank'); if (!w) { toast('Permita janelas para imprimir.', true); return; }
+      const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      w.document.write(`<!doctype html><meta charset="utf-8"><title>QR Code · ${esc(S.me.business_name)}</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px;color:#111}h1{font-size:30px;margin:0 0 6px}p{font-size:18px;margin:0 0 24px;color:#444}img{width:320px;height:320px}small{display:block;margin-top:18px;font-size:14px;color:#555;word-break:break-all}</style><h1>${esc(S.me.business_name)}</h1><p>Aponte a câmera e agende seu horário${svc ? ' de ' + esc(svc) : ''}</p><img src="${img}" alt=""><small>${esc(linkOf())}</small><script>onload=function(){setTimeout(function(){print()},250)}<\/script>`);
+      w.document.close();
+    };
+    agModal('Link de agendamento', [
+      h('p', { class: 'muted', style: 'margin:0' }, 'Um endereço que abre direto no agendamento, sem o resto da página. Os pedidos chegam do mesmo jeito que pela página e aparecem com a marca "Veio pelo link".'),
+      S.agBookingOn === false ? h('div', { class: 'banner info', style: 'margin:0' }, h('span', {}, 'Atenção: o agendamento pela página está desligado. Ligue em Editar página para o link funcionar.')) : null,
+      h('div', { class: 'f' }, h('label', { for: 'lkS' }, 'Serviço ', h('span', { class: 'muted' }, '(opcional)')), sel),
+      h('div', { class: 'f' }, h('label', {}, 'Link'), h('div', { class: 'ag-lk' }, out, h('button', { type: 'button', class: 'btn btn-main btn-sm', 'data-focus': '', onclick: async () => { try { await navigator.clipboard.writeText(linkOf()); } catch (_) { out.select(); document.execCommand('copy'); } toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar'))),
+      h('div', { class: 'f' }, h('label', { for: 'lkM' }, 'Mensagem para o WhatsApp'), msg,
+        h('div', { class: 'row', style: 'gap:8px' }, h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open('https://wa.me/?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), 'Enviar pelo WhatsApp'),
+          h('a', { class: 'btn btn-line btn-sm', href: linkOf(), target: '_blank', rel: 'noopener', onclick: (e) => { e.currentTarget.href = linkOf(); } }, icon(IC.arrowUR, 15), 'Abrir o link'))),
+      h('div', { class: 'ag-qr-row' }, qrBox, h('div', {}, h('b', {}, 'QR Code'), h('p', { class: 'muted small', style: 'margin:4px 0 10px' }, 'Para colocar no balcão, no espelho ou no cartão. O cliente aponta a câmera e já agenda.'),
+        h('div', { class: 'row', style: 'gap:8px' }, h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: download }, icon(IC.download, 15), 'Baixar'), h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: print }, icon(AGI.print, 15), 'Imprimir')))),
+    ], { wide: true });
+    draw();
+  }
+
+  // Lista (a visão antiga, com filtros)
+  async function agList(holder) {
     const list = h('div', { class: 'bks' }, h('p', { class: 'muted' }, 'Carregando…'));
     const chipsEl = h('div', { class: 'chips', role: 'group', 'aria-label': 'Filtrar' });
-    box.append(chipsEl, list);
+    holder.append(chipsEl, list);
     let data;
     try { data = await api('/api/bookings' + (S.bkFilter ? '?status=' + S.bkFilter : '')); } catch (e) { list.replaceChildren(h('p', {}, e.message)); return; }
     const c = data.counts || {};
@@ -407,24 +730,16 @@
       return;
     }
     const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-    const STL = { novo: 'Novo', confirmado: 'Confirmado', concluido: 'Concluído', cancelado: 'Cancelado' };
     list.replaceChildren(...data.bookings.map((b) => {
-      const [y, mo, d] = (b.date || '').split('-');
-      const setStatus = async (s) => { try { await api('/api/bookings/' + b.id, { method: 'PATCH', body: JSON.stringify({ status: s }) }); toast('Agendamento ' + STL[s].toLowerCase() + '.'); pageAgendamentos(); } catch (e) { toast(e.message, true); } };
-      const msg = `Olá, ${b.client_name.split(' ')[0]}! Aqui é ${S.me.owner_name.split(' ')[0]}, do ${S.me.business_name}. ` + (b.status === 'cancelado' ? 'Sobre o seu pedido de agendamento' : `Confirmando seu horário${b.service ? ' de ' + b.service : ''}${b.date ? ' em ' + fmtDate(b.date) : ''}${b.time ? ' às ' + b.time : ''}.`);
+      const [, mo, d] = (b.date || '').split('-');
       return h('div', { class: 'card bk-item' },
         h('div', { class: 'bk-date', 'aria-hidden': 'true' }, h('b', {}, d || '—'), h('small', {}, mo ? MES[Number(mo) - 1] : '')),
         h('div', { class: 'bk-main' },
-          h('h3', {}, b.client_name, h('span', { class: 'pill ' + b.status }, STL[b.status])),
+          h('h3', {}, b.client_name, h('span', { class: 'pill ' + b.status }, AG_ST[b.status]), b.source === 'link' ? h('span', { class: 'ag-from' }, icon(AGI.link, 12), 'Veio pelo link') : null),
           h('p', {}, [b.service, b.date ? fmtDate(b.date) + (b.time ? ' às ' + b.time : '') : null, phoneFmt(b.client_phone)].filter(Boolean).join(' · ')),
           b.note ? h('p', {}, 'Obs.: ' + b.note) : null,
           h('p', { style: 'font-size:12px' }, 'Pedido em ' + fmtDate(b.created_at) + ' ' + (b.created_at || '').slice(11, 16) + ' (UTC)')),
-        h('div', { class: 'bk-actions' },
-          h('a', { class: 'btn btn-wa btn-ic', href: `https://wa.me/${waNum(b.client_phone)}?text=${encodeURIComponent(msg)}`, target: '_blank', rel: 'noopener' }, icon(IC.chat, 16), 'WhatsApp'),
-          b.status === 'novo' ? h('button', { class: 'btn btn-main btn-ic', onclick: () => setStatus('confirmado') }, 'Confirmar') : null,
-          b.status === 'confirmado' ? h('button', { class: 'btn btn-main btn-ic', onclick: () => setStatus('concluido') }, 'Concluir') : null,
-          b.status !== 'cancelado' && b.status !== 'concluido' ? h('button', { class: 'btn btn-line btn-ic', onclick: () => setStatus('cancelado') }, 'Cancelar') : null,
-          h('button', { class: 'btn btn-danger btn-ic', 'aria-label': 'Excluir agendamento de ' + b.client_name, onclick: async () => { if (!confirm('Excluir este agendamento?')) return; await api('/api/bookings/' + b.id, { method: 'DELETE' }); toast('Excluído.'); pageAgendamentos(); } }, icon(IC.trash, 16))));
+        h('div', { class: 'bk-actions' }, h('button', { class: 'btn btn-line btn-ic', onclick: () => bookingSheet(b) }, 'Abrir')));
     }));
   }
 
@@ -851,13 +1166,16 @@
     step.addEventListener('change', () => { sc.step = Number(step.value); save(); });
     const hol = h('input', { type: 'checkbox', checked: !!obj.booking.noHolidays, 'aria-label': 'Não atendo em feriados' });
     hol.addEventListener('change', () => { obj.booking.noHolidays = hol.checked; changed(); });
+    const showH = h('input', { type: 'checkbox', checked: obj.booking.showHours !== false, 'aria-label': 'Mostrar o quadro Horário de atendimento' });
+    showH.addEventListener('change', () => { obj.booking.showHours = showH.checked; changed(); });
     return h('div', { class: 'f sch' },
       h('label', {}, 'Dias e horário de atendimento'),
       h('div', { class: 'sch-list' }, rows), copyBtn,
       h('label', { style: 'margin-top:8px' }, 'Pausa'), h('div', { class: 'sch-list' }, lrow),
       h('label', { style: 'margin-top:8px' }, 'Horários oferecidos ao cliente'), step,
       h('small', {}, 'O cliente só vê horários livres: quando alguém marca, o horário some pelo tempo que o serviço dura (veja a duração em Serviços e preços).'),
-      h('label', { class: 'toggle', style: 'margin-top:8px' }, h('span', {}, 'Não atendo em feriados', h('small', { class: 'muted', style: 'display:block;font-weight:400' }, 'Feriados nacionais (Natal, Carnaval, Sexta-feira Santa, Corpus Christi…) ficam fechados para agendamento.')), h('span', { class: 'switch' }, hol, h('span'))));
+      h('label', { class: 'toggle', style: 'margin-top:8px' }, h('span', {}, 'Não atendo em feriados', h('small', { class: 'muted', style: 'display:block;font-weight:400' }, 'Feriados nacionais (Natal, Carnaval, Sexta-feira Santa, Corpus Christi…) ficam fechados para agendamento.')), h('span', { class: 'switch' }, hol, h('span'))),
+      h('label', { class: 'toggle', style: 'margin-top:4px' }, h('span', {}, 'Mostrar o quadro "Horário de atendimento" na página', h('small', { class: 'muted', style: 'display:block;font-weight:400' }, 'Montado sozinho com os dias e horários acima (ex.: Seg a sex 9h–19h · Almoço 12h–13h).')), h('span', { class: 'switch' }, showH, h('span'))));
   }
   function fieldContactMode(obj) {
     const cur = contactMode(obj);

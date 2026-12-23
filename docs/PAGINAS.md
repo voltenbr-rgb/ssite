@@ -73,7 +73,7 @@ Antes de pôr mais uma página na conta do Erick (id 3), confira `max_pages` e q
 ## 5. Banco de produção (D1)
 
 - O banco recebe **só acréscimos**: colunas e tabelas novas. **Nunca apague nem altere** dados de clientes, nem senhas, sem o Erick pedir.
-- Mudança de estrutura: crie `migrations/00NN_nome.sql` (a última é `0011_afiliado.sql`), rode a mesma SQL em produção e registre:
+- Mudança de estrutura: crie `migrations/00NN_nome.sql` (a última é `0012_agenda.sql`), rode a mesma SQL em produção e registre:
   `INSERT INTO d1_migrations (name) VALUES ('00NN_nome.sql');`.
   Inclua também em `test/server.mjs` (linha `db.exec(readFileSync(root + 'migrations/...'))`).
 - **Página nova na conta do Erick** (copia login e plano da conta 3):

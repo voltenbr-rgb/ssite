@@ -37,7 +37,7 @@ export function mdLite(text, e) {
 }
 
 export function makeTatico(H) {
-  const { e, safeUrl, color, digits, bookingModal, loop, bookingInfo } = H;
+  const { e, safeUrl, color, digits, bookingModal, loop, bookingInfo, hoursBoard } = H;
   const em = (t, hl) => `${e(t)}${hl ? ` <em>${e(hl)}</em>` : ''}`;
   const strong = (s) => e(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   const OK = '<svg aria-hidden="true"><use href="#ok"/></svg>';
@@ -221,7 +221,7 @@ ${c.brand?.tagline ? `<span class="pill"><span class="dot"></span>${e(c.brand.ta
       : `
 ${announce ? `<div class="announce">${e(announce)}</div>` : ''}
 ${topbar}
-<main>${hero}${blocks}${services}${gallery}${videos}${about}${home}${feedback}${info}${cta}${faq}</main>
+<main>${hero}${blocks}${services}${gallery}${videos}${about}${home}${feedback}${info}${hoursBoard(c)}${cta}${faq}</main>
 <footer><div class="wrap">
 <a class="brand" href="#">${logo ? pic(logo, '', '', true, ' width="40" height="40"') : ''}<span>${brandSpan(name)}</span></a>
 ${c.footer?.disclaimer ? `<p>${e(c.footer.disclaimer)}</p>` : k.address ? `<p>${e(k.address)}</p>` : ''}
