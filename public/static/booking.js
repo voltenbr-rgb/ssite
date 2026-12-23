@@ -244,7 +244,7 @@
   async function submit() {
     if (S.busy) return;
     const phone = S.phone.replace(/\D/g, '');
-    const text = 'Olá! Vim pelo site e quero agendar.\n\n' + 'Nome: ' + S.name.trim() + '\n' + (S.service ? 'Serviço: ' + S.service + '\n' : '') + 'Data: ' + dateBR(S.date) + ' às ' + S.time + '\n' + (S.note.trim() ? 'Obs.: ' + S.note.trim() + '\n' : '');
+    const text = D.model === 'carta' ? cartaText().map((x) => x[1]).join('') : 'Olá! Vim pelo site e quero agendar.\n\n' + 'Nome: ' + S.name.trim() + '\n' + (S.service ? 'Serviço: ' + S.service + '\n' : '') + 'Data: ' + dateBR(S.date) + ' às ' + S.time + '\n' + (S.note.trim() ? 'Obs.: ' + S.note.trim() + '\n' : '');
     const thenWa = SS.thenWa !== false;
     // abre a janela já no toque (o celular bloqueia janelas abertas depois de esperar a internet)
     const win = SS.preview || !thenWa ? null : window.open('', '_blank');
@@ -258,7 +258,12 @@
           const j = await r.json().catch(() => ({}));
           if (win) win.close();
           S.busy = false; S.err = j.error || 'Esse horário não está mais livre. Escolha outro.';
-          if (r.status === 409) { S.time = ''; delete monthCache[S.month + '|' + S.service]; go(2); S.err = j.error || ''; }
+          if (r.status === 409) {
+            S.time = '';
+            if (D.model === 'carta' || D.model === 'rapido') { S.sheet = false; loadNext(); }
+            else { delete monthCache[S.month + '|' + S.service]; go(2); }
+            S.err = j.error || '';
+          }
           render(); return;
         }
       } catch (_) { /* sem internet: no modo WhatsApp ainda segue para a conversa */ }
@@ -274,6 +279,9 @@
   }
 
   function render() {
+    if (D.model === 'carta' && !S.done) return renderCarta();
+    if (D.model === 'rapido' && !S.done) return renderRapido();
+    if (D.model === 'carta' || D.model === 'rapido') { root.replaceChildren(h('div', { class: 'bkw-body' }, stepDone())); return; }
     const body = S.done ? stepDone() : [stepService, stepDay, stepTime, stepData, stepConfirm][S.step]();
     root.replaceChildren(header(), h('div', { class: 'bkw-body' }, S.done || S.step === 0 ? null : summaryChips(), body));
   }
@@ -281,6 +289,7 @@
   /* ---------- abrir / fechar ---------- */
   let lastFocus = null;
   function reset(service, note) {
+    if (D.model === 'carta' || D.model === 'rapido') { Object.assign(S, { date: '', time: '', note: '', done: null, err: '', busy: false, sheet: false }); loadNext(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const pre = findService(service);
     Object.assign(S, { step: 0, service: '', duration: 0, date: '', time: '', note: note || '', done: null, err: '', busy: false, presetLocked: false });
     if (pre) { S.service = pre.name; S.duration = pre.duration; }
@@ -305,7 +314,131 @@
   }
   window.__BKW = { open, close };
 
-  if (inline) {
+  /* ---------- formatos de tela única (link de agendamento) ---------- */
+  let nextReq = 0;
+  async function loadNext(days) {
+    const my = ++nextReq;
+    S.next = null; render();
+    try {
+      const r = await fetch('/api/next?slug=' + encodeURIComponent(SS.slug) + '&days=' + (days || S.nDays || 21) + '&service=' + encodeURIComponent(S.service));
+      const j = await r.json();
+      if (my !== nextReq) return;
+      S.next = j;
+      if (S.date && !(j.days || []).some((d) => d.date === S.date && (j.free || d.times.includes(S.time)))) S.time = '';
+      render();
+    } catch (_) { if (my === nextReq) { S.next = { days: [], err: true }; render(); } }
+  }
+  const shortDay = (iso) => { const d = new Date(iso + 'T12:00:00'); return WD[d.getDay()] + ', ' + d.getDate() + '/' + pad(d.getMonth() + 1); };
+  const relDay = (iso) => { const t = todayISO(); const tm = new Date(t + 'T12:00:00'); tm.setDate(tm.getDate() + 1); const tmr = tm.getFullYear() + '-' + pad(tm.getMonth() + 1) + '-' + pad(tm.getDate()); return iso === t ? 'Hoje' : iso === tmr ? 'Amanhã' : cap(WD_FULL[new Date(iso + 'T12:00:00').getDay()]); };
+  function pickService(name) { const sv = findService(name); S.service = sv ? sv.name : name; S.duration = sv ? sv.duration : 0; S.err = ''; loadNext(); }
+  function timeGroups(times, lunch, onPick) {
+    const cut = lunch ? toMin(lunch[0]) : 12 * 60;
+    const m = times.filter((t) => toMin(t) < cut), a = times.filter((t) => toMin(t) >= cut);
+    const btn = (t) => h('button', { type: 'button', class: 'bkw-t' + (S.time === t ? ' sel' : ''), 'aria-pressed': S.time === t ? 'true' : 'false', onclick: () => onPick(t) }, t);
+    const out = [];
+    if (m.length) out.push(h('div', { class: 'bkw-tg-h' }, svg(IC.sun, 15), 'Manhã'), h('div', { class: 'bkw-times' }, m.map(btn)));
+    if (lunch && m.length && a.length) out.push(h('div', { class: 'bkw-lunch' }, svg(IC.fork, 14), 'Almoço ' + hFmt(lunch[0]) + '–' + hFmt(lunch[1])));
+    if (a.length) out.push(h('div', { class: 'bkw-tg-h' }, svg(IC.moon, 15), 'Tarde'), h('div', { class: 'bkw-times' }, a.map(btn)));
+    return out;
+  }
+  const svcChips = (cls) => SERV.map((sv) => h('button', { type: 'button', class: cls + (S.service === sv.name ? ' on' : ''), 'aria-pressed': S.service === sv.name ? 'true' : 'false', onclick: () => pickService(sv.name) },
+    h('span', { class: 'bkc-radio', 'aria-hidden': 'true' }), h('span', { class: 'bkc-svc-t' }, h('b', null, sv.name), h('small', null, durFmt(sv.duration) + (sv.price ? ' · R$\u00a0' + sv.price.replace(/^R\$\s*/i, '') : '')))));
+
+  // Mensagem da Carta (com as partes que faltam em itálico na prévia)
+  function cartaText() {
+    const who = D.first || SS.name || '';
+    const pend = (v, ph) => (v ? [0, v] : [1, ph]);
+    const parts = [[0, 'Oi' + (who ? ', ' + who : '') + '! Tudo bem? Meu nome é '], pend(S.name.trim(), 'seu nome'), [0, '.\n']];
+    parts.push([0, 'Queria marcar '], pend(S.service, 'o serviço que você quer'), [0, ' com você.\n']);
+    parts.push([0, 'Pode ser no dia '], pend(S.date ? dayLong(S.date).replace(/^./, (x) => x.toLowerCase()) : '', 'o dia que você escolher'), [0, ', às '], pend(S.time, 'o horário'), [0, '?\n']);
+    if (S.note.trim()) parts.push([0, S.note.trim() + '\n']);
+    parts.push([0, 'Fico aguardando. Obrigado(a)!']);
+    return parts;
+  }
+  function paintPreview() {
+    const box = root.querySelector('.bkc-msg-t'); if (!box) return;
+    box.replaceChildren(...cartaText().map(([ph, t]) => ph ? h('em', null, t) : document.createTextNode(t)));
+  }
+  function validate() {
+    if (hasServices && !S.service) return ['svc', 'Escolha o serviço.'];
+    if (!S.date) return ['day', 'Escolha o dia.'];
+    if (!S.time) return ['day', 'Escolha o horário.'];
+    if (!S.name.trim()) return ['name', 'Digite seu nome.'];
+    if (S.phone.replace(/\D/g, '').length < 10) return ['phone', 'Digite seu WhatsApp com DDD.'];
+    return null;
+  }
+
+  function renderCarta() {
+    const nx = S.next;
+    const q = (n, title, opt) => h('div', { class: 'bkc-q' }, h('span', { class: 'bkc-n' }, String(n)), h('h2', null, title), opt ? h('small', null, opt) : null);
+    const days = nx && nx.days ? nx.days : [];
+    const sel = days.find((d) => d.date === S.date);
+    const dayStrip = h('div', { class: 'bkc-days', role: 'group', 'aria-label': 'Dias' }, !nx ? h('div', { class: 'bkw-loading' }, h('span', { class: 'bkw-spin' }), 'Procurando dias livres…')
+      : days.map((d) => h('button', { type: 'button', class: 'bkc-day ' + d.s + (S.date === d.date ? ' sel' : ''), disabled: d.s === 'open' ? null : true, 'aria-pressed': S.date === d.date ? 'true' : 'false', title: d.why || null,
+        onclick: () => { S.date = d.date; S.time = ''; S.err = ''; render(); const tp = root.querySelector('.bkc-times'); if (tp) tp.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } },
+        h('small', null, relDay(d.date) === 'Hoje' || relDay(d.date) === 'Amanhã' ? relDay(d.date) : WD[new Date(d.date + 'T12:00:00').getDay()]), h('b', null, String(Number(d.date.slice(8)))), h('span', null, d.s === 'open' ? MONTHS[Number(d.date.slice(5, 7)) - 1].slice(0, 3) : d.s === 'full' ? 'lotado' : d.s === 'holiday' ? 'feriado' : 'fechado'))));
+    const times = h('div', { class: 'bkc-times' }, !S.date ? h('p', { class: 'bkw-note left' }, 'Escolha um dia para ver os horários livres.')
+      : nx && nx.free ? h('label', { class: 'bkw-field' }, 'Que horas?', h('input', { type: 'time', value: S.time, oninput: (e) => { S.time = e.target.value; paintPreview(); } }))
+      : sel ? [h('p', { class: 'bkc-lbl' }, 'Que horas? ', h('span', null, dayLong(S.date) + (nx.duration ? ' · ' + durFmt(nx.duration) : ''))), ...timeGroups(sel.times, sel.lunch, (t) => { S.time = t; S.err = ''; render(); })] : null);
+    const name = h('input', { name: 'name', autocomplete: 'name', maxlength: '80', placeholder: 'Seu nome', value: S.name, oninput: (e) => { S.name = e.target.value; paintPreview(); } });
+    const phone = h('input', { name: 'phone', inputmode: 'tel', autocomplete: 'tel', maxlength: '20', placeholder: '(67) 99999-9999', value: S.phone, oninput: (e) => { S.phone = e.target.value; } });
+    const note = h('textarea', { name: 'note', rows: '3', maxlength: '300', placeholder: 'Ex.: se esse horário não der, também posso no fim da tarde.', oninput: (e) => { S.note = e.target.value; paintPreview(); } }); note.value = S.note;
+    const thenWa = SS.thenWa !== false;
+    let n = 1;
+    root.replaceChildren(h('div', { class: 'bkc-body' },
+      hasServices ? h('section', { class: 'bkc-sec', 'data-k': 'svc' }, q(n++, 'O que você quer fazer?'), h('div', { class: 'bkc-svc' }, svcChips('bkc-opt'))) : null,
+      h('section', { class: 'bkc-sec', 'data-k': 'day' }, q(n++, 'Qual dia fica melhor pra você?'), hasServices && !S.service ? h('p', { class: 'bkw-note left' }, 'Escolha o serviço primeiro: assim mostramos só os horários em que ele cabe.') : [dayStrip, times]),
+      h('section', { class: 'bkc-sec', 'data-k': 'name' }, q(n++, 'Como posso te chamar?'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Seu nome'), name), h('label', { class: 'bkw-field', 'data-k': 'phone' }, 'Seu WhatsApp', phone)),
+      h('section', { class: 'bkc-sec' }, q(n++, 'Quer contar mais alguma coisa?', '(se quiser)'), h('label', { class: 'bkw-field' }, h('span', { class: 'sr' }, 'Observação'), note)),
+      h('div', { class: 'bkc-msg' }, h('p', { class: 'bkc-msg-h' }, thenWa ? 'Olha como vai chegar pra mim' : 'Seu pedido'), h('p', { class: 'bkc-msg-t' })),
+      S.err ? h('p', { class: 'bkw-err', role: 'alert' }, S.err) : null,
+      h('button', { type: 'button', class: 'bkw-main bkc-send', disabled: S.busy ? true : null, onclick: () => {
+        const bad = validate();
+        if (bad) { S.err = bad[1]; render(); const el = root.querySelector('[data-k=' + bad[0] + ']'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const inp = el && el.querySelector('input'); if (inp && (bad[0] === 'name' || bad[0] === 'phone')) setTimeout(() => inp.focus(), 300); return; }
+        submit();
+      } }, S.busy ? 'Enviando…' : thenWa ? [svg(IC.wa, 20), 'Enviar pra ' + (D.first || 'mim') + ' no WhatsApp'] : [svg(IC.check, 20), 'Enviar pedido de horário']),
+      h('p', { class: 'bkw-note' }, thenWa ? 'Assim que eu receber, te respondo no WhatsApp para confirmar seu horário.' : 'Vou te chamar no WhatsApp para confirmar seu horário.')));
+    paintPreview();
+  }
+
+  function renderRapido() {
+    const nx = S.next;
+    const out = [];
+    if (hasServices) out.push(h('div', { class: 'bkr-svc', role: 'group', 'aria-label': 'Serviço' }, SERV.map((sv) => h('button', { type: 'button', class: 'bkr-chip' + (S.service === sv.name ? ' on' : ''), 'aria-pressed': S.service === sv.name ? 'true' : 'false', onclick: () => pickService(sv.name) }, sv.name, h('small', null, durFmt(sv.duration))))));
+    if (!nx) out.push(h('div', { class: 'bkw-loading' }, h('span', { class: 'bkw-spin' }), 'Procurando horários livres…'));
+    else if (nx.free) {
+      out.push(h('p', { class: 'bkw-note' }, 'Escolha o dia e o horário que preferir.'), h('div', { class: 'bkr-form' }, h('label', { class: 'bkw-field' }, 'Dia', h('input', { type: 'date', min: todayISO(), value: S.date, oninput: (e) => { S.date = e.target.value; } })), h('label', { class: 'bkw-field' }, 'Horário', h('input', { type: 'time', value: S.time, oninput: (e) => { S.time = e.target.value; } })), h('button', { type: 'button', class: 'bkw-main', onclick: () => { if (S.date && S.time) { S.sheet = true; render(); } } }, 'Continuar')));
+    } else {
+      const open = (nx.days || []).filter((d) => d.s === 'open' && d.times.length);
+      if (!open.length) out.push(h('div', { class: 'bkw-empty' }, 'Sem horários livres nos próximos dias. Fale pelo WhatsApp.'));
+      open.forEach((d) => out.push(h('section', { class: 'bkr-day' }, h('h2', null, h('b', null, relDay(d.date)), h('span', null, shortDay(d.date).split(', ')[1]), h('small', null, d.times.length + (d.times.length > 1 ? ' livres' : ' livre'))),
+        h('div', { class: 'bkw-times' }, d.times.map((t) => h('button', { type: 'button', class: 'bkw-t' + (S.date === d.date && S.time === t ? ' sel' : ''), onclick: () => { S.date = d.date; S.time = t; S.err = ''; S.sheet = true; render(); } }, t))))));
+      if ((S.nDays || 21) < 31) out.push(h('button', { type: 'button', class: 'bkw-ghost', onclick: () => { S.nDays = 31; loadNext(31); } }, 'Ver mais dias'));
+    }
+    if (S.sheet && S.date && S.time) {
+      const nm = h('input', { name: 'name', autocomplete: 'name', maxlength: '80', value: S.name, oninput: (e) => { S.name = e.target.value; } });
+      const ph = h('input', { name: 'phone', inputmode: 'tel', autocomplete: 'tel', maxlength: '20', placeholder: '(67) 99999-9999', value: S.phone, oninput: (e) => { S.phone = e.target.value; } });
+      const nt = h('textarea', { name: 'note', rows: '2', maxlength: '300', oninput: (e) => { S.note = e.target.value; } }); nt.value = S.note;
+      const thenWa = SS.thenWa !== false;
+      const closeSheet = () => { S.sheet = false; S.err = ''; render(); };
+      out.push(h('div', { class: 'bkr-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Confirmar horário', onclick: (e) => { if (e.target.classList.contains('bkr-sheet')) closeSheet(); } },
+        h('div', { class: 'bkr-sheet-c' },
+          h('div', { class: 'bkr-sheet-h' }, h('div', null, h('b', null, relDay(S.date) + ', ' + shortDay(S.date).split(', ')[1] + ' às ' + S.time), S.service ? h('small', null, S.service + (S.duration ? ' · ' + durFmt(S.duration) : '')) : null), h('button', { type: 'button', class: 'bkw-iconbtn', 'aria-label': 'Fechar', onclick: closeSheet }, svg(IC.x, 20))),
+          h('label', { class: 'bkw-field' }, 'Seu nome', nm), h('label', { class: 'bkw-field' }, 'Seu WhatsApp', ph), h('label', { class: 'bkw-field' }, h('span', null, 'Observação ', h('em', null, '(opcional)')), nt),
+          S.err ? h('p', { class: 'bkw-err', role: 'alert' }, S.err) : null,
+          h('button', { type: 'button', class: 'bkw-main', disabled: S.busy ? true : null, onclick: () => { const bad = validate(); if (bad) { S.err = bad[1]; render(); return; } submit(); } }, S.busy ? 'Enviando…' : thenWa ? [svg(IC.wa), 'Confirmar e abrir WhatsApp'] : [svg(IC.check), 'Confirmar horário']))));
+    }
+    root.replaceChildren(h('div', { class: 'bkr-body' }, out));
+    if (S.sheet) { const f = root.querySelector('.bkr-sheet input'); if (f && !S.name) setTimeout(() => f.focus(), 60); }
+  }
+
+  if (inline && (D.model === 'carta' || D.model === 'rapido')) {
+    track('booking_open', 'link ' + D.model + (D.preset ? ': ' + D.preset : ''));
+    const pre = findService(D.preset);
+    if (pre) { S.service = pre.name; S.duration = pre.duration; }
+    else if (D.model === 'rapido' && SERV.length) { S.service = SERV[0].name; S.duration = SERV[0].duration; }
+    if (!hasServices || S.service) loadNext(); else render();
+  } else if (inline) {
     track('booking_open', D.preset ? 'link: ' + D.preset : 'link');
     const pre = findService(D.preset);
     if (pre) { S.service = pre.name; S.duration = pre.duration; S.presetLocked = false; }

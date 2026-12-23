@@ -413,7 +413,7 @@
     const esc = (e) => { if (e.key === 'Escape') close(); };
     const id = 'agm' + Math.random().toString(36).slice(2, 7);
     const modal = h('div', { class: 'modal ag-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id, onclick: (e) => { if (e.target === modal) close(); } },
-      h('div', { class: 'modal-card', style: `max-width:${wide ? 620 : 480}px` },
+      h('div', { class: 'modal-card', style: `max-width:${wide === 'xl' ? 1040 : wide ? 620 : 480}px` },
         h('div', { class: 'modal-h' }, h('h2', { id }, title), h('button', { class: 'tbtn', type: 'button', 'aria-label': 'Fechar', onclick: close }, icon(IC.x, 20))),
         typeof kids === 'function' ? kids(close) : kids));
     document.addEventListener('keydown', esc);
@@ -447,15 +447,16 @@
     const move = (n) => { S.agDate = v === 'mes' ? (() => { const d = agDate(S.agDate.slice(0, 8) + '01'); d.setMonth(d.getMonth() + n); return agISO(d); })() : agAdd(S.agDate, v === 'semana' ? 7 * n : n); pageAgendamentos(); };
     const isToday = v === 'mes' ? S.agDate.slice(0, 7) === brToday().slice(0, 7) : v === 'semana' ? agMon(brToday()) === from : S.agDate === brToday();
     const bar = h('div', { class: 'ag-bar' },
-      tabs,
       h('div', { class: 'ag-nav' },
         h('button', { type: 'button', class: 'circle ag-arrow', 'aria-label': 'Anterior', onclick: () => move(-1) }, icon(IC.left, 18)),
-        h('button', { type: 'button', class: 'btn btn-line btn-sm', disabled: isToday ? true : null, onclick: () => { S.agDate = brToday(); pageAgendamentos(); } }, 'Hoje'),
+        h('b', { class: 'ag-label', 'aria-live': 'polite' }, label),
         h('button', { type: 'button', class: 'circle ag-arrow', 'aria-label': 'Próximo', onclick: () => move(1) }, icon(IC.right, 18)),
-        h('b', { class: 'ag-label', 'aria-live': 'polite' }, label)));
+        h('button', { type: 'button', class: 'btn btn-line btn-sm ag-today', disabled: isToday ? true : null, onclick: () => { S.agDate = brToday(); pageAgendamentos(); } }, 'Hoje')),
+      tabs);
+    const summary = h('div', { class: 'ag-sum', 'aria-live': 'polite' });
     const stage = h('div', { class: 'ag-stage' }, h('p', { class: 'muted' }, 'Carregando…'));
     const side = h('aside', { class: 'ag-side' });
-    box.append(bar, h('div', { class: 'ag-wrap' }, side, stage));
+    box.append(bar, h('div', { class: 'ag-wrap' }, side, h('div', { class: 'ag-main' }, summary, stage)));
 
     let data;
     try { data = await api(`/api/agenda?from=${from}&to=${to}`); } catch (e) { stage.replaceChildren(h('p', {}, e.message)); return; }
@@ -468,6 +469,15 @@
     data.bookings.forEach((b) => { (byDay[b.date] = byDay[b.date] || []).push(b); });
 
     agSide(side, data, blockOf);
+    // resumo do período mostrado (dia, semana ou mês)
+    {
+      const inView = data.bookings.filter((b) => (v === 'dia' ? b.date === S.agDate : v === 'mes' ? b.date.slice(0, 7) === S.agDate.slice(0, 7) : true));
+      const cnt = (st) => inView.filter((b) => b.status === st).length;
+      const act = inView.filter((b) => b.status !== 'cancelado').length;
+      const what = v === 'dia' ? (S.agDate === brToday() ? 'hoje' : 'neste dia') : v === 'mes' ? 'neste mês' : 'nesta semana';
+      summary.replaceChildren(h('b', {}, act ? `${act} agendamento${act > 1 ? 's' : ''} ${what}` : `Nenhum agendamento ${what}`),
+        ...['novo', 'confirmado', 'concluido', 'cancelado'].map((st) => cnt(st) ? h('span', { class: 'ag-sum-i st-' + st }, h('i'), cnt(st) + ' ' + AG_ST[st].toLowerCase() + (cnt(st) > 1 ? 's' : '')) : null).filter(Boolean));
+    }
     if (!data.bookingOn) stage.before(h('div', { class: 'banner info ag-off' }, h('span', {}, 'O agendamento pela página está desligado. Os clientes só conseguem marcar quando você ligar em Editar página › Como os clientes falam com você.'), h('a', { href: '#pagina', class: 'btn btn-line btn-sm' }, 'Ligar')));
 
     if (v === 'mes') stage.replaceChildren(agMonth(from, to, data, byDay, blockOf));
@@ -480,15 +490,12 @@
           h('small', {}, AG_WD[agDate(iso).getDay()]), h('b', {}, agDate(iso).getDate()), h('span', { class: 'ag-sd-n' }, n ? String(n) : ''));
       })) : null;
       stage.replaceChildren(...[strip, agGrid(days, data, byDay, blockOf)].filter(Boolean));
-      const now = stage.querySelector('.ag-now') || stage.querySelector('.ag-card');
-      const sc = stage.querySelector('.ag-scroll');
-      if (sc && now) sc.scrollTop = Math.max(0, now.offsetTop - 80);
     }
   }
 
   // Grade de horários (Dia ou Semana): cinza = fora do atendimento; cartões coloridos = agendamentos
   function agGrid(days, data, byDay, blockOf) {
-    const PX = days.length === 1 ? 1.7 : 1.15; // pixels por minuto
+    const PX = days.length === 1 ? 1.8 : 1.3; // pixels por minuto
     let g0 = 24 * 60, g1 = 0;
     days.forEach((iso) => {
       const d = data.days[iso] || {};
@@ -496,7 +503,7 @@
       (byDay[iso] || []).forEach((b) => { const s = agMin(b.time); if (s != null) { g0 = Math.min(g0, s); g1 = Math.max(g1, s + (b.duration || 60)); } });
     });
     if (g1 <= g0) { g0 = 8 * 60; g1 = 19 * 60; }
-    g0 = Math.max(0, Math.floor(g0 / 60) * 60 - 60); g1 = Math.min(24 * 60, Math.ceil(g1 / 60) * 60 + 60);
+    g0 = Math.max(0, Math.floor(g0 / 60) * 60); g1 = Math.min(24 * 60, Math.ceil(g1 / 60) * 60);
     const H = (g1 - g0) * PX;
     const y = (m) => (m - g0) * PX;
     const hours = [];
@@ -529,18 +536,19 @@
       flush();
       list.forEach((x) => {
         const b = x.b, hgt = Math.max((x.e - x.s) * PX - 2, 24);
+        const size = hgt >= 58 ? 'lg' : hgt >= 38 ? 'md' : 'sm';
         col.append(h('button', {
-          type: 'button', class: 'ag-card st-' + b.status + (hgt < 44 ? ' tiny' : ''), onclick: () => bookingSheet(b),
+          type: 'button', class: 'ag-card st-' + b.status + ' ' + size, onclick: () => bookingSheet(b),
           style: `top:${y(x.s) + 1}px;height:${hgt}px;left:calc(${(x.lane / x.n) * 100}% + 2px);width:calc(${100 / x.n}% - 4px)`,
           'aria-label': `${b.time} às ${agHM(x.e)}, ${b.client_name}${b.service ? ', ' + b.service : ''}, ${AG_ST[b.status]}`,
-        }, h('span', { class: 'ag-c-t' }, hgt < 44 ? b.time : b.time + '–' + agHM(x.e), b.source === 'link' ? h('span', { class: 'ag-c-link', title: 'Veio pelo link de agendamento' }, icon(AGI.link, 11)) : null),
-          h('b', {}, b.client_name), b.service ? h('small', {}, b.service) : null));
+        }, h('span', { class: 'ag-c-t' }, size === 'lg' ? b.time + '–' + agHM(x.e) : b.time, b.source === 'link' ? h('span', { class: 'ag-c-link', title: 'Veio pelo link de agendamento' }, icon(AGI.link, 11)) : null),
+          h('b', {}, b.client_name), b.service && (size === 'lg' || (size === 'md' && days.length === 1)) ? h('small', {}, b.service) : null));
       });
       if (iso === brToday()) { const nb = new Date(Date.now() - 4 * 3600e3), nm = nb.getUTCHours() * 60 + nb.getUTCMinutes(); if (nm > g0 && nm < g1) col.append(h('div', { class: 'ag-now', style: `top:${y(nm)}px` })); }
       return col;
     });
     return h('div', { class: 'card ag-grid' + (days.length > 1 ? ' ag-week' : ' ag-day') },
-      head, h('div', { class: 'ag-scroll' }, h('div', { class: 'ag-body' }, gut, h('div', { class: 'ag-cols', style: `grid-template-columns:repeat(${days.length},minmax(0,1fr))` }, cols))));
+      head, h('div', { class: 'ag-body' }, gut, h('div', { class: 'ag-cols', style: `grid-template-columns:repeat(${days.length},minmax(0,1fr))` }, cols)));
   }
 
   function agMonth(from, to, data, byDay, blockOf) {
@@ -585,7 +593,7 @@
         if (i >= 35 && iso.slice(0, 7) !== S.agMini) break;
         const n = mk.marks[iso] || 0, blk = mk.blocks.some((b) => b.start_date <= iso && b.end_date >= iso);
         cells.push(h('button', { type: 'button', class: 'ag-md' + (iso.slice(0, 7) !== S.agMini ? ' other' : '') + (iso === S.agDate ? ' on' : '') + (iso === brToday() ? ' today' : '') + (blk ? ' blk' : ''), 'aria-label': fmtDate(iso) + (n ? `, ${n} agendamento${n > 1 ? 's' : ''}` : '') + (blk ? ', bloqueado' : ''), onclick: () => { S.agDate = iso; if (S.agView === 'mes' || S.agView === 'lista') S.agView = agWide() ? 'semana' : 'dia'; S.agMiniOpen = false; pageAgendamentos(); } },
-          agDate(iso).getDate(), n ? h('i', { class: 'ag-md-dot', 'aria-hidden': 'true' }) : null));
+          h('span', {}, agDate(iso).getDate()), n ? h('i', { class: 'ag-md-dot', 'aria-hidden': 'true' }) : null));
       }
       const shift = (k) => { const d = new Date(yy, mm - 1 + k, 1); S.agMini = d.getFullYear() + '-' + agPad(d.getMonth() + 1); drawMini(); };
       mini.replaceChildren(
@@ -659,19 +667,51 @@
     ]);
   }
 
-  // Link de agendamento: escolher serviço, copiar, mandar no WhatsApp e QR Code
+  // Link de agendamento: formato (3 modelos), cores, serviço, copiar, WhatsApp e QR Code
+  const LK_MODELS = [
+    ['passos', 'Passo a passo', 'Uma pergunta por vez: serviço, dia, horário e dados.', '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8 11h5"/><circle cx="9" cy="16" r="1"/><circle cx="12" cy="16" r="1"/><circle cx="15" cy="16" r="1"/>'],
+    ['carta', 'Carta', 'Tudo numa tela, com a mensagem pronta. Bem pessoal.', '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M9 10h6M8 14h8M8 17h5"/>'],
+    ['rapido', 'Horários livres', 'Mostra os horários vagos. O cliente toca e marca.', '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h3M13 7h3M8 11h3M13 11h3M8 15h3"/>'],
+  ];
+  const LK_COLORS = ['C9A24A', 'D98BA5', 'E5484D', 'F08C2E', '2E9E5B', '2F6FEB', '7C5CFF', '111111'];
   async function linkDialog() {
     if (!S.agServices) { try { S.agServices = (await api(`/api/agenda?from=${brToday()}&to=${brToday()}`)).services; } catch (_) { S.agServices = []; } }
     const base = S.me.url.replace(/\/$/, '') + '/agendar';
-    let svc = '';
-    const linkOf = () => base + (svc ? '?servico=' + agSlug(svc) : '');
-    const sel = h('select', { id: 'lkS' }, h('option', { value: '' }, 'Todos os serviços (o cliente escolhe)'), S.agServices.map((s) => h('option', { value: s.name }, s.name)));
+    const key = 'ss-link-' + S.me.slug;
+    let st = { modelo: 'passos', tema: '', cor: '', svc: '' };
+    try { Object.assign(st, JSON.parse(localStorage.getItem(key) || '{}')); } catch (_) {}
+    const linkOf = (extra) => {
+      const q = new URLSearchParams();
+      if (st.svc) q.set('servico', agSlug(st.svc));
+      if (st.modelo !== 'passos') q.set('modelo', st.modelo);
+      if (st.tema) q.set('tema', st.tema);
+      if (st.cor) q.set('cor', st.cor);
+      if (extra) q.set(extra, '1');
+      const qs = q.toString();
+      return base + (qs ? '?' + qs : '');
+    };
+    // formato
+    const models = h('div', { class: 'lk-models', role: 'radiogroup', 'aria-label': 'Formato' });
+    const drawModels = () => models.replaceChildren(...LK_MODELS.map(([v, t, d, ic]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(st.modelo === v), class: 'lk-model', onclick: () => { st.modelo = v; update(); } }, h('span', { class: 'lk-ic' }, icon(ic, 26)), h('b', {}, t), h('small', {}, d))));
+    // cores
+    const temas = h('div', { class: 'ag-tabs lk-temas', role: 'radiogroup', 'aria-label': 'Fundo' });
+    const drawTemas = () => temas.replaceChildren(...[['', 'Da minha página'], ['claro', 'Claro'], ['escuro', 'Escuro']].map(([v, l]) => h('button', { type: 'button', role: 'radio', class: 'ag-tab', 'aria-checked': String(st.tema === v), 'aria-pressed': String(st.tema === v), onclick: () => { st.tema = v; update(); } }, l)));
+    const picker = h('input', { type: 'color', 'aria-label': 'Escolher outra cor', value: '#' + (st.cor || 'C9A24A') });
+    picker.addEventListener('input', () => { st.cor = picker.value.slice(1).toUpperCase(); update(true); });
+    const sw = h('div', { class: 'lk-sw', role: 'radiogroup', 'aria-label': 'Cor de destaque' });
+    const drawSw = () => sw.replaceChildren(
+      h('button', { type: 'button', role: 'radio', class: 'lk-c lk-c-page', 'aria-checked': String(!st.cor), title: 'Cor da minha página', 'aria-label': 'Cor da minha página', onclick: () => { st.cor = ''; update(); } }, 'Aa'),
+      ...LK_COLORS.map((c) => h('button', { type: 'button', role: 'radio', class: 'lk-c', style: `background:#${c}`, 'aria-checked': String(st.cor === c), 'aria-label': 'Cor #' + c, onclick: () => { st.cor = c; update(); } })),
+      h('label', { class: 'lk-c lk-c-custom' + (st.cor && !LK_COLORS.includes(st.cor) ? ' on' : ''), title: 'Outra cor', style: st.cor && !LK_COLORS.includes(st.cor) ? `background:#${st.cor}` : '' }, picker, '+'));
+    const sel = h('select', { id: 'lkS' }, h('option', { value: '' }, 'Todos os serviços (o cliente escolhe)'), S.agServices.map((x) => h('option', { value: x.name, selected: st.svc === x.name }, x.name)));
+    sel.addEventListener('change', () => { st.svc = sel.value; update(); });
     const out = h('input', { type: 'text', readonly: true, class: 'ag-lk-url', 'aria-label': 'Link de agendamento', onclick: (e) => e.target.select() });
-    const defMsg = () => `Oi! Marque seu horário${svc ? ' de ' + svc : ''} por aqui: ${linkOf()}`;
+    const defMsg = () => `Oi! Marque seu horário${st.svc ? ' de ' + st.svc : ''} por aqui: ${linkOf()}`;
     const msg = h('textarea', { id: 'lkM', rows: 3, maxlength: 600 });
     let edited = false;
     msg.addEventListener('input', () => { edited = true; });
     const qrBox = h('div', { class: 'ag-qr', role: 'img' });
+    const frame = h('iframe', { class: 'lk-frame', title: 'Prévia do link de agendamento', loading: 'lazy' });
     const canvasOf = (scale) => {
       const m = window.ssQR(linkOf()), n = m.length, q = 4, size = (n + q * 2) * scale;
       const c = document.createElement('canvas'); c.width = c.height = size;
@@ -679,37 +719,47 @@
       m.forEach((row, r) => row.forEach((on, k) => { if (on) x.fillRect((k + q) * scale, (r + q) * scale, scale, scale); }));
       return c;
     };
-    const draw = () => {
+    let ft;
+    function update(fromPicker) {
+      try { localStorage.setItem(key, JSON.stringify(st)); } catch (_) {}
+      drawModels(); drawTemas(); if (!fromPicker) drawSw(); else sw.querySelectorAll('.lk-c').forEach((b) => b.setAttribute('aria-checked', 'false'));
       out.value = linkOf();
       if (!edited) msg.value = defMsg(); else msg.value = msg.value.replace(/https?:\/\/\S+\/agendar\S*/g, linkOf());
       qrBox.setAttribute('aria-label', 'QR Code do link ' + linkOf());
       if (window.ssQR) { const c = canvasOf(6); c.style.width = c.style.height = '168px'; qrBox.replaceChildren(c); }
-    };
-    sel.addEventListener('change', () => { svc = sel.value; draw(); });
-    if (!window.ssQR) { const sc = document.createElement('script'); sc.src = '/static/qr.js?v=1'; sc.onload = draw; document.head.append(sc); }
+      clearTimeout(ft); ft = setTimeout(() => { frame.src = linkOf('previa'); }, fromPicker ? 400 : 60);
+    }
+    if (!window.ssQR) { const sc = document.createElement('script'); sc.src = '/static/qr.js?v=1'; sc.onload = () => update(); document.head.append(sc); }
     const download = () => {
       const c = canvasOf(16), a = document.createElement('a');
-      a.href = c.toDataURL('image/png'); a.download = 'qrcode-agendar-' + S.me.slug + (svc ? '-' + agSlug(svc) : '') + '.png'; document.body.append(a); a.click(); a.remove();
+      a.href = c.toDataURL('image/png'); a.download = 'qrcode-agendar-' + S.me.slug + (st.svc ? '-' + agSlug(st.svc) : '') + '.png'; document.body.append(a); a.click(); a.remove();
     };
     const print = () => {
       const img = canvasOf(14).toDataURL('image/png');
       const w = window.open('', '_blank'); if (!w) { toast('Permita janelas para imprimir.', true); return; }
-      const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-      w.document.write(`<!doctype html><meta charset="utf-8"><title>QR Code · ${esc(S.me.business_name)}</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px;color:#111}h1{font-size:30px;margin:0 0 6px}p{font-size:18px;margin:0 0 24px;color:#444}img{width:320px;height:320px}small{display:block;margin-top:18px;font-size:14px;color:#555;word-break:break-all}</style><h1>${esc(S.me.business_name)}</h1><p>Aponte a câmera e agende seu horário${svc ? ' de ' + esc(svc) : ''}</p><img src="${img}" alt=""><small>${esc(linkOf())}</small><script>onload=function(){setTimeout(function(){print()},250)}<\/script>`);
+      const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+      w.document.write(`<!doctype html><meta charset="utf-8"><title>QR Code · ${esc(S.me.business_name)}</title><style>body{font-family:system-ui,sans-serif;text-align:center;padding:40px;color:#111}h1{font-size:30px;margin:0 0 6px}p{font-size:18px;margin:0 0 24px;color:#444}img{width:320px;height:320px}small{display:block;margin-top:18px;font-size:14px;color:#555;word-break:break-all}</style><h1>${esc(S.me.business_name)}</h1><p>Aponte a câmera e agende seu horário${st.svc ? ' de ' + esc(st.svc) : ''}</p><img src="${img}" alt=""><small>${esc(linkOf())}</small><script>onload=function(){setTimeout(function(){print()},250)}<\/script>`);
       w.document.close();
     };
+    const sec = (n, t, ...kids) => h('section', { class: 'lk-sec' }, h('h3', {}, h('span', {}, n), t), ...kids);
     agModal('Link de agendamento', [
-      h('p', { class: 'muted', style: 'margin:0' }, 'Um endereço que abre direto no agendamento, sem o resto da página. Os pedidos chegam do mesmo jeito que pela página e aparecem com a marca "Veio pelo link".'),
-      S.agBookingOn === false ? h('div', { class: 'banner info', style: 'margin:0' }, h('span', {}, 'Atenção: o agendamento pela página está desligado. Ligue em Editar página para o link funcionar.')) : null,
-      h('div', { class: 'f' }, h('label', { for: 'lkS' }, 'Serviço ', h('span', { class: 'muted' }, '(opcional)')), sel),
-      h('div', { class: 'f' }, h('label', {}, 'Link'), h('div', { class: 'ag-lk' }, out, h('button', { type: 'button', class: 'btn btn-main btn-sm', 'data-focus': '', onclick: async () => { try { await navigator.clipboard.writeText(linkOf()); } catch (_) { out.select(); document.execCommand('copy'); } toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar'))),
-      h('div', { class: 'f' }, h('label', { for: 'lkM' }, 'Mensagem para o WhatsApp'), msg,
-        h('div', { class: 'row', style: 'gap:8px' }, h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open('https://wa.me/?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), 'Enviar pelo WhatsApp'),
-          h('a', { class: 'btn btn-line btn-sm', href: linkOf(), target: '_blank', rel: 'noopener', onclick: (e) => { e.currentTarget.href = linkOf(); } }, icon(IC.arrowUR, 15), 'Abrir o link'))),
-      h('div', { class: 'ag-qr-row' }, qrBox, h('div', {}, h('b', {}, 'QR Code'), h('p', { class: 'muted small', style: 'margin:4px 0 10px' }, 'Para colocar no balcão, no espelho ou no cartão. O cliente aponta a câmera e já agenda.'),
-        h('div', { class: 'row', style: 'gap:8px' }, h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: download }, icon(IC.download, 15), 'Baixar'), h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: print }, icon(AGI.print, 15), 'Imprimir')))),
-    ], { wide: true });
-    draw();
+      h('div', { class: 'lk' },
+        h('div', { class: 'lk-ctrl' },
+          h('p', { class: 'muted', style: 'margin:0' }, 'Um endereço que abre direto no agendamento. Os pedidos chegam igual aos da página e aparecem com a marca "Veio pelo link".'),
+          S.agBookingOn === false ? h('div', { class: 'banner info', style: 'margin:0' }, h('span', {}, 'Atenção: o agendamento pela página está desligado. Ligue em Editar página para o link funcionar.')) : null,
+          sec('1', 'Formato', models),
+          sec('2', 'Cores', temas, h('p', { class: 'muted small', style: 'margin:10px 0 6px' }, 'Cor de destaque'), sw),
+          sec('3', 'Serviço ', sel, h('p', { class: 'muted small', style: 'margin:6px 0 0' }, 'Opcional: o link já abre com esse serviço escolhido.')),
+          sec('4', 'Enviar',
+            h('div', { class: 'ag-lk' }, out, h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(linkOf()); } catch (_) { out.select(); document.execCommand('copy'); } toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
+            h('label', { for: 'lkM', class: 'f-l', style: 'display:block;margin:12px 0 6px;font-weight:600;font-size:14px' }, 'Mensagem para o WhatsApp'), msg,
+            h('div', { class: 'row', style: 'gap:8px;margin-top:8px' }, h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open('https://wa.me/?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), 'Enviar pelo WhatsApp'),
+              h('a', { class: 'btn btn-line btn-sm', href: linkOf(), target: '_blank', rel: 'noopener', onclick: (e) => { e.currentTarget.href = linkOf(); } }, icon(IC.arrowUR, 15), 'Abrir o link'))),
+          h('div', { class: 'ag-qr-row' }, qrBox, h('div', {}, h('b', {}, 'QR Code'), h('p', { class: 'muted small', style: 'margin:4px 0 10px' }, 'Para o balcão, o espelho ou o cartão. O cliente aponta a câmera e já agenda.'),
+            h('div', { class: 'row', style: 'gap:8px' }, h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: download }, icon(IC.download, 15), 'Baixar'), h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: print }, icon(AGI.print, 15), 'Imprimir'))))),
+        h('div', { class: 'lk-prev' }, h('div', { class: 'lk-phone' }, frame), h('small', { class: 'muted' }, 'Prévia: é assim que o cliente vê. Nada é enviado daqui.'))),
+    ], { wide: 'xl' });
+    update();
   }
 
   // Lista (a visão antiga, com filtros)

@@ -1,8 +1,8 @@
 // ssite — Worker principal (Cloudflare Workers + D1 + KV)
 import { hashPassword, verifyPassword, createSession, readSession, destroySession, cookie, randomToken } from './auth.js';
 import { renderPage, renderLegalPage, TEMPLATES, templateList, bookingInfo } from './render.js';
-import { freeSlots, durationOf, toMin, monthDays, blocksBetween, dayPlan } from './agenda.js';
-import { renderBookingPage } from './booking-ui.js';
+import { freeSlots, durationOf, toMin, monthDays, blocksBetween, dayPlan, nextDays } from './agenda.js';
+import { renderBookingPage, linkTheme, LINK_MODELS } from './booking-ui.js';
 import { defaultConfig, PLANS, TRIAL_DAYS, SEGMENTS, TIERS } from './defaults.js';
 import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
@@ -102,9 +102,17 @@ async function serveTenantPage(env, slug, embed = false, base = '', legal = null
     const img = await avatarOf(env, t);
     const abs = (u) => (!u ? '' : /^https:\/\//.test(u) ? u : new URL(u, url).toString());
     const preset = String(url.searchParams.get('servico') || url.searchParams.get('service') || '').slice(0, 80);
-    const canonical = new URL((base || '') + '/agendar', url).toString() + (preset ? '?servico=' + encodeURIComponent(preset) : '');
-    const ss = { slug: t.slug, wa: bi.wa, booking: true, thenWa: bi.thenWa, name: bi.name, preview: false };
-    return html(renderBookingPage({ tenant: t, c: cfg, ss, pageUrl, image: abs(img), preset, canonical }), 200, { 'Cache-Control': 'no-cache' });
+    const q = url.searchParams;
+    const model = LINK_MODELS.includes(q.get('modelo')) ? q.get('modelo') : 'passos';
+    const keep = new URLSearchParams();
+    if (preset) keep.set('servico', preset);
+    if (model !== 'passos') keep.set('modelo', model);
+    if (['claro', 'escuro'].includes(q.get('tema'))) keep.set('tema', q.get('tema'));
+    if (/^[0-9a-f]{6}$/i.test(q.get('cor') || '')) keep.set('cor', q.get('cor'));
+    const canonical = new URL((base || '') + '/agendar', url).toString() + (keep.toString() ? '?' + keep : '');
+    const ss = { slug: t.slug, wa: bi.wa, booking: true, thenWa: bi.thenWa, name: bi.name, preview: q.has('previa') };
+    const c2 = linkTheme(cfg, q.get('tema'), q.get('cor'));
+    return html(renderBookingPage({ tenant: t, c: c2, ss, pageUrl, image: abs(img), preset, canonical, model }), 200, { 'Cache-Control': 'no-cache' });
   }
   if (legal) {
     const doc = offline ? null : renderLegalPage(t, cfg, legal, { base });
@@ -209,6 +217,15 @@ async function api(request, env, url) {
     const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
     const c = row ? JSON.parse(row.config) : {};
     return json({ days: await monthDays(env, t.id, c, month, clean(url.searchParams.get('service'), 80), nowBR()) }, 200, { 'Cache-Control': 'no-store' });
+  }
+  // Próximos dias com horários livres (link de agendamento em formato Carta ou Horários livres)
+  if (p === '/api/next' && m === 'GET') {
+    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
+    if (!t) return err('Dados inválidos.');
+    const n = Math.min(31, Math.max(1, Number(url.searchParams.get('days')) || 21));
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+    const c = row ? JSON.parse(row.config) : {};
+    return json(await nextDays(env, t.id, c, clean(url.searchParams.get('service'), 80), nowBR(), n), 200, { 'Cache-Control': 'no-store' });
   }
   if (p === '/api/book' && m === 'POST') {
     const d = await body(request);

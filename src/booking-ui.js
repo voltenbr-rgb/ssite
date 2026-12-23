@@ -65,13 +65,25 @@ ${h.noHolidays ? '<li class="off"><span>Feriados</span><b>Fechado</b></li>' : ''
 </section>`;
 }
 
-/** Página própria de agendamento: <slug>.ssite.com.br/agendar[?servico=...] */
-export function renderBookingPage({ tenant, c, ss, pageUrl, image, preset, canonical }) {
+// Cores escolhidas no link (?tema=claro|escuro&cor=RRGGBB); sem elas, ficam as cores da página
+const TEMAS = { claro: { bg: '#FAF7F2', cream: '#1F1A17' }, escuro: { bg: '#17131A', cream: '#F6EEE9' } };
+export function linkTheme(c, tema, cor) {
+  const t = { ...(c.theme || {}) };
+  if (TEMAS[tema]) Object.assign(t, TEMAS[tema]);
+  if (/^[0-9a-f]{6}$/i.test(cor || '')) t.accent = '#' + cor;
+  return { ...c, theme: t };
+}
+export const LINK_MODELS = ['passos', 'carta', 'rapido'];
+
+/** Página própria de agendamento: <slug>.ssite.com.br/agendar[?servico=...&modelo=...&tema=...&cor=...] */
+export function renderBookingPage({ tenant, c, ss, pageUrl, image, preset, canonical, model = 'passos' }) {
   const name = c.brand?.name || tenant.business_name;
+  const first = String(tenant.owner_name || '').trim().split(/\s+/)[0] || String(name || '').trim().split(/\s+/)[0] || name;
   const title = `${name} · Agende seu horário`;
   const desc = preset ? `Agende ${preset} em poucos toques: escolha o dia e o horário livre.` : 'Escolha o serviço, o dia e o horário livre em poucos toques.';
   const t = c.theme || {};
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+  const ig = String(c.contact?.instagram || '').replace(/^@/, '').replace(/[^\w.]/g, '').slice(0, 40);
+  const head = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${esc(canonical)}">
@@ -79,20 +91,43 @@ export function renderBookingPage({ tenant, c, ss, pageUrl, image, preset, canon
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(canonical)}">
 ${image ? `<meta property="og:image" content="${esc(image)}"><meta property="og:image:alt" content="${esc(name)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(image)}">` : '<meta name="twitter:card" content="summary">'}
 <meta name="theme-color" content="${esc(HEX.test(t.bg || '') ? t.bg : '#111111')}">
+${ss.preview ? '<meta name="robots" content="noindex">' : ''}
 ${image ? `<link rel="icon" href="${esc(image)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
-</head><body class="bkw-page" style="${bookingVars(c)}">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap">
+</head>`;
+  const avatar = image ? `<img src="${esc(image)}" alt="" width="44" height="44">` : `<span class="bkw-ini" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
+  const tail = `<script>window.__SS=${JSON.stringify(ss).replace(/</g, '\\u003c')}</script>
+${dataTag(bookingData(c, { inline: true, model, preset: preset || '', source: 'link', first, ig }))}${assets()}
+</body></html>`;
+  const hours = hoursBoard({ ...c, booking: { ...(c.booking || {}), showHours: true } }, { cls: 'in-page' });
+  if (model === 'carta') {
+    return `${head}<body class="bkw-page bkc-page" style="${bookingVars(c)}">
+<main class="bkc">
+<header class="bkc-hero">
+<div class="bkc-av">${avatar}</div>
+<p class="bkc-name">${esc(name)}</p>
+<h1>Vamos marcar seu horário?</h1>
+${c.brand?.tagline ? `<p class="bkc-tag"><span>${esc(c.brand.tagline)}</span></p>` : ''}
+<p class="bkc-intro">Que alegria ter você por aqui! Escolha o que você quer, o dia e o horário livre, e ${ss.thenWa === false ? 'seu pedido chega direto para mim' : 'a mensagem chega prontinha no meu WhatsApp'}.</p>
+${ig ? `<a class="bkc-ig" href="https://www.instagram.com/${esc(ig)}/" target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>@${esc(ig)}</a>` : ''}
+</header>
+<div class="bkw bkw-inline bkc-card" id="bkw"></div>
+${hours}
+<p class="bkc-full"><a href="${esc(pageUrl)}">Ver página completa</a></p>
+</main>
+${tail}`;
+  }
+  return `${head}<body class="bkw-page${model === 'rapido' ? ' bkr-page' : ''}" style="${bookingVars(c)}">
 <header class="bkw-top">
-<a class="bkw-brand" href="${esc(pageUrl)}">${image ? `<img src="${esc(image)}" alt="" width="44" height="44">` : `<span class="bkw-ini" aria-hidden="true">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`}<span><b>${esc(name)}</b><small>${esc(c.brand?.tagline || 'Agendamento online')}</small></span></a>
+<a class="bkw-brand" href="${esc(pageUrl)}">${avatar}<span><b>${esc(name)}</b><small>${esc(c.brand?.tagline || 'Agendamento online')}</small></span></a>
 <a class="bkw-full" href="${esc(pageUrl)}">Ver página completa</a>
 </header>
 <main class="bkw-wrap">
-<div class="bkw bkw-inline" id="bkw"></div>
-${hoursBoard({ ...c, booking: { ...(c.booking || {}), showHours: true } }, { cls: 'in-page' })}
+${model === 'rapido' ? '<h1 class="bkr-h1">Horários livres</h1><p class="bkr-sub">Toque num horário para marcar.</p>' : ''}
+<div class="bkw bkw-inline${model === 'rapido' ? ' bkr' : ''}" id="bkw"></div>
+${hours}
 </main>
 <footer class="bkw-foot"><a href="${esc(pageUrl)}">${esc(name)}</a> · feito com ssite</footer>
-<script>window.__SS=${JSON.stringify(ss).replace(/</g, '\\u003c')}</script>
-${dataTag(bookingData(c, { inline: true, preset: preset || '', source: 'link' }))}${assets()}
-</body></html>`;
+${tail}`;
 }

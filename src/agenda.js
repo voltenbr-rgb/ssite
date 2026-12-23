@@ -135,3 +135,27 @@ export function hoursSummary(c) {
   const lunch = sc.lunch?.on && toMin(sc.lunch.start) != null && toMin(sc.lunch.end) > toMin(sc.lunch.start) ? `${hFmt(sc.lunch.start)}–${hFmt(sc.lunch.end)}` : null;
   return { rows, lunch, noHolidays: !!c.booking?.noHolidays };
 }
+
+// Próximos dias com os horários livres de cada um (formatos "Carta" e "Horários livres" do link de agendamento)
+export async function nextDays(env, tenantId, c, service, nowBR, n = 21) {
+  const today = nowBR.slice(0, 10);
+  const add = (iso, k) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+  const to = add(today, n - 1);
+  const [rows, blocks] = await Promise.all([
+    env.DB.prepare("SELECT date, time, service, duration FROM bookings WHERE tenant_id = ? AND date >= ? AND date <= ? AND status != 'cancelado' AND time IS NOT NULL").bind(tenantId, today, to).all().then((r) => r.results),
+    blocksBetween(env, tenantId, today, to),
+  ]);
+  const byDay = {};
+  for (const r of rows) (byDay[r.date] = byDay[r.date] || []).push(r);
+  const out = [];
+  let dur = null, lunch = null, free = false;
+  for (let i = 0; i < n; i++) {
+    const date = add(today, i);
+    const r = slotsOnDay(c, date, service, busyOf(c, byDay[date] || []), nowBR, blockOn(blocks, date));
+    if (r.free) free = true;
+    if (r.duration) dur = r.duration;
+    if (r.lunch && !lunch) lunch = r.lunch;
+    out.push({ date, s: r.closed ? r.kind : r.free ? 'open' : r.times.length ? 'open' : 'full', times: r.times || [], lunch: r.lunch || null, why: r.closed ? r.reason : '' });
+  }
+  return { days: out, duration: dur, lunch, free };
+}
