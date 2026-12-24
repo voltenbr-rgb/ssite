@@ -19,6 +19,18 @@
   --w-yellow:#B7791F;--w-red:#C2410C;--w-green:#2F7D4F;--chip:rgba(255,252,249,.88);--chip-tx:#2A1B13;
   --dot:rgba(42,27,19,.2);--stripe:rgba(74,48,30,.035);
   --hero-glow:rgba(245,194,50,.24);--shadow:0 22px 50px rgba(74,48,30,.18)}
+@font-face{font-family:"SS Crimson";src:url(/static/produto/fonts/crimson-SemiBold.woff) format("woff");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"SS Crimson";src:url(/static/produto/fonts/crimson-SemiBoldItalic.woff) format("woff");font-weight:600;font-style:italic;font-display:swap}
+.look-rosa{
+  --bg:#FFF8F6;--bg2:#FBEDEA;--card:#FFFFFF;--card2:#FFF8F6;--line:rgba(60,20,30,.10);
+  --tx:#1C1114;--tx2:#3E2E33;--mut:#6E5A60;--dim:#937E85;
+  --acc:#A3274F;--acc-soft:rgba(163,39,79,.08);--acc-line:rgba(163,39,79,.28);
+  --btn:#1C1114;--btn-hover:#2E1E23;--btn-tx:#FFFFFF;--glow:rgba(28,17,20,.22);
+  --badge:#A3274F;--badge-tx:#FFFFFF;--thead:#1C1114;--thead-tx:#FFFFFF;--star:#3483FA;
+  --w-yellow:#B7791F;--w-red:#B42318;--w-green:#2F7D4F;--chip:rgba(255,255,255,.9);--chip-tx:#1C1114;
+  --dot:rgba(28,17,20,.18);--stripe:rgba(163,39,79,.03);
+  --hero-glow:rgba(163,39,79,.10);--shadow:0 24px 50px rgba(60,20,30,.14);
+  --serif:"SS Crimson","Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Noto Serif","DejaVu Serif",serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 html,body{max-width:100%;overflow-x:hidden}
@@ -194,6 +206,35 @@ b.g{color:var(--acc);font-weight:800}
 .sticky.show{transform:none;opacity:1;pointer-events:auto}
 .sticky .btn{max-width:520px;margin-inline:auto;padding:15px 14px;font-size:13px}
 @media(min-width:768px){.sticky{display:none}.foot{padding-bottom:40px}}
+
+/* estilo "rosé com preto": títulos serifados, fotos de ponta a ponta, botões pretos arredondados */
+.look-rosa .h1,.look-rosa .sec h2,.look-rosa .final-card h2{font-family:var(--serif);font-weight:600;letter-spacing:-.01em}
+.look-rosa .h1{font-size:clamp(38px,11vw,70px);line-height:1}
+.look-rosa .sec h2{font-size:clamp(32px,8.4vw,48px);line-height:1.05}
+.look-rosa .final-card h2{font-size:clamp(30px,8vw,42px);line-height:1.08}
+.look-rosa em,.look-rosa b.g{font-style:italic;font-weight:600}
+.look-rosa .hero{background:linear-gradient(180deg,#FBEDEA,var(--bg) 70%)}
+.look-rosa .hero-copy{text-align:left}
+.look-rosa .lead{margin-left:0}
+.look-rosa .h-rating{justify-content:flex-start}
+.look-rosa .badge{border-radius:4px;box-shadow:none;letter-spacing:.16em}
+.look-rosa .btn{border-radius:999px}
+@media(min-width:441px){.look-rosa .btn{letter-spacing:.06em}}
+.look-rosa .btn-main{box-shadow:0 10px 24px var(--glow)}
+.look-rosa .shine::after{background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 50%,transparent 65%)}
+.look-rosa .eyebrow{display:flex;align-items:center;justify-content:center;gap:12px;letter-spacing:.22em}
+.look-rosa .eyebrow::before,.look-rosa .eyebrow::after{content:"";width:28px;height:1px;background:var(--acc-line)}
+.look-rosa .ben,.look-rosa .tip,.look-rosa .stat,.look-rosa .fq,.look-rosa .sz{border-radius:6px}
+.look-rosa .ben-ic{border-radius:6px;background:transparent;border:1px solid var(--acc-line)}
+.look-rosa .final-card{border-radius:8px;box-shadow:0 18px 50px var(--glow)}
+.look-rosa .final-img{border-radius:6px}
+.look-rosa .stat b{font-family:var(--serif);font-weight:600}
+.look-rosa .gal-dot.on{background:var(--tx)}
+@media(max-width:767px){
+  .look-rosa .hero-media{margin-inline:-20px}
+  .look-rosa .gal-track{max-width:none;border-radius:0;border:0;box-shadow:none;aspect-ratio:5/4}
+  .look-rosa .gal-item img{object-position:50% 40%}
+}
 
 /* animações: título palavra por palavra, capa em sequência, blocos surgindo ao rolar */
 .js .h1 .w{display:inline-block;opacity:0;transform:translateY(10px);animation:wIn .45s ease forwards;animation-delay:calc(var(--i) * 70ms + 50ms)}

@@ -45,6 +45,7 @@ O Erick não é técnico: responda sempre em **português do Brasil, linguagem s
 | 14 | evertonpadilha | cliente Everton Padilha (vitrine Membros Elite, modelo `elite`, config `base` = everton.membroselite.pages.dev; página anterior guardada em `_paginaAnterior`; login continua `everton-padilha`) |
 | 15 | mentoria2 | página do Erick (cópia da mentoria com efeitos extras ligados: `fx.enabled`; para comparar) |
 | 16 | cinta | página do Erick: produto único de afiliado (modelo `produto`), cinta modeladora; botões vão para o link de afiliado (campo `link`) |
+| (novo) | cinta2 | página do Erick: mesma cinta, estilo "rosé com preto" (`look: rosa`), para teste A/B com a cinta |
 | 5 | ericavitoria | Érica Vitória (atelie) |
 | 6 | erickstudio | teste (atelie) |
 | 9 | clarice | Mural da Clarice (mural) |

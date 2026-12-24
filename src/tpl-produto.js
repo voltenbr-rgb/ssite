@@ -23,7 +23,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 7; // aumente a cada mudança em /static/produto/
+const V = 11; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -70,7 +70,8 @@ export function makeProduto(H) {
     const c = merge(PRODUTO_DEFAULT, cfg || {});
     const b = c.brand || {};
     const name = b.name || tenant.business_name;
-    const nude = c.look === 'nude';
+    const look = ['nude', 'rosa'].includes(c.look) ? c.look : '';
+    const nude = look === 'nude';
     const link = safeUrl(c.link) || (c.searchFallback ? ML_SEARCH + encodeURIComponent(String(c.searchFallback).trim().replace(/\s+/g, '-')) : '#');
     const cta = (label, cls, text) => `<a class="${cls}" href="${e(link)}" target="_blank" rel="nofollow sponsored noopener" data-track="whatsapp" data-label="${e('Mercado Livre · ' + label)}"><span>${e(text || c.ctaText)}</span>${ARROW}</a>`;
     const h = c.hero || {};
@@ -233,13 +234,13 @@ ${footer}
 <script src="/static/page.js" defer></script>
 <script src="/static/produto/p.js?v=${V}" defer></script>`;
     return `<!doctype html>
-<html lang="pt-BR"${nude ? ' class="look-nude"' : ''}>
+<html lang="pt-BR"${look ? ` class="look-${look}"` : ''}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${e(docTitle)}</title>
 <meta name="description" content="${e(desc)}">
-<meta name="theme-color" content="${nude ? '#F7EFE7' : '#0A0A0A'}">
+<meta name="theme-color" content="${look === 'rosa' ? '#FBEDEA' : nude ? '#F7EFE7' : '#0A0A0A'}">
 <meta property="og:title" content="${e(docTitle)}">
 <meta property="og:description" content="${e(desc)}">
 <meta property="og:type" content="website">
@@ -259,6 +260,7 @@ ${preview ? '<meta name="robots" content="noindex">' : ''}
 ${photos[0] ? `<link rel="preload" as="image" href="${e(safeUrl(photos[0].src))}" fetchpriority="high">` : ''}
 <script>document.documentElement.classList.add('js')</script>
 <link rel="stylesheet" href="/static/produto/p.css?v=${V}">
+${look === 'rosa' ? '<link rel="preload" as="font" type="font/woff" href="/static/produto/fonts/crimson-SemiBold.woff" crossorigin>' : ''}
 </head>
 <body>
 ${body}
