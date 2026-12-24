@@ -169,6 +169,13 @@ b.g{color:var(--acc);font-weight:800}
 .fq-a>div{overflow:hidden}
 .fq-a p{padding:0 18px 18px;color:var(--mut);font-size:14.5px;line-height:1.65}
 
+/* contato discreto */
+.contact{margin-top:26px;text-align:center}
+.contact p{color:var(--mut);font-size:14px}
+.contact a{display:inline-flex;align-items:center;gap:6px;color:var(--tx);font-weight:700;text-decoration:underline;text-decoration-color:var(--acc-line);text-underline-offset:3px;padding:6px 2px}
+.contact a svg{width:17px;height:17px;color:#25A35A;flex:none}
+.contact small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+
 /* fechamento */
 .final{padding-top:40px}
 .final-card{position:relative;max-width:640px;margin:56px auto 0;text-align:center;background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--acc-line);border-radius:22px;padding:64px 24px 30px;box-shadow:0 0 0 1px var(--acc-soft),0 18px 50px var(--glow)}

@@ -19,10 +19,11 @@ const STAR_F = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentC
 const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2.2');
 const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '2');
 const SOUND_OFF = S('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>', '2');
+const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 6; // aumente a cada mudança em /static/produto/
+const V = 7; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -39,6 +40,7 @@ export const PRODUTO_DEFAULT = {
   sizes: { enabled: true, eyebrow: 'Antes de comprar', title: 'Tabela de', highlight: 'medidas', intro: '', head: 'Cintura', rows: [], tips: [], note: '' },
   reviews: { enabled: true, title: 'Quem comprou', items: [] },
   faq: { enabled: true, eyebrow: 'Dúvidas', title: 'Perguntas', highlight: 'rápidas', items: [] },
+  contact: { enabled: false, whatsapp: '', text: 'Ainda ficou com dúvida?', linkText: 'Fale comigo no WhatsApp', message: '', note: '' },
   final: { title: '', text: '', ctaText: '' },
   sticky: { text: '' },
   footer: { disclaimer: 'Este site é um canal independente de recomendações. A compra, entrega e garantia são realizadas integralmente pela plataforma do Mercado Livre.', owner: '' },
@@ -167,6 +169,15 @@ export function makeProduto(H) {
   </div>
 </section>`;
 
+    /* ---------- contato discreto (WhatsApp), abaixo das perguntas ---------- */
+    const ct = c.contact || {};
+    const waNum = String(ct.whatsapp || '').replace(/\D/g, '');
+    const waFull = waNum ? (waNum.length <= 11 ? '55' + waNum : waNum) : '';
+    const contact = ct.enabled === true && waFull.length >= 12 ? `<div class="contact reveal">
+      <p>${e(ct.text || '')} <a href="https://wa.me/${waFull}${ct.message ? '?text=' + encodeURIComponent(ct.message) : ''}" target="_blank" rel="noopener" data-track="whatsapp" data-label="WhatsApp · dúvida">${WA}<span>${e(ct.linkText || 'Fale comigo no WhatsApp')}</span></a></p>
+      ${ct.note ? `<small>${e(ct.note)}</small>` : ''}
+    </div>` : '';
+
     /* ---------- perguntas ---------- */
     const fq = c.faq || {};
     const fItems = list(fq.items).filter((x) => x && x.q);
@@ -177,6 +188,7 @@ export function makeProduto(H) {
       <button type="button" class="fq-q" aria-expanded="false"><span>${e(x.q)}</span><i>${PLUS}</i></button>
       <div class="fq-a"><div><p>${rich(x.a || '')}</p></div></div>
     </div>`).join('')}</div>
+    ${contact}
   </div>
 </section>`;
 
