@@ -22,12 +22,13 @@ const SOUND_OFF = S('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path 
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 2; // aumente a cada mudança em /static/produto/
+const V = 6; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
   template: 'produto',
   brand: { name: '', title: '', description: '', ogImage: '', favicon: '', appleIcon: '' },
+  look: 'escuro',
   link: '',
   searchFallback: '',
   ctaText: 'VER DISPONIBILIDADE NO MERCADO LIVRE',
@@ -67,6 +68,7 @@ export function makeProduto(H) {
     const c = merge(PRODUTO_DEFAULT, cfg || {});
     const b = c.brand || {};
     const name = b.name || tenant.business_name;
+    const nude = c.look === 'nude';
     const link = safeUrl(c.link) || (c.searchFallback ? ML_SEARCH + encodeURIComponent(String(c.searchFallback).trim().replace(/\s+/g, '-')) : '#');
     const cta = (label, cls, text) => `<a class="${cls}" href="${e(link)}" target="_blank" rel="nofollow sponsored noopener" data-track="whatsapp" data-label="${e('Mercado Livre · ' + label)}"><span>${e(text || c.ctaText)}</span>${ARROW}</a>`;
     const h = c.hero || {};
@@ -80,7 +82,7 @@ export function makeProduto(H) {
   ${st.shares ? `<span class="h-sep h-hide" aria-hidden="true">|</span><span class="h-hide">${e(st.shares)}</span>` : ''}
 </div>` : '';
     const gallery = photos.length ? `<div class="gal" data-gal>
-  <div class="gal-track" tabindex="0" aria-label="Fotos do produto">${photos.map((p, i) => `<figure class="gal-item"><img src="${e(safeUrl(p.src))}" alt="${e(p.alt || name)}" width="900" height="900"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}></figure>`).join('')}</div>
+  <div class="gal-track" tabindex="0" aria-label="Fotos do produto">${photos.map((p, i) => `<figure class="gal-item"><img src="${e(safeUrl(p.src))}" alt="${e(p.alt || name)}" width="900" height="900"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}>${p.tag ? `<figcaption class="gal-tag">${e(p.tag)}</figcaption>` : ''}</figure>`).join('')}</div>
   ${photos.length > 1 ? `<div class="gal-dots" role="tablist" aria-label="Escolher foto">${photos.map((_, i) => `<button type="button" class="gal-dot${i ? '' : ' on'}" aria-label="Foto ${i + 1} de ${photos.length}"></button>`).join('')}</div>` : ''}
 </div>` : '';
     const hero = `<header class="hero">
@@ -145,7 +147,7 @@ export function makeProduto(H) {
     const rv = c.reviews || {};
     const rvItems = on(rv) ? list(rv.items).filter((x) => x && x.text) : [];
     const statCards = [
-      st.rating ? `<div class="stat reveal"><span class="stat-ic">${STAR_F}</span><b>${e(st.rating)}</b><small>nota média</small></div>` : '',
+      st.rating ? `<div class="stat reveal"><b><span class="st">${STAR_F}</span>${e(st.rating)}</b><small>nota média</small></div>` : '',
       st.sold ? `<div class="stat reveal" style="--d:.06s"><span class="stat-ic">${ico('caminhao')}</span><b>${e(st.sold.replace(/\s*vendidos?$/i, ''))}</b><small>vendidos</small></div>` : '',
       st.shares ? `<div class="stat reveal" style="--d:.12s"><span class="stat-ic">${ico('conforto')}</span><b>${e(st.shares.replace(/\s*compartilhamentos?$/i, ''))}</b><small>compartilhamentos</small></div>` : '',
       st.seal ? `<div class="stat reveal" style="--d:.18s"><span class="stat-ic">${ico('escudo')}</span><b class="stat-seal">${e(st.seal)}</b><small>selo do anúncio</small></div>` : '',
@@ -219,13 +221,13 @@ ${footer}
 <script src="/static/page.js" defer></script>
 <script src="/static/produto/p.js?v=${V}" defer></script>`;
     return `<!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR"${nude ? ' class="look-nude"' : ''}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${e(docTitle)}</title>
 <meta name="description" content="${e(desc)}">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="theme-color" content="${nude ? '#F7EFE7' : '#0A0A0A'}">
 <meta property="og:title" content="${e(docTitle)}">
 <meta property="og:description" content="${e(desc)}">
 <meta property="og:type" content="website">
