@@ -349,6 +349,38 @@
       h('a', { class: 'corner', href: '#pagina', 'aria-label': 'Editar serviços' }, icon(IC.arrowUR, 16)));
     const highlights = h('section', {}, h('div', { class: 'sec-t' }, h('h2', {}, 'Sua página hoje')), h('div', { class: 'tasks' }, nextCard, chartCard, topCard));
 
+    // ---- cliques por destino (WhatsApp, Mercado Livre, Instagram…) e por botão ----
+    const clickSec = (() => {
+      const BTN = { capa: 'Botão da capa', final: 'Botão do final', fixo: 'Barra fixa (rodapé da tela)', 'dúvida': 'Link de dúvida', rodapé: 'Rodapé', topo: 'Topo', flutuante: 'Botão flutuante' };
+      const nice = (x) => { const k = String(x || '').trim(); return BTN[k.toLowerCase()] || (k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Botão sem nome'); };
+      const dest = {};
+      (st.clicks || []).forEach((r) => {
+        const lb = String(r.label || '');
+        const i = lb.indexOf(' · ');
+        const d = i > 0 ? lb.slice(0, i).trim() : r.type === 'booking_open' ? 'Agendamento' : r.type === 'instagram' ? 'Instagram' : 'WhatsApp';
+        const b = i > 0 ? lb.slice(i + 3) : (lb || (r.type === 'booking_open' ? 'Botão Agendar' : ''));
+        const g = dest[d] = dest[d] || { name: d, n: 0, today: 0, btns: {} };
+        g.n += r.n; g.today += r.today || 0;
+        const key = nice(b);
+        const x = g.btns[key] = g.btns[key] || { name: key, n: 0, today: 0 };
+        x.n += r.n; x.today += r.today || 0;
+      });
+      const list = Object.values(dest).sort((a, b) => b.n - a.n);
+      if (!list.length) return null;
+      const total = list.reduce((a, g) => a + g.n, 0);
+      const COL = { 'WhatsApp': '#25D366', 'Mercado Livre': '#FFE600', 'Instagram': '#E1306C', 'Agendamento': '#CDF56A' };
+      const pct = (n) => Math.round((n / total) * 100) + '%';
+      const bar = h('div', { class: 'ck-bar', role: 'img', 'aria-label': list.map((g) => `${g.name}: ${g.n} cliques (${pct(g.n)})`).join(', ') }, list.map((g) => h('span', { style: `width:${(g.n / total) * 100}%;background:${COL[g.name] || '#B9B9B9'}`, title: `${g.name}: ${g.n}` })));
+      const cards = list.map((g) => {
+        const btns = Object.values(g.btns).sort((a, b) => b.n - a.n), bm = Math.max(1, ...btns.map((x) => x.n));
+        return h('div', { class: 'ck-card' },
+          h('div', { class: 'ck-h' }, h('i', { style: `background:${COL[g.name] || '#B9B9B9'}`, 'aria-hidden': 'true' }), h('b', {}, g.name), h('span', { class: 'ck-n' }, g.n.toLocaleString('pt-BR'), h('small', {}, ' cliques · ' + pct(g.n))), g.today ? h('sup', { class: 'up', title: 'hoje' }, '+' + g.today + ' hoje') : null),
+          h('ul', { class: 'top-list' }, btns.map((x) => h('li', {}, h('div', { class: 'tlr' }, h('span', {}, x.name), h('b', {}, x.n, x.today ? h('small', { class: 'ck-td' }, ' (+' + x.today + ' hoje)') : null)), h('div', { class: 'meter' }, h('span', { style: `width:${(x.n / bm) * 100}%` }))))));
+      });
+      return h('section', {}, h('div', { class: 'sec-t' }, h('h2', {}, 'Para onde foram os cliques'), h('span', { class: 'cnt' }, `${total.toLocaleString('pt-BR')} em ${st.days} dias`)),
+        h('div', { class: 'ck' }, bar, h('div', { class: 'ck-grid' }, cards)));
+    })();
+
     // ---- resumo escuro ----
     const conv = views ? ((bk / views) * 100).toFixed(1).replace('.', ',') + '%' : '—';
     const summary = h('aside', { class: 'summary', 'aria-label': 'Resumo' },
@@ -359,7 +391,7 @@
       h('div', { class: 'sum-box' }, h('h3', {}, `Últimos ${st.days} dias`),
         h('ul', { class: 'timeline' },
           h('li', {}, 'Visitas', h('b', {}, views.toLocaleString('pt-BR'))),
-          h('li', {}, 'Cliques para agendar', h('b', {}, clicks.toLocaleString('pt-BR'))),
+          h('li', {}, 'Cliques nos botões', h('b', {}, clicks.toLocaleString('pt-BR'))),
           h('li', {}, 'Cliques em serviços', h('b', {}, svc.toLocaleString('pt-BR'))),
           h('li', {}, 'Agendamentos', h('b', {}, bk.toLocaleString('pt-BR'))),
           h('li', {}, 'Conversão', h('b', {}, conv)))),
@@ -384,7 +416,7 @@
     holder.replaceWith(
       head, S.me.template === 'mural' ? muralCard() : S.me.template === 'live' ? liveCard() : '',
       st.pending ? h('div', { class: 'banner info' }, h('span', {}, `Você tem ${st.pending} pedido${st.pending > 1 ? 's' : ''} novo${st.pending > 1 ? 's' : ''} para confirmar.`), h('a', { href: '#agendamentos', class: 'btn btn-main btn-sm' }, 'Ver agora')) : '',
-      h('div', { class: 'ws-grid' }, h('div', { class: 'ws-col' }, pagesSec, leads, highlights), summary));
+      h('div', { class: 'ws-grid' }, h('div', { class: 'ws-col' }, pagesSec, leads, highlights, clickSec), summary));
   }
 
   /* ---------- Agendamentos: agenda em calendário (Dia / Semana / Mês) e lista ---------- */

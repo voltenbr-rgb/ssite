@@ -569,13 +569,15 @@ async function api(request, env, url) {
   if (p === '/api/stats' && m === 'GET') {
     const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 30));
     const from = brDay(new Date(Date.now() - (days - 1) * 86400000));
-    const [byType, byDay, topSvc, bks] = await env.DB.batch([
+    const [byType, byDay, topSvc, bks, clk] = await env.DB.batch([
       env.DB.prepare('SELECT type, COUNT(*) AS n FROM events WHERE tenant_id = ? AND day >= ? GROUP BY type').bind(t.id, from),
       env.DB.prepare('SELECT day, type, COUNT(*) AS n FROM events WHERE tenant_id = ? AND day >= ? GROUP BY day, type').bind(t.id, from),
       env.DB.prepare("SELECT label, COUNT(*) AS n FROM events WHERE tenant_id = ? AND day >= ? AND type IN ('service','booking') AND label != '' GROUP BY label ORDER BY n DESC LIMIT 6").bind(t.id, from),
       env.DB.prepare("SELECT COUNT(*) AS n FROM bookings WHERE tenant_id = ? AND status = 'novo'").bind(t.id),
+      // cliques por botão (o nome do botão diz o destino: "Mercado Livre · capa", "WhatsApp · dúvida"…)
+      env.DB.prepare("SELECT type, COALESCE(label, '') AS label, COUNT(*) AS n, SUM(day = ?) AS today FROM events WHERE tenant_id = ? AND day >= ? AND type IN ('whatsapp', 'booking_open', 'instagram') GROUP BY type, label ORDER BY n DESC LIMIT 80").bind(brDay(), t.id, from),
     ]);
-    return json({ days, from, totals: Object.fromEntries(byType.results.map((x) => [x.type, x.n])), daily: byDay.results, top: topSvc.results, pending: bks.results[0]?.n || 0 });
+    return json({ days, from, totals: Object.fromEntries(byType.results.map((x) => [x.type, x.n])), daily: byDay.results, top: topSvc.results, pending: bks.results[0]?.n || 0, clicks: clk.results });
   }
 
   return err('Rota não encontrada.', 404);
