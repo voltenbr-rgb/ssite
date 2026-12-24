@@ -6,6 +6,7 @@ import { makeVendas } from './tpl-vendas.js';
 import { makeVendas2 } from './tpl-vendas2.js';
 import { makeAfiliado } from './tpl-afiliado.js';
 import { makeMentoria } from './tpl-mentoria.js';
+import { makeProduto } from './tpl-produto.js';
 import { makeCursos } from './tpl-cursos.js';
 import { makeElite } from './tpl-elite.js';
 
@@ -293,6 +294,7 @@ const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });
 const mentoria = makeMentoria({ e, safeUrl });
+const produto = makeProduto({ e, safeUrl });
 const cursos = makeCursos({ e });
 const elite = makeElite({ e });
 
@@ -362,6 +364,17 @@ export const TEMPLATES = {
     tags: ['Vendas'],
     hidden: true,
     render: mentoria.render,
+    theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
+  },
+  // Página de produto único para afiliado (botões vão para o link de afiliado do Mercado Livre). Fora da lista de modelos.
+  produto: {
+    id: 'produto',
+    name: 'Produto (afiliado)',
+    desc: 'Página de um produto: capa com fotos, vídeo, benefícios, tabela de medidas, prova social, perguntas e botão para o Mercado Livre.',
+    thumb: '/static/models/mentoria.jpg',
+    tags: ['Vendas'],
+    hidden: true,
+    render: produto.render,
     theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
   },
   // Vitrine pública da Membros Elite (Erick): cursos vêm da área de membros dele; fora da lista de modelos.

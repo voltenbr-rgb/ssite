@@ -1,0 +1,255 @@
+// Modelo "produto": página de produto único para afiliado (o botão leva ao link de afiliado do Mercado Livre).
+// Feita para tráfego pago no celular: fontes do sistema, CSS/JS pequenos em /static/produto/, vídeo leve com capa.
+// Regras: sem preço na página; nada de depoimento inventado (avaliações só se forem reais, cadastradas no painel).
+
+const S = (inner, sw = '1.8') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+export const PRODUTO_ICONS = {
+  barbatanas: '<path d="M6 4v16"/><path d="M10 4v16"/><path d="M14 4v16"/><path d="M18 4v16"/>',
+  regulagem: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h.01"/><path d="M9 12h.01"/><path d="M9 17h.01"/><path d="M15 7h.01"/><path d="M15 12h.01"/><path d="M15 17h.01"/>',
+  discreta: '<path d="M20.4 6.6 12 3 3.6 6.6l2.4 3V21h12V9.6z"/><path d="M9 3.9a3 3 0 0 0 6 0"/>',
+  postura: '<circle cx="12" cy="4.5" r="2"/><path d="M12 7v8"/><path d="m8 21 4-6 4 6"/><path d="M7 10h10"/>',
+  conforto: '<path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z"/>',
+  cores: '<circle cx="8.5" cy="12" r="5.5"/><circle cx="15.5" cy="12" r="5.5"/>',
+  escudo: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  caminhao: '<path d="M1 6h13v10H1z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  estrela: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+};
+const STAR_F = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>';
+const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2.2');
+const PLUS = S('<path d="M12 5v14"/><path d="M5 12h14"/>', '2');
+const SOUND_OFF = S('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>', '2');
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
+const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
+const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
+const V = 2; // aumente a cada mudança em /static/produto/
+const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
+
+export const PRODUTO_DEFAULT = {
+  template: 'produto',
+  brand: { name: '', title: '', description: '', ogImage: '', favicon: '', appleIcon: '' },
+  link: '',
+  searchFallback: '',
+  ctaText: 'VER DISPONIBILIDADE NO MERCADO LIVRE',
+  hero: { badge: 'Mais vendido', title: '', highlight: '', subtitle: '', micro: 'Pagamento, entrega e garantia pelo Mercado Livre', photos: [] },
+  stats: { enabled: true, eyebrow: 'Prova social', title: 'O anúncio', highlight: 'fala por si', rating: '', sold: '', shares: '', seal: '', note: '' },
+  video: { enabled: true, eyebrow: 'Em uso real', title: 'Veja de', highlight: 'perto', src: '', poster: '', phrase: '' },
+  benefits: { enabled: true, eyebrow: 'Por que ela', title: 'Por que', highlight: 'funciona', items: [] },
+  sizes: { enabled: true, eyebrow: 'Antes de comprar', title: 'Tabela de', highlight: 'medidas', intro: '', head: 'Cintura', rows: [], tips: [], note: '' },
+  reviews: { enabled: true, title: 'Quem comprou', items: [] },
+  faq: { enabled: true, eyebrow: 'Dúvidas', title: 'Perguntas', highlight: 'rápidas', items: [] },
+  final: { title: '', text: '', ctaText: '' },
+  sticky: { text: '' },
+  footer: { disclaimer: 'Este site é um canal independente de recomendações. A compra, entrega e garantia são realizadas integralmente pela plataforma do Mercado Livre.', owner: '' },
+};
+
+const isObj = (x) => x && typeof x === 'object' && !Array.isArray(x);
+function merge(d, c) {
+  if (!isObj(c)) return c === undefined || c === null ? d : c;
+  const out = { ...(isObj(d) ? d : {}) };
+  for (const k of Object.keys(c)) out[k] = isObj(c[k]) && isObj(out[k]) ? merge(out[k], c[k]) : c[k] === undefined || c[k] === null ? out[k] : c[k];
+  return out;
+}
+
+export function makeProduto(H) {
+  const { e, safeUrl } = H;
+  // **negrito** (branco) e ==destaque== (verde)
+  const rich = (s) => e(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/==(.+?)==/g, '<b class="g">$1</b>');
+  const list = (a) => (Array.isArray(a) ? a : []).filter((x) => x !== '' && x != null);
+  const on = (x) => x && x.enabled !== false;
+  const ico = (k) => S(PRODUTO_ICONS[k] || PRODUTO_ICONS.check);
+  const head = (x, center = true) => `<div class="sec-head${center ? ' center' : ''}">
+  ${x.eyebrow ? `<span class="eyebrow reveal">${e(x.eyebrow)}</span>` : ''}
+  <h2 class="reveal">${e(x.title || '')}${x.highlight ? ` <em>${e(x.highlight)}</em>` : ''}</h2>
+</div>`;
+
+  function render(tenant, cfg, { preview = false, offline = false } = {}) {
+    const c = merge(PRODUTO_DEFAULT, cfg || {});
+    const b = c.brand || {};
+    const name = b.name || tenant.business_name;
+    const link = safeUrl(c.link) || (c.searchFallback ? ML_SEARCH + encodeURIComponent(String(c.searchFallback).trim().replace(/\s+/g, '-')) : '#');
+    const cta = (label, cls, text) => `<a class="${cls}" href="${e(link)}" target="_blank" rel="nofollow sponsored noopener" data-track="whatsapp" data-label="${e('Mercado Livre · ' + label)}"><span>${e(text || c.ctaText)}</span>${ARROW}</a>`;
+    const h = c.hero || {};
+    const photos = list(h.photos).filter((p) => safeUrl(p?.src));
+
+    /* ---------- capa ---------- */
+    const st = c.stats || {};
+    const ratingRow = (st.rating || st.sold) ? `<div class="h-rating">
+  ${st.rating ? `<span class="h-stars" aria-label="Nota ${e(st.rating)} de 5">${STAR_F}<b>${e(st.rating)}</b></span>` : ''}
+  ${st.sold ? `<span class="h-sep" aria-hidden="true">|</span><span>${e(st.sold)}</span>` : ''}
+  ${st.shares ? `<span class="h-sep h-hide" aria-hidden="true">|</span><span class="h-hide">${e(st.shares)}</span>` : ''}
+</div>` : '';
+    const gallery = photos.length ? `<div class="gal" data-gal>
+  <div class="gal-track" tabindex="0" aria-label="Fotos do produto">${photos.map((p, i) => `<figure class="gal-item"><img src="${e(safeUrl(p.src))}" alt="${e(p.alt || name)}" width="900" height="900"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}></figure>`).join('')}</div>
+  ${photos.length > 1 ? `<div class="gal-dots" role="tablist" aria-label="Escolher foto">${photos.map((_, i) => `<button type="button" class="gal-dot${i ? '' : ' on'}" aria-label="Foto ${i + 1} de ${photos.length}"></button>`).join('')}</div>` : ''}
+</div>` : '';
+    const hero = `<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      ${h.badge ? `<span class="badge">${e(h.badge)}</span>` : ''}
+      <h1 class="h1" data-words>${e(h.title || name)}${h.highlight ? ` <em>${e(h.highlight)}</em>` : ''}</h1>
+      ${h.subtitle ? `<p class="lead rise">${rich(h.subtitle)}</p>` : ''}
+      ${ratingRow ? `<div class="rise">${ratingRow}</div>` : ''}
+    </div>
+    <div class="hero-media rise">${gallery}</div>
+    <div class="hero-cta rise">
+      ${cta('capa', 'btn btn-main shine', '')}
+      ${h.micro ? `<p class="micro">${ico('escudo')}<span>${e(h.micro)}</span></p>` : ''}
+    </div>
+  </div>
+</header>`;
+
+    /* ---------- vídeo ---------- */
+    const vd = c.video || {};
+    const vsrc = safeUrl(vd.src);
+    const video = !on(vd) || !vsrc ? '' : `<section class="sec" id="video">
+  <div class="wrap narrow">
+    ${head(vd)}
+    <div class="vbox reveal">
+      <video class="vid" src="${e(vsrc)}"${safeUrl(vd.poster) ? ` poster="${e(safeUrl(vd.poster))}"` : ''} muted loop playsinline preload="none" aria-label="Vídeo do produto em uso"></video>
+      <button type="button" class="v-play" aria-label="Assistir com som">${PLAY}</button>
+      <button type="button" class="v-snd" aria-label="Ligar o som" hidden>${SOUND_OFF}<span>Toque para ouvir</span></button>
+    </div>
+    ${vd.phrase ? `<p class="v-phrase reveal">${rich(vd.phrase)}</p>` : ''}
+  </div>
+</section>`;
+
+    /* ---------- benefícios ---------- */
+    const bf = c.benefits || {};
+    const bItems = list(bf.items).filter((x) => x && x.t);
+    const benefits = !on(bf) || !bItems.length ? '' : `<section class="sec" id="beneficios">
+  <div class="wrap narrow">
+    ${head(bf)}
+    <ul class="bens">${bItems.map((x, i) => `<li class="ben reveal" style="--d:${(i * 0.06).toFixed(2)}s"><span class="ben-ic">${ico(x.icon)}</span><div><strong>${e(x.t)}</strong>${x.d ? `<p>${rich(x.d)}</p>` : ''}</div></li>`).join('')}</ul>
+  </div>
+</section>`;
+
+    /* ---------- medidas ---------- */
+    const sz = c.sizes || {};
+    const rows = list(sz.rows).filter((x) => x && x.size);
+    const tips = list(sz.tips).filter((x) => x && x.t);
+    const sizes = !on(sz) || !rows.length ? '' : `<section class="sec" id="medidas">
+  <div class="wrap narrow">
+    ${head(sz)}
+    ${sz.intro ? `<p class="sec-intro reveal">${rich(sz.intro)}</p>` : ''}
+    <div class="sz reveal" role="table" aria-label="Tabela de medidas">
+      <div class="sz-h" role="row"><span role="columnheader">Tamanho</span><span role="columnheader">${e(sz.head || 'Medida')} <small>em cm</small></span></div>
+      ${rows.map((r) => `<div class="sz-r" role="row"><span role="cell"><b>${e(r.size)}</b>${r.label ? ` <small>${e(r.label)}</small>` : ''}</span><span role="cell">${e(r.range || '')}</span></div>`).join('')}
+    </div>
+    ${tips.length ? `<div class="tips">${tips.map((t) => `<div class="tip tip-${['warn', 'no', 'ok'].includes(t.kind) ? t.kind : 'ok'} reveal">${TIP[t.kind] || TIP.ok}<div><strong>${e(t.t)}</strong>${t.d ? `<p>${rich(t.d)}</p>` : ''}</div></div>`).join('')}</div>` : ''}
+    ${sz.note ? `<p class="sz-note reveal">${rich(sz.note)}</p>` : ''}
+  </div>
+</section>`;
+
+    /* ---------- prova social (só dados reais) ---------- */
+    const rv = c.reviews || {};
+    const rvItems = on(rv) ? list(rv.items).filter((x) => x && x.text) : [];
+    const statCards = [
+      st.rating ? `<div class="stat reveal"><span class="stat-ic">${STAR_F}</span><b>${e(st.rating)}</b><small>nota média</small></div>` : '',
+      st.sold ? `<div class="stat reveal" style="--d:.06s"><span class="stat-ic">${ico('caminhao')}</span><b>${e(st.sold.replace(/\s*vendidos?$/i, ''))}</b><small>vendidos</small></div>` : '',
+      st.shares ? `<div class="stat reveal" style="--d:.12s"><span class="stat-ic">${ico('conforto')}</span><b>${e(st.shares.replace(/\s*compartilhamentos?$/i, ''))}</b><small>compartilhamentos</small></div>` : '',
+      st.seal ? `<div class="stat reveal" style="--d:.18s"><span class="stat-ic">${ico('escudo')}</span><b class="stat-seal">${e(st.seal)}</b><small>selo do anúncio</small></div>` : '',
+    ].filter(Boolean);
+    const stars = (n) => { const k = Math.max(1, Math.min(5, Math.round(Number(n) || 5))); return `<span class="rv-stars" aria-label="${k} de 5 estrelas">${STAR_F.repeat(k)}</span>`; };
+    const social = !on(st) || (!statCards.length && !rvItems.length) ? '' : `<section class="sec" id="avaliacoes">
+  <div class="wrap narrow">
+    ${head(st)}
+    ${statCards.length ? `<div class="stats">${statCards.join('')}</div>` : ''}
+    ${st.note ? `<p class="stats-note reveal">${e(st.note)}</p>` : ''}
+    ${rvItems.length ? `<h3 class="rv-title reveal">${e(rv.title || 'Quem comprou')}</h3><div class="rvs">${rvItems.map((x) => `<figure class="rv reveal">
+      <div class="rv-top">${stars(x.stars)}${x.date ? `<small>${e(x.date)}</small>` : ''}</div>
+      <blockquote>${e(x.text)}</blockquote>
+      ${safeUrl(x.photo) ? `<img class="rv-ph" src="${e(safeUrl(x.photo))}" alt="Foto enviada por quem comprou" loading="lazy" decoding="async">` : ''}
+      ${x.name ? `<figcaption>${e(x.name)}</figcaption>` : ''}
+    </figure>`).join('')}</div>` : ''}
+  </div>
+</section>`;
+
+    /* ---------- perguntas ---------- */
+    const fq = c.faq || {};
+    const fItems = list(fq.items).filter((x) => x && x.q);
+    const faq = !on(fq) || !fItems.length ? '' : `<section class="sec" id="faq">
+  <div class="wrap narrow">
+    ${head(fq)}
+    <div class="faq reveal">${fItems.map((x) => `<div class="fq">
+      <button type="button" class="fq-q" aria-expanded="false"><span>${e(x.q)}</span><i>${PLUS}</i></button>
+      <div class="fq-a"><div><p>${rich(x.a || '')}</p></div></div>
+    </div>`).join('')}</div>
+  </div>
+</section>`;
+
+    /* ---------- fechamento ---------- */
+    const fn = c.final || {};
+    const final = `<section class="sec final" id="final">
+  <div class="wrap narrow">
+    <div class="final-card reveal">
+      ${photos[0] ? `<img class="final-img" src="${e(safeUrl(photos[0].src))}" alt="" loading="lazy" decoding="async">` : ''}
+      ${fn.title ? `<h2>${rich(fn.title)}</h2>` : ''}
+      ${fn.text ? `<p>${rich(fn.text)}</p>` : ''}
+      ${cta('final', 'btn btn-main btn-xl shine', fn.ctaText || '')}
+      ${h.micro ? `<p class="micro">${ico('escudo')}<span>${e(h.micro)}</span></p>` : ''}
+    </div>
+  </div>
+</section>`;
+
+    const ft = c.footer || {};
+    const footer = `<footer class="foot">
+  <div class="wrap narrow">
+    ${ft.disclaimer ? `<p class="disc">${e(ft.disclaimer)}</p>` : ''}
+    <p class="copy">© ${new Date().getFullYear()} ${e(ft.owner || name)}</p>
+  </div>
+</footer>
+<div class="sticky" aria-hidden="true">${cta('fixo', 'btn btn-main btn-block', c.sticky?.text || '')}</div>`;
+
+    const docTitle = b.title || name;
+    const desc = b.description || h.subtitle || name;
+    const ogRel = safeUrl(b.ogImage) || (photos[0] ? safeUrl(photos[0].src) : '');
+    const og = ogRel && ogRel.startsWith('/') ? `https://${tenant.slug}.ssite.com.br${ogRel}` : ogRel;
+    const fav = safeUrl(b.favicon) || FAVICON;
+    const json = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
+    const body = offline
+      ? `<main style="min-height:100vh;display:grid;place-content:center;text-align:center;padding:24px"><h1 style="font-size:2rem">${e(tenant.business_name)}</h1><p>Esta página está temporariamente indisponível.</p></main>`
+      : `<main>
+${hero}
+${[video, benefits, sizes, social, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec"/, `<section class="sec${i % 2 ? '' : ' alt'}"`)).join('\n')}
+${final}
+</main>
+${footer}
+<script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>
+<script src="/static/page.js" defer></script>
+<script src="/static/produto/p.js?v=${V}" defer></script>`;
+    return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${e(docTitle)}</title>
+<meta name="description" content="${e(desc)}">
+<meta name="theme-color" content="#0A0A0A">
+<meta property="og:title" content="${e(docTitle)}">
+<meta property="og:description" content="${e(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://${e(tenant.slug)}.ssite.com.br/">
+<meta property="og:site_name" content="${e(name)}">
+<meta property="og:locale" content="pt_BR">
+${og ? `<meta property="og:image" content="${e(og)}">
+<meta property="og:image:secure_url" content="${e(og)}">
+${/\.jpe?g$/i.test(og) ? '<meta property="og:image:type" content="image/jpeg">' : ''}
+${/\/share\.jpg$/.test(og) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
+<meta property="og:image:alt" content="${e(docTitle)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${e(og)}">` : ''}
+<link rel="icon" href="${e(fav)}">
+${safeUrl(b.appleIcon) ? `<link rel="apple-touch-icon" href="${e(safeUrl(b.appleIcon))}">` : ''}
+${preview ? '<meta name="robots" content="noindex">' : ''}
+${photos[0] ? `<link rel="preload" as="image" href="${e(safeUrl(photos[0].src))}" fetchpriority="high">` : ''}
+<script>document.documentElement.classList.add('js')</script>
+<link rel="stylesheet" href="/static/produto/p.css?v=${V}">
+</head>
+<body>
+${body}
+</body>
+</html>`;
+  }
+  return { render };
+}

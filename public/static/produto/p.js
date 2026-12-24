@@ -1,0 +1,87 @@
+/* Modelo "produto": animações leves, galeria, vídeo, perguntas e botão fixo. */
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var IO = 'IntersectionObserver' in window;
+
+  /* título palavra por palavra (mantém o destaque verde) */
+  var h1 = $('.h1[data-words]');
+  if (h1 && !reduce) {
+    var i = 0;
+    (function split(node) {
+      Array.prototype.slice.call(node.childNodes).forEach(function (n) {
+        if (n.nodeType === 3) {
+          var frag = document.createDocumentFragment();
+          n.textContent.split(/(\s+)/).forEach(function (part) {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+            var s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = part; frag.appendChild(s);
+          });
+          n.parentNode.replaceChild(frag, n);
+        } else if (n.nodeType === 1) split(n);
+      });
+    })(h1);
+    $$('.hero .rise').forEach(function (el, k) { el.style.setProperty('--rd', (i * 0.07 + 0.2 + k * 0.1).toFixed(2) + 's'); });
+  }
+
+  /* blocos surgindo ao rolar */
+  var rv = $$('.reveal');
+  if (IO && !reduce) {
+    var ob = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('in'); ob.unobserve(x.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    rv.forEach(function (el) { ob.observe(el); });
+  } else rv.forEach(function (el) { el.classList.add('in'); });
+
+  /* galeria da capa: arrastar + bolinhas */
+  $$('[data-gal]').forEach(function (g) {
+    var tr = $('.gal-track', g), dots = $$('.gal-dot', g);
+    if (!tr || !dots.length) return;
+    var cur = 0;
+    function set(k) { cur = k; dots.forEach(function (d, j) { d.classList.toggle('on', j === k); d.setAttribute('aria-current', j === k ? 'true' : 'false'); }); }
+    tr.addEventListener('scroll', function () { var k = Math.round(tr.scrollLeft / tr.clientWidth); if (k !== cur) set(k); }, { passive: true });
+    dots.forEach(function (d, j) { d.addEventListener('click', function () { tr.scrollTo({ left: j * tr.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); }); });
+    /* passa sozinha até a pessoa mexer */
+    var touched = false;
+    ['pointerdown', 'wheel', 'touchstart'].forEach(function (n) { tr.addEventListener(n, function () { touched = true; }, { passive: true }); });
+    if (!reduce) setInterval(function () { if (touched || document.hidden) return; var r = tr.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; tr.scrollTo({ left: ((cur + 1) % dots.length) * tr.clientWidth, behavior: 'smooth' }); }, 3800);
+  });
+
+  /* vídeo: começa mudo quando aparece; tocar liga o som */
+  var box = $('.vbox');
+  if (box) {
+    var v = $('video', box), play = $('.v-play', box), snd = $('.v-snd', box);
+    function withSound() { v.muted = false; snd.hidden = true; box.classList.add('playing'); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    play.addEventListener('click', function () { v.currentTime = 0; withSound(); });
+    snd.addEventListener('click', function (ev) { ev.stopPropagation(); v.currentTime = 0; withSound(); });
+    v.addEventListener('click', function () { if (v.muted) { v.currentTime = 0; withSound(); } else if (v.paused) v.play(); else v.pause(); });
+    if (IO && !reduce) {
+      new IntersectionObserver(function (en) {
+        var vis = en[0].isIntersecting;
+        if (vis && v.paused) {
+          var p = v.play();
+          if (p && p.then) p.then(function () { box.classList.add('playing'); if (v.muted) snd.hidden = false; }).catch(function () {});
+        } else if (!vis && !v.paused) v.pause();
+      }, { threshold: 0.5 }).observe(box);
+    }
+  }
+
+  /* perguntas (abre uma por vez) */
+  $$('.fq').forEach(function (it) {
+    var b = $('.fq-q', it);
+    b.addEventListener('click', function () {
+      var open = !it.classList.contains('open');
+      $$('.fq.open').forEach(function (o) { if (o !== it) { o.classList.remove('open'); $('.fq-q', o).setAttribute('aria-expanded', 'false'); } });
+      it.classList.toggle('open', open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
+  /* botão fixo: aparece depois do botão da capa e some no fechamento */
+  var st = $('.sticky'), heroBtn = $('.hero .btn-main'), fin = $('#final');
+  if (st && heroBtn && IO) {
+    var pastHero = false, atEnd = false;
+    function upd() { var on = pastHero && !atEnd; st.classList.toggle('show', on); st.setAttribute('aria-hidden', on ? 'false' : 'true'); $$('a', st).forEach(function (a) { a.tabIndex = on ? 0 : -1; }); }
+    new IntersectionObserver(function (en) { pastHero = !en[0].isIntersecting && en[0].boundingClientRect.top < 0; upd(); }).observe(heroBtn);
+    if (fin) new IntersectionObserver(function (en) { atEnd = en[0].isIntersecting; upd(); }, { threshold: 0.25 }).observe(fin);
+    upd();
+  }
+})();

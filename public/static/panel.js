@@ -929,13 +929,13 @@
     ['both', 'Os dois', 'O pedido cai no seu WhatsApp e, ao mesmo tempo, fica anotado aqui no painel, em Agendamentos.'],
   ];
   const SECTIONS = [
-    { main: true, not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'booking', title: 'Como seus clientes entram em contato', ic: IC.chat, fields: [
+    { main: true, not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'booking', title: 'Como seus clientes entram em contato', ic: IC.chat, fields: [
       { type: 'contactMode', path: 'booking.mode' },
       { ...T('booking.whatsapp', 'Seu WhatsApp', { hint: 'Com DDD. Ex.: 67 99999-9999. Vazio = usa o WhatsApp de Contato e rodapé.' }), when: (c) => contactMode(c) !== 'panel' },
       { ...T('booking.message', 'Mensagem que o cliente manda para você', { area: true, placeholder: 'Olá! Vim pelo site e quero agendar {serviço}.', hint: 'Escreva {serviço} para incluir o serviço que o cliente escolheu.' }), when: (c) => contactMode(c) === 'whatsapp' },
       { ...T('booking.title', 'Título do formulário de agendamento'), when: (c) => contactMode(c) !== 'whatsapp' },
       { type: 'schedule', when: (c) => contactMode(c) !== 'whatsapp' }] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'mural', 'live'], key: 'bklink', title: 'Link de agendamento (textos)', ic: IC.click, when: (c) => contactMode(c) !== 'whatsapp', fields: [
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto', 'mural', 'live'], key: 'bklink', title: 'Link de agendamento (textos)', ic: IC.click, when: (c) => contactMode(c) !== 'whatsapp', fields: [
       { type: 'select', path: 'booking.linkModel', label: 'Formato padrão do link …/agendar', options: [['', 'Passo a passo'], ['carta', 'Carta (tudo numa tela)'], ['rapido', 'Horários livres']] },
       { type: 'bool', path: 'booking.carta.ornament', label: 'Carta: enfeite desenhado no lugar da foto', def: false },
       T('booking.carta.name', 'Carta: seu nome em destaque', { hint: 'Ex.: Érica. Vazio = nome da página.' }),
@@ -954,14 +954,14 @@
       T('booking.carta.button', 'Texto do botão', { placeholder: 'Enviar pra … no WhatsApp' }),
       T('booking.carta.foot', 'Texto abaixo do botão', { area: true })] },
     { key: 'template', title: 'Modelo da página', ic: IC.layout, fields: [{ type: 'template' }] },
-    { not: ['mentoria', 'cursos', 'elite'], key: 'theme', title: 'Cores', ic: IC.palette, fields: [{ type: 'theme' }] },
+    { not: ['mentoria', 'cursos', 'elite', 'produto'], key: 'theme', title: 'Cores', ic: IC.palette, fields: [{ type: 'theme' }] },
     { key: 'brand', title: 'Nome, topo e compartilhamento', ic: IC.tag, fields: [T('brand.name', 'Nome que aparece no topo'), T('brand.tagline', 'Subtítulo pequeno', { hint: 'Ex.: Lash Designer' }),
       { ...T('brand.announce', 'Faixa de aviso no topo', { hint: 'Ex.: Grupo VIP gratuito • Curadoria diária' }), tpl: ['tatico'] },
       { type: 'bool', path: 'brand.topbar', label: 'Mostrar barra com a logo no topo', tpl: ['tatico'] },
       T('brand.title', 'Título na aba do navegador e no Google'), T('brand.description', 'Descrição para Google e WhatsApp', { area: true }),
       { type: 'image', path: 'brand.ogImage', label: 'Imagem quando o link é compartilhado' }, { type: 'image', path: 'brand.favicon', label: 'Ícone da aba (favicon)' }] },
-    { not: ['atelie', 'mentoria', 'cursos', 'elite'], key: 'cta', title: 'Botão principal', ic: IC.click, fields: [T('cta.text', 'Texto do botão', { hint: 'Ex.: Entrar no grupo gratuito' }), T('cta.url', 'Link do botão', { hint: 'Deixe vazio para o botão abrir o agendamento. Com link (ex.: grupo do WhatsApp), todos os botões levam para ele.' })] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'hero', title: 'Capa', ic: IC.home, fields: [
+    { not: ['atelie', 'mentoria', 'cursos', 'elite', 'produto'], key: 'cta', title: 'Botão principal', ic: IC.click, fields: [T('cta.text', 'Texto do botão', { hint: 'Ex.: Entrar no grupo gratuito' }), T('cta.url', 'Link do botão', { hint: 'Deixe vazio para o botão abrir o agendamento. Com link (ex.: grupo do WhatsApp), todos os botões levam para ele.' })] },
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'hero', title: 'Capa', ic: IC.home, fields: [
       { type: 'image', path: 'hero.photo', label: 'Sua foto principal (ou logo)' },
       { type: 'image', path: 'hero.bg', label: 'Imagem de fundo da capa', tpl: ['tatico'] },
       T('hero.eyebrow', 'Cidade / chamada acima do título'), T('hero.title', 'Título'), T('hero.highlight', 'Palavra em destaque', { hint: 'Aparece colorida e em itálico' }),
@@ -978,7 +978,7 @@
       { type: 'list', path: 'hero.badges', label: 'Etiquetas sobre a foto (até 2)', tpl: ['atelie'], itemLabel: (x, i) => x.t || 'Etiqueta ' + (i + 1), add: () => ({ icon: '✨', t: '', d: '' }), fields: [T('icon', 'Emoji'), T('t', 'Título'), T('d', 'Texto pequeno')] },
       { type: 'strings', path: 'hero.trust', label: 'Selos abaixo do botão', placeholder: 'Ex.: 100% gratuito' },
       { type: 'image', path: 'hero.bgMobile', label: 'Fundo da capa no celular (opcional)', tpl: ['tatico'] }] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'marquee', title: 'Faixa animada', ic: IC.wave, toggle: true, fields: [{ type: 'strings', path: 'marquee.words', label: 'Palavras que passam na faixa', placeholder: 'Ex.: Autoestima' }] },
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'marquee', title: 'Faixa animada', ic: IC.wave, toggle: true, fields: [{ type: 'strings', path: 'marquee.words', label: 'Palavras que passam na faixa', placeholder: 'Ex.: Autoestima' }] },
     { tpl: ['vendas', 'vendas2'], key: 'hero', title: 'Capa', ic: IC.home, fields: [T('hero.eyebrow', 'Chamada pequena (acima do título)'), T('hero.title', 'Título'), T('hero.highlight', 'Parte em destaque do título'), T('hero.subtitle', 'Frase abaixo do título', { area: true }), T('hero.ctaText', 'Texto do botão'),
       { type: 'strings', path: 'hero.meta', label: 'Linha abaixo do botão', placeholder: 'Ex.: Acesso imediato', hint: 'Use **assim** para negrito e ~~assim~~ para riscado. No modelo Vendas escuro o preço aparece sozinho e cada item ganha um ícone.' },
       T('hero.sub', 'Texto do quadrinho', { area: true, hint: 'Use **assim** para negrito.' }), { type: 'image', path: 'hero.photo', label: 'Foto da capa (em pé)' }, { ...T('hero.badge1', 'Etiqueta de cima da foto'), tpl: ['vendas'] }, { ...T('hero.badge2', 'Etiqueta de baixo da foto'), tpl: ['vendas'] },
@@ -1007,26 +1007,26 @@
     { tpl: ['vendas', 'vendas2'], key: 'guarantee', title: 'Garantia', ic: IC.tag, toggle: true, fields: [T('guarantee.days', 'Dias de garantia'), T('guarantee.eyebrow', 'Chamada'), T('guarantee.title', 'Título'), T('guarantee.text', 'Texto', { area: true })] },
     { tpl: ['vendas', 'vendas2'], key: 'final', title: 'Chamada final e rodapé', ic: IC.click, fields: [T('final.title', 'Título'), T('final.highlight', 'Destaque'), T('final.text', 'Texto', { area: true, hint: 'Escreva {vagas} para mostrar o número de vagas.' }), T('final.ctaText', 'Botão'), T('final.note', 'Observação abaixo do botão'), T('footer.owner', 'Nome no rodapé'), { ...T('footer.terms', 'Link dos termos de uso (opcional)'), tpl: ['vendas2'] }, { ...T('footer.privacy', 'Link da política de privacidade (opcional)'), tpl: ['vendas2'] }] },
     { tpl: ['vendas', 'vendas2'], key: 'toast', title: 'Aviso de compra (canto da tela)', ic: IC.bell, fields: [{ type: 'strings', path: 'toast.names', label: 'Nomes de quem comprou', placeholder: 'Ex.: João Vitor', hint: 'Use só nomes de compradores reais. Vazio = não mostra o aviso.' }, T('toast.text', 'Texto depois do nome', { hint: 'Ex.: adquiriu o Método LP' }), T('toast.sub', 'Texto pequeno')] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'blocks', title: 'Blocos de conteúdo', ic: IC.layout, fields: [
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'blocks', title: 'Blocos de conteúdo', ic: IC.layout, fields: [
       { type: 'list', path: 'blocks', label: 'Blocos (benefícios, categorias, passos, regras…)', itemLabel: (x, i) => (x.eyebrow || x.title || 'Bloco ' + (i + 1)), add: () => ({ kind: 'cards', eyebrow: '', title: '', highlight: '', sub: '', alt: false, center: false, items: [] }), fields: [
         { type: 'select', path: 'kind', label: 'Tipo', options: [['cards', 'Cartões com ícone'], ['steps', 'Passos numerados'], ['checks', 'Lista com checks']] },
         T('eyebrow', 'Chamada (ex.: BENEFÍCIOS)'), T('title', 'Título'), T('highlight', 'Destaque do título'), T('sub', 'Texto abaixo do título', { area: true }),
         { type: 'bool', path: 'alt', label: 'Fundo alternado', def: false }, { type: 'bool', path: 'center', label: 'Título centralizado', def: false },
         { type: 'list', path: 'items', label: 'Itens', itemLabel: (x, i) => x.t || 'Item ' + (i + 1), add: () => ({ icon: 'alvo', t: '', d: '', note: '' }), fields: [
           { type: 'select', path: 'icon', label: 'Ícone (cartões)', options: ICONS }, T('t', 'Título'), T('d', 'Texto', { area: true, hint: 'Use **assim** para negrito.' }), T('note', 'Observação (opcional)')] }] }] },
-    { not: ['atelie', 'mentoria', 'cursos', 'elite'], key: 'faq', title: 'Perguntas frequentes', ic: IC.info, toggle: true, fields: [
+    { not: ['atelie', 'mentoria', 'cursos', 'elite', 'produto'], key: 'faq', title: 'Perguntas frequentes', ic: IC.info, toggle: true, fields: [
       T('faq.eyebrow', 'Chamada'), T('faq.title', 'Título'), T('faq.highlight', 'Destaque'),
       { type: 'list', path: 'faq.items', label: 'Perguntas', itemLabel: (x, i) => x.q || 'Pergunta ' + (i + 1), add: () => ({ q: '', a: '' }), fields: [T('q', 'Pergunta'), T('a', 'Resposta', { area: true })] }] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'gallery', title: 'Galeria de fotos', ic: IC.img, toggle: true, fields: [
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'gallery', title: 'Galeria de fotos', ic: IC.img, toggle: true, fields: [
       { type: 'images', path: 'gallery.photos', label: 'Carrossel principal (fotos altas)', not: ['atelie'] },
       { type: 'images', path: 'gallery.round', label: 'Carrossel de fotos redondas', not: ['atelie'] },
       { type: 'list', path: 'gallery.groups', label: 'Categorias (abas) da galeria', tpl: ['atelie'], itemLabel: (x, i) => (x.label || 'Categoria ' + (i + 1)) + ' · ' + ((x.photos || []).length) + ' fotos', add: () => ({ label: '', photos: [] }), fields: [T('label', 'Nome da categoria', { hint: 'Ex.: Cachos' }), { type: 'images', path: 'photos', label: 'Fotos', captions: true }] },
       { ...T('gallery.allLabel', 'Nome da aba com todas as fotos', { hint: 'Ex.: Todos' }), tpl: ['atelie'] },
       T('gallery.eyebrow', 'Chamada'), T('gallery.title', 'Título'), T('gallery.highlight', 'Destaque'), { ...T('gallery.after', 'Texto depois do destaque'), tpl: ['atelie'] }, T('gallery.note', 'Texto ao lado'), { ...T('gallery.instagramText', 'Botão do Instagram', { hint: 'Ex.: Ver mais no Instagram ↗' }), tpl: ['atelie'] }] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'videos', title: 'Vídeos', ic: IC.video, toggle: true, fields: [
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'videos', title: 'Vídeos', ic: IC.video, toggle: true, fields: [
       { type: 'list', path: 'videos.items', label: 'Vídeos', itemLabel: (x, i) => x.label || 'Vídeo ' + (i + 1), add: () => ({ src: '', poster: '', label: '' }), fields: [{ type: 'video', path: 'src', label: 'Vídeo' }, T('label', 'Legenda'), { type: 'image', path: 'poster', label: 'Capa (opcional)' }] },
       T('videos.eyebrow', 'Chamada'), T('videos.title', 'Título'), T('videos.highlight', 'Destaque')] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'about', title: 'Sobre você', ic: IC.user, toggle: true, fields: [
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'about', title: 'Sobre você', ic: IC.user, toggle: true, fields: [
       { type: 'image', path: 'about.photo', label: 'Foto' }, { type: 'image', path: 'about.photo2', label: 'Segunda foto', tpl: ['atelie'] }, T('about.eyebrow', 'Chamada'), T('about.title', 'Título'), T('about.highlight', 'Destaque'),
       { type: 'list', path: 'about.paragraphs', label: 'Parágrafos', simple: true, itemLabel: (x, i) => (x || '').slice(0, 40) || 'Parágrafo ' + (i + 1), add: () => '' },
       { type: 'strings', path: 'about.tags', label: 'Etiquetas', placeholder: 'Ex.: Cuidado', not: ['atelie'] },
@@ -1035,19 +1035,19 @@
     { tpl: ['atelie'], key: 'steps', title: 'Como agendar (passos)', ic: IC.list, toggle: true, fields: [T('steps.eyebrow', 'Chamada'), T('steps.title', 'Título'), T('steps.highlight', 'Destaque'),
       { type: 'list', path: 'steps.items', label: 'Passos', itemLabel: (x, i) => x.t || 'Passo ' + (i + 1), add: () => ({ t: '', d: '' }), fields: [T('t', 'Título'), T('d', 'Texto', { area: true })] }] },
     { tpl: ['atelie'], key: 'spotlight', title: 'Destaque (faixa)', ic: IC.info, toggle: true, fields: [T('spotlight.eyebrow', 'Chamada'), T('spotlight.title', 'Título'), T('spotlight.highlight', 'Destaque'), T('spotlight.text', 'Texto', { area: true }), T('spotlight.icon', 'Emoji grande', { hint: 'Ex.: 🤟' })] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'services', title: 'Serviços e preços', ic: IC.list, toggle: true, fields: [
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'services', title: 'Serviços e preços', ic: IC.list, toggle: true, fields: [
       { type: 'list', path: 'services.items', label: 'Serviços', itemLabel: (x, i) => (x.name || 'Serviço ' + (i + 1)) + (x.price ? ' · R$ ' + x.price : ''), add: () => ({ name: '', price: '', desc: '', photo: '' }), fields: [T('name', 'Nome do serviço'), T('price', 'Preço', { hint: 'Ex.: 120,00' }), { type: 'select', path: 'duration', label: 'Quanto tempo leva', options: [['60', '1 hora'], ['15', '15 minutos'], ['30', '30 minutos'], ['45', '45 minutos'], ['90', '1h30'], ['120', '2 horas'], ['150', '2h30'], ['180', '3 horas'], ['240', '4 horas'], ['300', '5 horas']], hint: 'Quando alguém marca, a agenda fica ocupada por esse tempo.' }, T('desc', 'Descrição curta', { area: true }), { type: 'image', path: 'photo', label: 'Foto do resultado' }, { type: 'strings', path: 'tags', label: 'Etiquetas', placeholder: 'Ex.: Balayage', tpl: ['atelie'] }, { ...T('cta', 'Texto do link', { hint: 'Ex.: Pedir valores ↗' }), tpl: ['atelie'] }, { ...T('msg', 'Mensagem do WhatsApp'), tpl: ['atelie'] }] },
       T('services.eyebrow', 'Chamada'), T('services.title', 'Título'), T('services.highlight', 'Destaque'), T('services.intro', 'Texto de introdução', { area: true }), T('services.note', 'Observação abaixo do carrossel')] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'homeService', title: 'Atendimento a domicílio', ic: IC.pin, toggle: true, fields: [T('homeService.title', 'Título'), T('homeService.text', 'Texto', { area: true }), T('homeService.button', 'Texto do botão')] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'info', title: 'Informações (abas)', ic: IC.info, toggle: true, fields: [
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'homeService', title: 'Atendimento a domicílio', ic: IC.pin, toggle: true, fields: [T('homeService.title', 'Título'), T('homeService.text', 'Texto', { area: true }), T('homeService.button', 'Texto do botão')] },
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'info', title: 'Informações (abas)', ic: IC.info, toggle: true, fields: [
       T('info.eyebrow', 'Chamada'), T('info.title', 'Título'), T('info.highlight', 'Destaque'),
       { type: 'list', path: 'info.tabs', label: 'Abas', itemLabel: (x, i) => x.label || 'Aba ' + (i + 1), add: () => ({ label: '', big: '', title: '', intro: '', items: [] }), fields: [
         T('label', 'Nome da aba'), T('big', 'Destaque grande', { hint: 'Ex.: 24h' }), T('title', 'Título'), T('intro', 'Introdução', { area: true }),
         { type: 'list', path: 'items', label: 'Itens', itemLabel: (x, i) => x.t || 'Item ' + (i + 1), add: () => ({ t: '', d: '' }), fields: [T('t', 'Texto em negrito'), T('d', 'Complemento')] }] }] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'feedback', title: 'Depoimentos', ic: IC.quote, toggle: true, fields: [
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'feedback', title: 'Depoimentos', ic: IC.quote, toggle: true, fields: [
       { type: 'list', path: 'feedback.items', label: 'Depoimentos', itemLabel: (x, i) => (x.text || '').slice(0, 38) || 'Depoimento ' + (i + 1), add: () => ({ text: '', author: '' }), fields: [T('text', 'Depoimento', { area: true }), T('author', 'Quem disse (opcional)', { hint: 'Vazio aparece "Cliente"' })] },
       T('feedback.eyebrow', 'Chamada'), T('feedback.title', 'Título'), T('feedback.highlight', 'Destaque')] },
-    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'contact', title: 'Contato e rodapé', ic: IC.chat, fields: [
+    { not: ['vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'contact', title: 'Contato e rodapé', ic: IC.chat, fields: [
       T('contact.whatsapp', 'WhatsApp que recebe os agendamentos', { hint: 'Com DDD. Ex.: 67 99999-9999' }), T('contact.instagram', 'Instagram (sem @)'), T('contact.address', 'Endereço completo'), T('contact.title', 'Título da chamada final'), T('contact.highlight', 'Destaque da chamada final'),
       T('contact.limit', 'Aviso piscando (modelo Tático)', { hint: 'Ex.: Vagas limitadas por grupo' }), T('contact.text', 'Texto da chamada final', { area: true }), T('contact.ctaText', 'Texto do botão da chamada final'),
       { type: 'strings', path: 'contact.trust', label: 'Selos da chamada final', placeholder: 'Ex.: Gratuito', not: ['atelie'] }, { ...T('footer.disclaimer', 'Aviso no rodapé', { area: true, rows: 4 }), not: ['atelie'] },
@@ -1056,7 +1056,7 @@
       { ...T('contact.email', 'E-mail'), tpl: ['atelie'] }, { ...T('contact.mapsUrl', 'Link do mapa (opcional)'), tpl: ['atelie'] },
       { ...T('contact.floatMsg', 'Mensagem do botão verde flutuante'), tpl: ['atelie'] }, { ...T('contact.barText', 'Texto da barra de baixo (celular)'), tpl: ['atelie'] },
       { ...T('footer.left', 'Rodapé (esquerda)'), tpl: ['atelie'] }, { ...T('footer.right', 'Rodapé (direita)'), tpl: ['atelie'] }] },
-    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite'], key: 'legal', title: 'Termos e privacidade', ic: IC.info, fields: [
+    { not: ['atelie', 'vendas', 'vendas2', 'mentoria', 'cursos', 'elite', 'produto'], key: 'legal', title: 'Termos e privacidade', ic: IC.info, fields: [
       T('legal.termos.updated', 'Termos — linha de atualização', { hint: 'Ex.: Última atualização: 25 de novembro de 2026' }),
       T('legal.termos.body', 'Termos de uso', { area: true, rows: 12, hint: 'Use "## " para títulos, "- " para itens e **negrito**. Vazio = sem página de termos.' }),
       T('legal.privacidade.updated', 'Privacidade — linha de atualização'),
@@ -1105,6 +1105,25 @@
     { tpl: ['mentoria'], key: 'faq', title: 'Perguntas frequentes', ic: IC.info, toggle: true, fields: [T('faq.eyebrow', 'Chamada'), T('faq.title', 'Título'),
       { type: 'list', path: 'faq.items', label: 'Perguntas', itemLabel: (x, i) => x.q || 'Pergunta ' + (i + 1), add: () => ({ q: '', a: '' }), fields: [T('q', 'Pergunta'), T('a', 'Resposta', { area: true, hint: 'Use **assim** para negrito.' })] }] },
     { tpl: ['mentoria'], key: 'mfoot', title: 'Fim da página e rodapé', ic: IC.chat, fields: [T('faq.more', 'Frase abaixo das perguntas'), T('faq.moreLink', 'Link do WhatsApp abaixo das perguntas'), T('footer.line', 'Rodapé: primeira linha'), T('footer.owner', 'Rodapé: nome do ©'), T('footer.waText', 'Rodapé: botão do WhatsApp'), T('footer.fab', 'Texto do botão verde flutuante')] },
+    { tpl: ['produto'], key: 'plink', title: 'Link de afiliado e botões', ic: IC.click, fields: [T('link', 'Seu link de afiliado do Mercado Livre', { hint: 'Todos os botões da página vão para este link. Cole o link completo (começa com https://).' }),
+      T('searchFallback', 'Busca no Mercado Livre enquanto não tiver o link', { hint: 'Só é usada se o campo acima estiver vazio. Ex.: cinta modeladora 16 barbatanas' }),
+      T('ctaText', 'Texto dos botões', { hint: 'Ex.: VER DISPONIBILIDADE NO MERCADO LIVRE' }), T('sticky.text', 'Texto do botão fixo no rodapé (celular)', { hint: 'Vazio = mesmo texto dos botões.' })] },
+    { tpl: ['produto'], key: 'phero', title: 'Capa', ic: IC.home, fields: [T('hero.badge', 'Selo acima do título', { hint: 'Ex.: Mais vendido' }), T('hero.title', 'Título'), T('hero.highlight', 'Parte verde do título'), T('hero.subtitle', 'Subtítulo', { area: true, hint: 'Use **assim** para negrito.' }), T('hero.micro', 'Frase de confiança embaixo do botão'),
+      { type: 'list', path: 'hero.photos', label: 'Fotos do produto (arrastar para o lado)', itemLabel: (x, i) => x.alt || 'Foto ' + (i + 1), add: () => ({ src: '', alt: '' }), fields: [{ type: 'image', path: 'src', label: 'Foto (quadrada fica melhor)' }, T('alt', 'Descrição da foto', { hint: 'Ajuda quem usa leitor de tela.' })] }] },
+    { tpl: ['produto'], key: 'video', title: 'Vídeo', ic: IC.video, toggle: true, fields: [T('video.eyebrow', 'Chamada'), T('video.title', 'Título'), T('video.highlight', 'Parte verde do título'), { type: 'video', path: 'video.src', label: 'Vídeo (de preferência curto e leve)' }, { type: 'image', path: 'video.poster', label: 'Capa do vídeo' }, T('video.phrase', 'Frase de impacto abaixo do vídeo', { area: true, hint: 'Use **assim** para negrito e ==assim== para verde.' })] },
+    { tpl: ['produto'], key: 'benefits', title: 'Benefícios', ic: IC.list, toggle: true, fields: [T('benefits.eyebrow', 'Chamada'), T('benefits.title', 'Título'), T('benefits.highlight', 'Parte verde do título'),
+      { type: 'list', path: 'benefits.items', label: 'Benefícios', itemLabel: (x, i) => x.t || 'Benefício ' + (i + 1), add: () => ({ icon: 'check', t: '', d: '' }), fields: [{ type: 'select', path: 'icon', label: 'Ícone', options: [['barbatanas', 'Barbatanas'], ['regulagem', 'Colchetes'], ['discreta', 'Roupa'], ['postura', 'Postura'], ['conforto', 'Coração'], ['cores', 'Cores'], ['escudo', 'Escudo'], ['caminhao', 'Entrega'], ['estrela', 'Estrela'], ['check', 'Check']] }, T('t', 'Título'), T('d', 'Texto', { area: true })] }] },
+    { tpl: ['produto'], key: 'sizes', title: 'Tabela de medidas', ic: IC.list, toggle: true, fields: [T('sizes.eyebrow', 'Chamada'), T('sizes.title', 'Título'), T('sizes.highlight', 'Parte verde do título'), T('sizes.intro', 'Texto acima da tabela', { area: true }), T('sizes.head', 'Nome da medida', { hint: 'Ex.: Cintura' }),
+      { type: 'list', path: 'sizes.rows', label: 'Tamanhos', itemLabel: (x, i) => (x.size || 'Tamanho ' + (i + 1)) + (x.range ? ' · ' + x.range : ''), add: () => ({ size: '', label: '', range: '' }), fields: [T('size', 'Tamanho', { hint: 'Ex.: M' }), T('label', 'Nome pequeno (opcional)', { hint: 'Ex.: Extra pequeno' }), T('range', 'Medida', { hint: 'Ex.: 73 a 79 cm' })] },
+      { type: 'list', path: 'sizes.tips', label: 'Avisos', itemLabel: (x, i) => x.t || 'Aviso ' + (i + 1), add: () => ({ kind: 'ok', t: '', d: '' }), fields: [{ type: 'select', path: 'kind', label: 'Cor', options: [['warn', 'Amarelo (atenção)'], ['no', 'Vermelho (não faça)'], ['ok', 'Verde (dica)']] }, T('t', 'Título'), T('d', 'Texto')] },
+      T('sizes.note', 'Frase abaixo da tabela')] },
+    { tpl: ['produto'], key: 'stats', title: 'Prova social', ic: IC.quote, toggle: true, fields: [T('stats.eyebrow', 'Chamada'), T('stats.title', 'Título'), T('stats.highlight', 'Parte verde do título'),
+      T('stats.rating', 'Nota no Mercado Livre', { hint: 'Ex.: 4.6 — copie do anúncio. Vazio = não mostra.' }), T('stats.sold', 'Vendidos', { hint: 'Ex.: +50 mil vendidos' }), T('stats.shares', 'Compartilhamentos', { hint: 'Ex.: +1000 compartilhamentos' }), T('stats.seal', 'Selo do anúncio', { hint: 'Ex.: Mais vendido' }), T('stats.note', 'Observação pequena', { hint: 'Ex.: Dados do anúncio em dez/2026. Podem mudar.' }),
+      T('reviews.title', 'Título das avaliações'),
+      { type: 'list', path: 'reviews.items', label: 'Avaliações reais (copie do anúncio; não invente)', itemLabel: (x, i) => (x.name || 'Avaliação ' + (i + 1)) + (x.text ? ' · ' + x.text.slice(0, 30) : ''), add: () => ({ name: '', stars: 5, text: '', photo: '', date: '' }), fields: [T('text', 'O que a pessoa escreveu', { area: true }), { type: 'select', path: 'stars', label: 'Estrelas', options: [[5, '5 estrelas'], [4, '4 estrelas'], [3, '3 estrelas']] }, T('name', 'Nome (opcional)', { hint: 'Ex.: Compradora de Campo Grande' }), T('date', 'Data (opcional)'), { type: 'image', path: 'photo', label: 'Foto que a pessoa enviou (opcional)' }] }] },
+    { tpl: ['produto'], key: 'faq', title: 'Perguntas frequentes', ic: IC.info, toggle: true, fields: [T('faq.eyebrow', 'Chamada'), T('faq.title', 'Título'), T('faq.highlight', 'Parte verde do título'),
+      { type: 'list', path: 'faq.items', label: 'Perguntas', itemLabel: (x, i) => x.q || 'Pergunta ' + (i + 1), add: () => ({ q: '', a: '' }), fields: [T('q', 'Pergunta'), T('a', 'Resposta', { area: true, hint: 'Use **assim** para negrito.' })] }] },
+    { tpl: ['produto'], key: 'pfinal', title: 'Fechamento e rodapé', ic: IC.arrow, fields: [T('final.title', 'Título do fechamento'), T('final.text', 'Texto do fechamento', { area: true }), T('final.ctaText', 'Texto do botão do fechamento', { hint: 'Vazio = mesmo texto dos botões.' }), T('footer.disclaimer', 'Aviso do rodapé', { area: true }), T('footer.owner', 'Nome no rodapé')] },
   ];
 
   let pvTimer, pvFrame, saveBar;
