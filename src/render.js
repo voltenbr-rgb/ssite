@@ -7,6 +7,7 @@ import { makeVendas2 } from './tpl-vendas2.js';
 import { makeAfiliado } from './tpl-afiliado.js';
 import { makeMentoria } from './tpl-mentoria.js';
 import { makeProduto } from './tpl-produto.js';
+import { makeBio } from './tpl-bio.js';
 import { makeCursos } from './tpl-cursos.js';
 import { makeElite } from './tpl-elite.js';
 
@@ -295,6 +296,7 @@ const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });
 const mentoria = makeMentoria({ e, safeUrl });
 const produto = makeProduto({ e, safeUrl });
+const bio = makeBio({ e, safeUrl });
 const cursos = makeCursos({ e });
 const elite = makeElite({ e });
 
@@ -364,6 +366,17 @@ export const TEMPLATES = {
     tags: ['Vendas'],
     hidden: true,
     render: mentoria.render,
+    theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
+  },
+  // Link na bio no estilo da Mentoria (foto, redes e cartões editáveis). Fora da lista de modelos.
+  bio: {
+    id: 'bio',
+    name: 'Link na bio',
+    desc: 'Foto, nome, redes sociais e cartões com links (cursos, serviços, WhatsApp).',
+    thumb: '/static/models/mentoria.jpg',
+    tags: ['Pessoal'],
+    hidden: true,
+    render: bio.render,
     theme: { accent: '#22C55E', accent2: '#4ADE80', bg: '#0A0A0A', cream: '#FFFFFF' },
   },
   // Página de produto único para afiliado (botões vão para o link de afiliado do Mercado Livre). Fora da lista de modelos.
