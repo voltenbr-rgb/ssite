@@ -55,7 +55,7 @@ ${h.eyebrow ? `<p class="rise d1 eyebrow pin"><svg width="16" height="16" viewBo
 ${h.subtitle ? `<p class="rise d3 lead">${e(h.subtitle)}</p>` : ''}
 <div class="rise d4 btns">
 <a href="#agendar" data-book="" class="btn btn-main shine pulse">${CHAT()} Agendar horário</a>
-<a href="#trabalhos" class="btn btn-ghost">Ver trabalhos</a>
+${c.gallery?.enabled && (c.gallery.photos || []).length ? '<a href="#trabalhos" class="btn btn-ghost">Ver trabalhos</a>' : c.services?.enabled ? '<a href="#servicos" class="btn btn-ghost">Ver serviços</a>' : ''}
 </div>
 ${h.address ? `<p class="rise d5 small">${e(h.address)}</p>` : ''}
 </div>

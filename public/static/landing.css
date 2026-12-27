@@ -503,3 +503,4 @@ html.lite .lp-tpl-mq{-webkit-mask-image:none;mask-image:none}
 /* para todo mundo: o que sai da tela para de se mexer */
 .paused,.paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
 .lp-stage.offscreen .lp-vp iframe{visibility:hidden}
+.lp-plans.lp-plans-one{grid-template-columns:minmax(0,1fr);max-width:460px}

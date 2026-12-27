@@ -221,9 +221,8 @@ ${pill('Vende curso ou produto?')}
 
 <section id="planos" class="wrap sec">
 <div class="lp-head">${pill('Planos')}<h2 class="h2">Preço de um <span class="hl">atendimento por mês</span></h2><p class="muted">${trialDays} dias grátis em qualquer plano, sem cartão. Depois, menos do que você cobra por um serviço.</p></div>
-<div class="plans lp-plans">
-<div class="plan rv"><span class="plan-tag">Essencial</span><p class="muted" style="margin:0">Para quem tem um negócio.</p><p class="plan-price"><small>R$</small>39,90<small>/mês</small></p><p class="lp-plan-note">${trialDays} dias grátis para testar</p><ul class="incl">${['1 página, com qualquer modelo', 'Agendamentos ilimitados', 'Avisos no app e no WhatsApp', 'Painel com métricas', 'Endereço com o seu nome'].map((x) => `<li>${I.check} ${e(x)}</li>`).join('')}</ul><a href="/cadastro" class="btn btn-main btn-lg">Começar grátis ${arrow}</a></div>
-<div class="plan hot rv"><span class="lp-badge">Mais escolhido</span><span class="plan-tag">Completo</span><p class="muted" style="margin:0">Para quem tem mais de um negócio.</p><p class="plan-price"><small>R$</small>59,90<small>/mês</small></p><p class="lp-plan-note">${trialDays} dias grátis para testar</p><ul class="incl">${['Até 3 páginas', 'Tudo do Essencial', 'Métricas de todas as páginas juntas', 'Troca de página com um toque'].map((x) => `<li>${I.check} ${e(x)}</li>`).join('')}</ul><a href="/cadastro" class="btn btn-lime btn-lg">Começar grátis ${arrow}</a></div>
+<div class="plans lp-plans lp-plans-one">
+<div class="plan hot rv"><span class="lp-badge">Tudo incluso</span><span class="plan-tag">Completo</span><p class="muted" style="margin:0">Página, agenda online e painel.</p><p class="plan-price"><small>R$</small>69,90<small>/mês</small></p><p class="lp-plan-note">ou R$ 699 no plano anual (2 meses grátis)</p><ul class="incl">${['1 página, com qualquer modelo', 'Agenda online: a cliente só vê horário livre', 'Link de agendamento com QR code', 'Painel com agenda, pedidos e métricas', 'Avisos de novo pedido no app e no WhatsApp', 'Endereço com o seu nome'].map((x) => `<li>${I.check} ${e(x)}</li>`).join('')}</ul><p class="lp-plan-note" style="margin-top:4px">Tem mais de um negócio? Página extra por + R$ 29,90/mês.</p><a href="/cadastro" class="btn btn-lime btn-lg">Começar grátis ${arrow}</a></div>
 </div>
 <ul class="lp-plan-trust"><li>${LI.gift}${trialDays} dias grátis em qualquer plano</li><li>${LI.card}Sem cartão para testar</li><li>${LI.zap}Página pronta em minutos</li></ul>
 </section>
@@ -256,7 +255,7 @@ ${wa ? `<div><b>Atendimento</b><a href="${wa('Olá! Tenho uma dúvida sobre o ' 
 </div></footer>
 <script>window.__DEMOS=${JSON.stringify(demos.map((d) => { const t = templates.find((x) => x.id === d.tpl) || {}; return { name: d.name, tpl: tplName(d.tpl), embed: d.embed, url: d.url, slug: d.slug, host: host(d.url), thumb: t.thumb || '', bg: (t.theme || {}).bg || '#111' }; })).replace(/</g, '\\u003c')}</script>
 <script src="/static/landing.js?v=6" defer></script>`,
-  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=13">' });
+  { desc: 'Crie sua página profissional com agendamento, carrosséis de fotos, página de vendas e métricas. Escolha um modelo e comece grátis.', headExtra: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap&text=Clarice"><link rel="stylesheet" href="/static/landing.css?v=14">' });
 }
 
 export function signupPage({ brand, segments, trialDays, root, templates = [] }) {

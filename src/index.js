@@ -57,8 +57,11 @@ const publicTenant = (t, env, url) => ({
   id: t.id, slug: t.slug, business_name: t.business_name, owner_name: t.owner_name, username: t.username, email: t.email,
   whatsapp: t.whatsapp, segment: t.segment, plan: t.plan, status: t.status, state: tenantState(t),
   trial_ends: t.trial_ends, paid_until: t.paid_until, created_at: t.created_at, url: publicUrl(env, url, t.slug),
-  tier: t.tier || 'completo',
+  tier: t.tier || 'completo', price: priceOf(t),
 });
+// Quanto a conta paga no período do plano dela (preço combinado ou o da tabela)
+function priceOf(t) { return t.price != null ? Number(t.price) : (PLANS[t.plan] || PLANS.mensal).price; }
+const monthlyOf = (t) => (t.plan === 'anual' ? priceOf(t) / 12 : priceOf(t));
 
 async function getTenantBySlug(env, slug) {
   return env.DB.prepare('SELECT * FROM tenants WHERE slug = ?').bind(slug).first();
@@ -399,7 +402,7 @@ async function api(request, env, url) {
     return json({ ok: true, id: res.id, slug });
   }
 
-  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), template: (await env.DB.prepare("SELECT json_extract(config, '$.template') AS tp FROM pages WHERE tenant_id = ?").bind(t.id).first())?.tp || '', avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1 }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
+  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), template: (await env.DB.prepare("SELECT json_extract(config, '$.template') AS tp FROM pages WHERE tenant_id = ?").bind(t.id).first())?.tp || '', avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1, price: priceOf(acc), price_locked: acc.price != null }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
   if (p === '/api/me' && m === 'PUT') {
     const d = await body(request);
     const email = clean(d.email, 120).toLowerCase();
@@ -620,12 +623,13 @@ async function adminApi(request, env, url, secure) {
     ]);
     const now = new Date().toISOString();
     const st = { total: 0, active: 0, trial: 0, expired: 0, blocked: 0, mrr: 0 };
+    const priced = (await env.DB.prepare("SELECT plan, price FROM tenants WHERE parent_id IS NULL AND status = 'active'").all()).results;
     for (const r of tCount.results) {
       st.total += r.n;
       const state = r.status === 'blocked' ? 'blocked' : r.status === 'trial' && r.trial_ends && r.trial_ends < now ? 'expired' : r.status;
       st[state] = (st[state] || 0) + r.n;
-      if (state === 'active') st.mrr += r.n * (r.plan === 'anual' ? PLANS.anual.price / 12 : PLANS.mensal.price);
     }
+    st.mrr = priced.reduce((a, x) => a + monthlyOf(x), 0);
     return json({
       days, from,
       site: Object.fromEntries(site.results.map((x) => [x.type, x.n])),
@@ -649,7 +653,7 @@ async function adminApi(request, env, url, secure) {
       FROM tenants t ORDER BY COALESCE(t.parent_id, t.id) DESC, t.parent_id IS NOT NULL, t.id`).bind(from).all();
     const list = r.results.map((t) => ({ ...publicTenant(t, env, url), views30: t.views30, bookings: t.bookings, admin_note: t.admin_note || '', showcase: t.showcase || 0, parent_id: t.parent_id, parent_name: t.parent_name, pages: 1 + (t.extra_pages || 0), max_pages: t.max_pages || 1 }));
     const mains = list.filter((t) => !t.parent_id);
-    const mrr = mains.filter((t) => t.state === 'active').reduce((s, t) => s + (t.plan === 'anual' ? PLANS.anual.price / 12 : PLANS.mensal.price), 0);
+    const mrr = mains.filter((t) => t.state === 'active').reduce((s, t) => s + monthlyOf(t), 0);
     return json({ tenants: list, plans: PLANS, tiers: TIERS, summary: { total: mains.length, pages: list.length, active: mains.filter((t) => t.state === 'active').length, trial: mains.filter((t) => t.state === 'trial').length, mrr } });
   }
   // vitrine da página de apresentação: liga/desliga (entra no fim da fila)
@@ -680,11 +684,20 @@ async function adminApi(request, env, url, secure) {
     const tier = TIERS[d.tier] ? d.tier : (t.tier || 'completo');
     const note = clean(d.note, 500);
     const maxPages = Number.isInteger(Number(d.max_pages)) && Number(d.max_pages) >= 1 && Number(d.max_pages) <= 50 ? Number(d.max_pages) : (t.max_pages || 1);
+    // preço combinado: vazio = tabela; número = valor que ela paga no período do plano
+    let price = t.price;
+    if (d.price !== undefined && !t.parent_id) {
+      const pv = String(d.price).trim().replace(/[^\d,.]/g, '').replace(',', '.');
+      price = pv === '' ? null : Number(pv) > 0 && Number(pv) < 100000 ? Math.round(Number(pv) * 100) / 100 : t.price;
+    }
+    if (!t.parent_id && price !== t.price) await env.DB.prepare('UPDATE tenants SET price = ? WHERE id = ?').bind(price, t.id).run();
     await env.DB.prepare('UPDATE tenants SET status = ?, plan = ?, tier = ?, paid_until = ?, trial_ends = ?, slug = ?, admin_note = COALESCE(?, admin_note), max_pages = ? WHERE id = ?').bind(status, plan, tier, paid, trial, slug, note || null, t.parent_id ? 0 : maxPages, t.id).run();
     if (!t.parent_id) await env.DB.prepare('UPDATE tenants SET status = ?, plan = ?, tier = ?, paid_until = ?, trial_ends = ? WHERE parent_id = ?').bind(status, plan, tier, paid, trial, t.id).run();
     if (!t.parent_id && maxPages !== (t.max_pages || 1)) changes0.push(`Limite de páginas: ${t.max_pages || 1} → ${maxPages}`);
     const STL = { trial: 'Teste', active: 'Ativo', blocked: 'Fora do ar' };
     const changes = changes0;
+    const brl = (v) => (v == null ? 'tabela' : 'R$ ' + Number(v).toFixed(2).replace('.', ','));
+    if (!t.parent_id && price !== t.price) changes.push(`Preço: ${brl(t.price)} → ${brl(price)}`);
     if (status !== t.status) changes.push(`Status: ${STL[t.status] || t.status} → ${STL[status]}`);
     if (tier !== (t.tier || 'completo')) changes.push(`Plano: ${TIERS[t.tier || 'completo']} → ${TIERS[tier]}`);
     if (plan !== t.plan) changes.push(`Cobrança: ${PLANS[t.plan]?.name || t.plan} → ${PLANS[plan].name}`);

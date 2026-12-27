@@ -1545,7 +1545,8 @@
     const plan = S.plans[me.plan] || {};
     const STL = { trial: 'Teste grátis', active: 'Ativo', blocked: 'Bloqueado', expired: 'Teste encerrado' };
     const planCard = h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:10px' }, h('h2', {}, 'Plano'),
-      h('p', { style: 'margin:0' }, h('b', {}, plan.name || me.plan), ` · R$ ${(plan.price || 0).toFixed(2).replace('.', ',')}/${plan.period || ''}`, h('span', { class: 'pill ' + me.state }, STL[me.state] || me.state)),
+      h('p', { style: 'margin:0' }, h('b', {}, plan.name || me.plan), ` · R$ ${(me.price ?? plan.price ?? 0).toFixed(2).replace('.', ',')}/${plan.period || ''}`, h('span', { class: 'pill ' + me.state }, STL[me.state] || me.state)),
+      me.price_locked && me.price < (plan.price || 0) ? h('p', { class: 'muted', style: 'margin:0' }, 'Você tem o preço de quem entrou primeiro: ele continua o mesmo.') : null,
       me.state === 'trial' ? h('p', { class: 'muted', style: 'margin:0' }, 'Teste grátis até ' + fmtDate(me.trial_ends) + '.') : null,
       me.paid_until ? h('p', { class: 'muted', style: 'margin:0' }, 'Pago até ' + fmtDate(me.paid_until) + '.') : null,
       h('p', { class: 'muted', style: 'margin:0' }, 'Para ativar ou trocar de plano (mensal ou anual), fale com o suporte.'),
