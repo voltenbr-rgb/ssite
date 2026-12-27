@@ -36,9 +36,9 @@ h1{margin-top:20px;font:700 27px/1.15 var(--font-display);letter-spacing:-.02em;
 
 /* cartões */
 .cards-title{margin:34px 0 -6px;text-align:center;font:600 11.5px/1 var(--font-body);letter-spacing:.18em;text-transform:uppercase;color:var(--green)}
-.cards{display:grid;gap:12px;margin-top:30px}
-.card{position:relative;display:flex;align-items:center;gap:14px;padding:16px 16px 16px 14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;transition:transform .25s ease,border-color .25s ease,background .25s ease}
-.card:hover{transform:translateY(-2px);border-color:var(--green-dim);background:var(--panel-2)}
+.cards{display:grid;gap:12px;margin-top:30px;grid-auto-rows:1fr}
+.card{position:relative;display:flex;align-items:center;gap:14px;min-height:96px;padding:16px 16px 16px 14px;border-radius:18px;transition:transform .25s ease,box-shadow .25s ease}
+.card:hover{transform:translateY(-2px);box-shadow:0 0 40px -8px rgba(34,197,94,.45)}
 .card:active{transform:scale(.99)}
 .c-ic,.c-img{flex:none;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;overflow:hidden}
 .c-ic{background:var(--green-faint);border:1px solid rgba(34,197,94,.22);color:var(--green-bright)}
@@ -48,18 +48,21 @@ h1{margin-top:20px;font:700 27px/1.15 var(--font-display);letter-spacing:-.02em;
 .c-top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
 .c-top strong{font:600 16px/1.25 var(--font-display);letter-spacing:-.01em}
 .c-tag{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#0A0A0A;background:var(--green);padding:3px 8px;border-radius:999px}
-.c-txt small{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.c-txt small{font-size:13.5px;line-height:1.45;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-top strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .c-go{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);color:var(--white);transition:background .25s,color .25s,border-color .25s,transform .25s}
 .c-go svg{width:17px;height:17px}
 .card:hover .c-go{background:var(--green);border-color:var(--green);color:#0A0A0A;transform:rotate(-8deg)}
-/* cartão em destaque: borda de luz girando (igual à tabela da mentoria) */
+/* todos os cartões: contorno com brilho girando (o mesmo efeito do anel da foto), cada um em um tempo */
 @property --la{syntax:'<angle>';inherits:false;initial-value:0deg}
-.card.featured{border:1.5px solid transparent;
+.card{border:1.5px solid transparent;
   background:linear-gradient(var(--panel),var(--panel)) padding-box,
-    conic-gradient(from var(--la),transparent 0 50%,rgba(34,197,94,.25) 66%,#22C55E 82%,#E6FFEF 88%,#22C55E 93%,transparent 100%) border-box,
+    conic-gradient(from var(--la),transparent 0 58%,rgba(34,197,94,.22) 72%,#22C55E 86%,#E6FFEF 90%,#22C55E 94%,transparent 100%) border-box,
     linear-gradient(var(--line),var(--line)) border-box;
-  box-shadow:0 0 36px -10px rgba(34,197,94,.4);animation:la 4.5s linear infinite}
+  animation:la 6s linear infinite;animation-delay:var(--ld,0s)}
 @keyframes la{to{--la:360deg}}
+/* em destaque: brilho mais forte, gira mais rápido e botão verde */
+.card.featured{box-shadow:0 0 36px -10px rgba(34,197,94,.45);animation-duration:4.5s}
 .card.featured .c-go{background:var(--green);border-color:var(--green);color:#0A0A0A}
 
 .foot{margin-top:34px;text-align:center;font-size:12.5px;color:var(--faint)}
@@ -69,4 +72,6 @@ h1{margin-top:20px;font:700 27px/1.15 var(--font-display);letter-spacing:-.02em;
 /* aparecer em sequência */
 .js .reveal{opacity:0;transform:translateY(14px);animation:in .6s cubic-bezier(.22,1,.36,1) forwards;animation-delay:var(--d,0s)}
 @keyframes in{to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.js .reveal{opacity:1;transform:none;animation:none}.ava-ring,.card.featured{animation:none}}
+.js .card.reveal{animation:in .6s cubic-bezier(.22,1,.36,1) var(--d,0s) forwards,la 6s linear var(--ld,0s) infinite}
+.js .card.featured.reveal{animation:in .6s cubic-bezier(.22,1,.36,1) var(--d,0s) forwards,la 4.5s linear var(--ld,0s) infinite}
+@media(prefers-reduced-motion:reduce){.js .reveal,.js .card.reveal,.js .card.featured.reveal{opacity:1;transform:none;animation:none}.ava-ring,.card{animation:none}}

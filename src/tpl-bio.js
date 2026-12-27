@@ -19,7 +19,7 @@ export const BIO_ICONS = {
 const ARROW = S('<path d="M7 17 17 7"/><path d="M8 7h9v9"/>');
 const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
-const V = 1; // aumente a cada mudança em /static/bio/
+const V = 2; // aumente a cada mudança em /static/bio/
 
 export const BIO_DEFAULT = {
   template: 'bio',
@@ -68,7 +68,7 @@ export function makeBio(H) {
       const isWa = /wa\.me|whatsapp/i.test(href);
       const img = safeUrl(x.image);
       const media = img ? `<span class="c-img"><img src="${e(img)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="c-ic">${S(BIO_ICONS[x.icon] || BIO_ICONS.link)}</span>`;
-      return `<a class="card${x.featured ? ' featured' : ''} reveal" style="--d:${(0.12 + i * 0.07).toFixed(2)}s" href="${e(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''} data-track="${isWa ? 'whatsapp' : 'service'}" data-label="${e('Bio · ' + x.title)}">
+      return `<a class="card${x.featured ? ' featured' : ''} reveal" style="--d:${(0.12 + i * 0.07).toFixed(2)}s;--ld:${(-i * 1.7).toFixed(1)}s" href="${e(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener"' : ''} data-track="${isWa ? 'whatsapp' : 'service'}" data-label="${e('Bio · ' + x.title)}">
       ${media}
       <span class="c-txt"><span class="c-top"><strong>${e(x.title)}</strong>${x.tag ? `<em class="c-tag">${e(x.tag)}</em>` : ''}</span>${x.desc ? `<small>${rich(x.desc)}</small>` : ''}</span>
       <span class="c-go">${isWa ? WA : ARROW}</span>
