@@ -1497,6 +1497,8 @@
 
   /* ---------- Prévias para clientes (demonstração personalizada) ---------- */
   async function pagePrevias() {
+    // marca este aparelho como seu: quando você abrir uma prévia nele, não conta como se fosse a cliente
+    try { localStorage.setItem('ss_seller', '1'); } catch (_) {}
     const box = h('div', { class: 'pvs' }); layout(box);
     if (!S.me.master) { box.append(h('p', {}, 'Disponível só na conta principal.')); return; }
     box.append(topline('Prévias para clientes', 'Mostre a página com o nome da pessoa antes de ela fechar. Nada é criado até ela aceitar.', h('a', { class: 'btn btn-line', href: '/mensagens' }, icon(IC.chat, 16), 'Mensagens prontas')));
@@ -1568,7 +1570,7 @@
             (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
             dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
             dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
-              : dm.views ? h('span', { class: 'pill novo' }, `Ela abriu ${dm.views}x · última ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
+              : dm.views ? h('span', { class: 'pill novo' }, `Aberta em ${dm.views} ${dm.views > 1 ? 'aparelhos' : 'aparelho'} · última vez ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
           h('div', { class: 'pvs-act' },
             h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 14), 'Copiar'),
             h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 14), 'Ver'),

@@ -2,6 +2,7 @@
    Preencha nome, negócio e link da prévia: as mensagens já saem personalizadas para copiar ou mandar no WhatsApp. */
 (function () {
   'use strict';
+  try { localStorage.setItem('ss_seller', '1'); } catch (_) {}
   const DEFAULT = [
     { t: "Primeiro contato (com a prévia pronta)", q: "Funciona melhor: ela já vê o nome dela. Gere a prévia na aba Prévias do painel.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *[nome do negócio]*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n[link da prévia]\n\nMe conta o que achou?" },
     { t: "Primeiro contato (sem prévia)", q: "Para sentir o interesse antes de montar a prévia.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi que vocês marcam horário pelo WhatsApp e imagino que responder todo mundo tome bastante tempo.\n\nMontei um sistema em que:\n📅 a cliente vê os horários livres e marca sozinha\n📲 você acompanha tudo num painel no celular\n\nPosso te mandar uma prévia com o nome do *[nome do negócio]* para você ver como fica?" },
@@ -116,7 +117,7 @@
           h('button', { type: 'button', class: 'm-pb', onclick: () => { F.nome = p.nome || ''; F.negocio = p.negocio || ''; F.link = p.link || ''; F.wa = p.wa || ''; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
             h('b', null, p.nome || p.negocio || 'Sem nome'), p.negocio && p.nome ? h('span', null, p.negocio) : null,
             h('small', null, p.last ? 'Última: ' + p.last + ' · ' + whenTxt(p.at) : 'Salva ' + whenTxt(p.at)),
-            (() => { const d = p.code && demos[p.code]; if (!d) return null; return d.converted_slug ? h('em', { class: 'pv ok' }, 'Virou cliente') : d.views ? h('em', { class: 'pv seen' }, 'Abriu a prévia ' + d.views + 'x') : h('em', { class: 'pv' }, 'Ainda não abriu a prévia'); })()),
+            (() => { const d = p.code && demos[p.code]; if (!d) return null; return d.converted_slug ? h('em', { class: 'pv ok' }, 'Virou cliente') : d.views ? h('em', { class: 'pv seen' }, 'Abriu a prévia' + (d.views > 1 ? ' (' + d.views + ' aparelhos)' : '')) : h('em', { class: 'pv' }, 'Ainda não abriu a prévia'); })()),
           h('button', { type: 'button', class: 'm-px', 'aria-label': 'Apagar ' + (p.nome || p.negocio), onclick: () => { if (!confirm('Apagar ' + (p.nome || p.negocio) + ' da lista?')) return; people.splice(people.indexOf(p), 1); savePeople('Apagada'); paintPeople(); } }, '×'))))
           : h('p', { class: 'm-pempty' }, 'Ninguém salvo ainda. Preencha os dados e toque em "Salvar pessoa". Quem você copiar ou mandar mensagem entra aqui sozinho.'));
     };

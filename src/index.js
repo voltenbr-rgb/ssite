@@ -222,9 +222,7 @@ async function saveContact(env, accountId, c) {
 async function serveDemo(env, request, url, code) {
   const d = await loadDemo(env, code);
   if (!d) return html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><p style="font-family:system-ui;padding:24px">Essa prévia não existe mais.</p>', 404);
-  // conta a visita (menos quando quem abre é o próprio vendedor logado)
-  const ctx = await currentCtx(env, request).catch(() => null);
-  if (!ctx || ctx.account.id !== d.demo.account_id) await env.DB.prepare("UPDATE demos SET views = views + 1, last_view = datetime('now') WHERE code = ?").bind(code).run();
+  // a abertura é contada pela própria página (só gente de verdade, uma vez por aparelho): ver /api/previa/<código>/visto
   const fake = { ...d.base, id: 0, slug: 'previa-' + code, business_name: d.demo.name, whatsapp: d.wa };
   let doc = renderPage(fake, d.cfg, { preview: true });
   const seller = String(d.seller.owner_name || '').trim().split(/\s+/)[0];
@@ -266,6 +264,19 @@ async function api(request, env, url) {
     if (!bt || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('Dados inválidos.');
     const { t, c } = bt;
     return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
+  }
+  // Prévia aberta por uma pessoa de verdade (o WhatsApp e outros robôs que montam a prévia do link não rodam o script)
+  const pvv = p.match(/^\/api\/previa\/([a-z0-9]{6,12})\/visto$/);
+  if (pvv && m === 'POST') {
+    const ua = request.headers.get('user-agent') || '';
+    if (/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord/i.test(ua)) return json({ ok: true });
+    const demo = await env.DB.prepare('SELECT account_id FROM demos WHERE code = ?').bind(pvv[1]).first();
+    if (!demo) return json({ ok: true });
+    const ctx = await currentCtx(env, request).catch(() => null);
+    if (ctx && ctx.account.id === demo.account_id) return json({ ok: true, seller: true });
+    const d = await body(request);
+    await env.DB.prepare(d.first ? "UPDATE demos SET views = views + 1, last_view = datetime('now') WHERE code = ?" : "UPDATE demos SET last_view = datetime('now') WHERE code = ?").bind(pvv[1]).run();
+    return json({ ok: true });
   }
   // Prévia: cor que a cliente escolheu ao experimentar (fica anotada para o Erick e vale ao criar a conta)
   const pc = p.match(/^\/api\/previa\/([a-z0-9]{6,12})\/cor$/);
@@ -1021,7 +1032,7 @@ export default {
         const ctx = await currentCtx(env, request).catch(() => null);
         if (!ctx) return Response.redirect(new URL('/entrar?next=/mensagens', url).toString(), 302);
         if (!isMasterId(env, ctx.account.id)) return Response.redirect(new URL('/painel', url).toString(), 302);
-        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=4" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
+        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=5" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
       }
       if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });

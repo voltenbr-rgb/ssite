@@ -88,6 +88,23 @@ export function demoBanner(demo, root, whatsapp, seller) {
     });
   }
   window.addEventListener('load', function(){ tag(); setTimeout(tag, 1500); });
+  // conta a abertura: só depois de 3 s com a página na tela, uma vez por aparelho (e não conta o aparelho do vendedor)
+  (function(){
+    var k = 'ss_pv_${esc(demo.code)}', seller = false;
+    try { seller = localStorage.getItem('ss_seller') === '1'; } catch (e) {}
+    if (seller) return;
+    var t = null;
+    function go(){
+      if (document.visibilityState !== 'visible' || t) return;
+      t = setTimeout(function(){
+        var last = 0; try { last = Number(localStorage.getItem(k)) || 0; } catch (e) {}
+        if (last && Date.now() - last < 30 * 60 * 1000) return;
+        try { localStorage.setItem(k, String(Date.now())); } catch (e) {}
+        fetch('/api/previa/${esc(demo.code)}/visto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ first: !last }), keepalive: true }).catch(function(){});
+      }, 3000);
+    }
+    go(); document.addEventListener('visibilitychange', go);
+  })();
   // experimentar cores
   var box = document.getElementById('ssdColors'), btn = box.querySelector('.ssd-cbtn'), pal = box.querySelector('.ssd-pal');
   btn.addEventListener('click', function(){ pal.hidden = !pal.hidden; btn.setAttribute('aria-expanded', String(!pal.hidden)); });
