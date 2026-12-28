@@ -22,7 +22,7 @@
   ];
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $('#app');
-  let list = [], saveT = null, people = [], pSaveT = null;
+  let list = [], saveT = null, people = [], pSaveT = null, demos = {};
   const F = { nome: '', negocio: '', link: '', wa: '' };
   try { Object.assign(F, JSON.parse(sessionStorage.getItem('msgF') || '{}')); } catch (_) {}
   // vindo da aba Prévias: /mensagens?nome=…&negocio=…&link=…&wa=…
@@ -114,7 +114,8 @@
         people.length ? h('div', { class: 'm-plist' }, shown.map((p) => h('div', { class: 'm-p' + (keyOf(p) === k ? ' on' : '') },
           h('button', { type: 'button', class: 'm-pb', onclick: () => { F.nome = p.nome || ''; F.negocio = p.negocio || ''; F.link = p.link || ''; F.wa = p.wa || ''; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
             h('b', null, p.nome || p.negocio || 'Sem nome'), p.negocio && p.nome ? h('span', null, p.negocio) : null,
-            h('small', null, p.last ? 'Última: ' + p.last + ' · ' + whenTxt(p.at) : 'Salva ' + whenTxt(p.at))),
+            h('small', null, p.last ? 'Última: ' + p.last + ' · ' + whenTxt(p.at) : 'Salva ' + whenTxt(p.at)),
+            (() => { const d = p.code && demos[p.code]; if (!d) return null; return d.converted_slug ? h('em', { class: 'pv ok' }, 'Virou cliente') : d.views ? h('em', { class: 'pv seen' }, 'Abriu a prévia ' + d.views + 'x') : h('em', { class: 'pv' }, 'Ainda não abriu a prévia'); })()),
           h('button', { type: 'button', class: 'm-px', 'aria-label': 'Apagar ' + (p.nome || p.negocio), onclick: () => { if (!confirm('Apagar ' + (p.nome || p.negocio) + ' da lista?')) return; people.splice(people.indexOf(p), 1); savePeople('Apagada'); paintPeople(); } }, '×'))))
           : h('p', { class: 'm-pempty' }, 'Ninguém salvo ainda. Preencha os dados e toque em "Salvar pessoa". Quem você copiar ou mandar mensagem entra aqui sozinho.'));
     };
@@ -132,6 +133,7 @@
   }
   let peopleBox = null, paintPeople = () => {}, searchTxt = '';
 
+  fetch('/api/demos').then((r) => r.json()).then((j) => { (j.demos || []).forEach((d) => (demos[d.code] = d)); paintPeople(); }).catch(() => {});
   Promise.all([api('GET'), api('GET', null, 'contatos').catch(() => ({ data: [] }))]).then(([j, c]) => {
     list = Array.isArray(j.data) && j.data.length ? j.data : JSON.parse(JSON.stringify(DEFAULT));
     people = Array.isArray(c.data) ? c.data : [];

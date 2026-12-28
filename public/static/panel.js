@@ -1519,6 +1519,7 @@
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
       const wa = String(dm.wa || '').replace(/\D/g, '');
       return h('div', { class: 'card pvs-new' },
+        dm.saved ? h('p', { class: 'pvs-saved' }, icon(IC.list, 15), 'A ' + (dm.person || dm.name) + ' já está na lista das Mensagens prontas, com o link da prévia.') : null,
         h('div', { class: 'pvs-new-h' }, h('b', {}, 'Prévia pronta: ' + dm.name), h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 15), 'Ver a prévia')),
         h('div', { class: 'ag-lk' }, h('input', { type: 'text', readonly: true, value: urlOf(dm.code), class: 'ag-lk-url', onclick: (e) => e.target.select(), 'aria-label': 'Link da prévia' }),
           h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
@@ -1538,9 +1539,9 @@
       e.preventDefault();
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
       try {
-        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme }) });
+        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme, wa: fWa.value }) });
         S.pvCity = fCity.value;
-        result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value }));
+        result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value, saved: true }));
         fName.value = ''; fPerson.value = ''; fWa.value = ''; paintAddr();
         result.scrollIntoView({ behavior: 'smooth', block: 'start' });
         drawList();
@@ -1558,18 +1559,21 @@
     const listBox = h('section', {});
     box.append(form, result, listBox);
     async function drawList() {
-      try { data = await api('/api/demos'); } catch (_) { return; }
+      let people = [];
+      try { [data, people] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => [])]); } catch (_) { return; }
+      const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
       if (!data.demos.length) { listBox.replaceChildren(); return; }
       listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
         h('div', { class: 'pvs-list' }, data.demos.map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
+            (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
             dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
             dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
               : dm.views ? h('span', { class: 'pill novo' }, `Ela abriu ${dm.views}x · última ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
           h('div', { class: 'pvs-act' },
             h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 14), 'Copiar'),
             h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 14), 'Ver'),
-            h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { result.replaceChildren(shareBox(dm)); result.scrollIntoView({ behavior: 'smooth' }); } }, icon(IC.chat, 14), 'Mensagem'),
+            h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || lastOf(dm)?.nome || '', negocio: dm.name, link: urlOf(dm.code), wa: lastOf(dm)?.wa || '' }) }, icon(IC.chat, 14), 'Mensagens'),
             dm.converted_slug ? null : h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => convertDialog(dm) }, icon(IC.plus, 14), 'Criar conta'),
             h('button', { type: 'button', class: 'btn btn-line btn-sm', 'aria-label': 'Apagar prévia de ' + dm.name, onclick: async () => { if (!confirm('Apagar a prévia de ' + dm.name + '?')) return; try { await api('/api/demos/' + dm.code, { method: 'DELETE' }); drawList(); } catch (x) { toast(x.message, true); } } }, icon(IC.trash, 14)))))));
     }

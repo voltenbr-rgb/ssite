@@ -204,6 +204,21 @@ async function loadDemo(env, code) {
   const wa = String(seller.whatsapp || '').replace(/\D/g, '');
   return { demo: d, base, seller, wa, cfg: demoConfig(JSON.parse(base.config), base, d, wa) };
 }
+// Lista de pessoas das Mensagens prontas (account_notes 'contatos'): junta pelo WhatsApp ou pelo nome + negócio
+async function saveContact(env, accountId, c) {
+  const row = await env.DB.prepare("SELECT data FROM account_notes WHERE account_id = ? AND key = 'contatos'").bind(accountId).first();
+  let list = []; try { list = row ? JSON.parse(row.data) || [] : []; } catch (_) {}
+  if (!Array.isArray(list)) list = [];
+  const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const keyOf = (p) => String(p.wa || '').replace(/\D/g, '').slice(-9) || norm(p.nome) + '|' + norm(p.negocio);
+  const now = new Date().toISOString();
+  let p = list.find((x) => keyOf(x) === keyOf(c)) || list.find((x) => norm(x.negocio) === norm(c.negocio) && norm(c.negocio));
+  if (!p) { p = { created: now }; list.unshift(p); }
+  Object.assign(p, { nome: c.nome || p.nome || '', negocio: c.negocio || p.negocio || '', link: c.link || p.link || '', wa: c.wa || p.wa || '', code: c.code || p.code, at: now });
+  list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (list.length > 200) list.length = 200;
+  await env.DB.prepare("INSERT INTO account_notes (account_id, key, data, updated_at) VALUES (?, 'contatos', ?, datetime('now')) ON CONFLICT(account_id, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(accountId, JSON.stringify(list)).run();
+}
 async function serveDemo(env, request, url, code) {
   const d = await loadDemo(env, code);
   if (!d) return html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><p style="font-family:system-ui;padding:24px">Essa prévia não existe mais.</p>', 404);
@@ -485,7 +500,10 @@ async function api(request, env, url) {
       if ((n?.n || 0) >= 500) return err('Muitas prévias. Apague algumas antigas.');
       const code = randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).padEnd(8, 'x');
       await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person, theme) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null, theme).run();
-      return json({ ok: true, code });
+      // a pessoa já entra na lista das Mensagens prontas, com o link da prévia
+      const link = (rootDomain(env) ? 'https://' + rootDomain(env) : url.origin) + '/previa/' + code;
+      await saveContact(env, acc.id, { nome: person, negocio: name, link, wa: String(d.wa || '').replace(/[^\d() +-]/g, '').slice(0, 20), code }).catch(() => {});
+      return json({ ok: true, code, link });
     }
     const dm = p.match(/^\/api\/demos\/([a-z0-9]{6,12})(\/converter)?$/);
     if (dm && m === 'DELETE' && !dm[2]) {
@@ -1003,7 +1021,7 @@ export default {
         const ctx = await currentCtx(env, request).catch(() => null);
         if (!ctx) return Response.redirect(new URL('/entrar?next=/mensagens', url).toString(), 302);
         if (!isMasterId(env, ctx.account.id)) return Response.redirect(new URL('/painel', url).toString(), 302);
-        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=2"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=2" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
+        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=3" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
       }
       if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });
