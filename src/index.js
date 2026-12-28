@@ -447,6 +447,18 @@ async function api(request, env, url) {
     return json({ ok: true, id: res.id, slug });
   }
 
+  // ---- Anotações da conta (ex.: mensagens prontas) ----
+  const nk = p.match(/^\/api\/notas\/([a-z0-9-]{2,40})$/);
+  if (nk) {
+    if (m === 'GET') { const r = await env.DB.prepare('SELECT data FROM account_notes WHERE account_id = ? AND key = ?').bind(acc.id, nk[1]).first(); return json({ data: r ? JSON.parse(r.data) : null }); }
+    if (m === 'PUT') {
+      const d = await body(request);
+      const txt = JSON.stringify(d.data ?? null);
+      if (txt.length > 100000) return err('Texto grande demais.');
+      await env.DB.prepare("INSERT INTO account_notes (account_id, key, data, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(account_id, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(acc.id, nk[1], txt).run();
+      return json({ ok: true });
+    }
+  }
   // ---- Demonstrações personalizadas (só contas master) ----
   if (p.startsWith('/api/demos')) {
     if (!isMasterId(env, acc.id)) return err('Disponível só na conta principal do S-Site.', 403);
@@ -978,6 +990,13 @@ export default {
       }
       if (p === '/cadastro') return html(signupPage({ brand: B, segments: SEGMENTS, trialDays: TRIAL_DAYS, root, templates: templateList() }));
       if (p === '/entrar') return html(loginPage({ brand: B }));
+      // Mensagens prontas de prospecção (só a conta principal do S-Site)
+      if (p === '/mensagens' || p === '/mensagens/') {
+        const ctx = await currentCtx(env, request).catch(() => null);
+        if (!ctx) return Response.redirect(new URL('/entrar?next=/mensagens', url).toString(), 302);
+        if (!isMasterId(env, ctx.account.id)) return Response.redirect(new URL('/painel', url).toString(), 302);
+        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=1"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=1" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
+      }
       if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });
       if (p === '/admin') return html(appShell({ brand: B, kind: 'admin' }), 200, { 'Cache-Control': 'no-store' });

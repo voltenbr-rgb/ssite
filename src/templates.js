@@ -316,7 +316,7 @@ ${logo(brand)}
 </form>
 </div>
 <p class="auth-foot">© ${year} ${e(brand)}. Todos os direitos reservados.</p>
-</main>`, { scripts: '<script src="/static/auth.js" defer></script>' });
+</main>`, { scripts: '<script src="/static/auth.js?v=2" defer></script>' });
 }
 
 export function loginPage({ brand }) {
@@ -334,7 +334,7 @@ ${logo(brand)}
 </form>
 </div>
 <p class="auth-foot">© ${new Date().getFullYear()} ${e(brand)}. Todos os direitos reservados.</p>
-</main>`, { scripts: '<script src="/static/auth.js" defer></script>' });
+</main>`, { scripts: '<script src="/static/auth.js?v=2" defer></script>' });
 }
 
 export function appShell({ brand, kind }) {

@@ -1499,7 +1499,7 @@
   async function pagePrevias() {
     const box = h('div', { class: 'pvs' }); layout(box);
     if (!S.me.master) { box.append(h('p', {}, 'Disponível só na conta principal.')); return; }
-    box.append(topline('Prévias para clientes', 'Mostre a página com o nome da pessoa antes de ela fechar. Nada é criado até ela aceitar.'));
+    box.append(topline('Prévias para clientes', 'Mostre a página com o nome da pessoa antes de ela fechar. Nada é criado até ela aceitar.', h('a', { class: 'btn btn-line', href: '/mensagens' }, icon(IC.chat, 16), 'Mensagens prontas')));
     let data;
     try { data = await api('/api/demos'); } catch (e) { box.append(h('p', {}, e.message)); return; }
     const urlOf = (code) => location.origin.replace(/\/\/(app|www)\./, '//') + '/previa/' + code;

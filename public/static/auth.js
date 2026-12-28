@@ -3,6 +3,8 @@
   const post = (url, data) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
     .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Algo deu errado. Tente de novo.'); return j; });
 
+  // depois de entrar, volta para a página pedida (ex.: /entrar?next=/mensagens)
+  const nextUrl = (() => { const n = new URLSearchParams(location.search).get('next') || ''; return /^\/[a-z0-9/_-]*$/i.test(n) && !n.startsWith('//') ? n : '/painel'; })();
   const login = document.getElementById('login');
   if (login) login.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -13,7 +15,7 @@
     try {
       const r = await post('/api/login', d);
       if (r && r.pages && r.pages.length > 1) return choosePage(r.pages);
-      location.href = '/painel';
+      location.href = nextUrl;
     }
     catch (x) { err.textContent = x.message; btn.disabled = false; }
   });
@@ -36,7 +38,7 @@
         box.querySelectorAll('button').forEach((x) => (x.disabled = true));
         b.classList.add('busy');
         try { await post('/api/pages/switch', { id: pg.id }); } catch (_) {}
-        location.href = '/painel';
+        location.href = nextUrl;
       });
       box.append(b);
     });
