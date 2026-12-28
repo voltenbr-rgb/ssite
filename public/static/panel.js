@@ -1524,6 +1524,7 @@
           h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
         h('label', { class: 'pvs-l' }, 'Mensagem pronta (pode mudar)'), msg,
         h('div', { class: 'row', style: 'gap:8px' },
+          h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code), wa: dm.wa || '' }) }, icon(IC.list, 15), 'Abrir nas Mensagens'),
           h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open((wa.length >= 10 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : 'https://wa.me/') + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), wa.length >= 10 ? 'Enviar pelo WhatsApp dela' : 'Enviar pelo WhatsApp')));
     };
     const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });

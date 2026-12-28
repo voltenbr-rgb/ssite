@@ -22,9 +22,12 @@
   ];
   const $ = (s, r) => (r || document).querySelector(s);
   const app = $('#app');
-  let list = [], saveT = null;
+  let list = [], saveT = null, people = [], pSaveT = null;
   const F = { nome: '', negocio: '', link: '', wa: '' };
   try { Object.assign(F, JSON.parse(sessionStorage.getItem('msgF') || '{}')); } catch (_) {}
+  // vindo da aba Prévias: /mensagens?nome=…&negocio=…&link=…&wa=…
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('nome') || qs.get('negocio')) { ['nome', 'negocio', 'link', 'wa'].forEach((k) => (F[k] = (qs.get(k) || '').slice(0, 200))); history.replaceState(null, '', '/mensagens'); }
 
   function h(tag, attrs, ...kids) {
     const el = document.createElement(tag);
@@ -35,13 +38,36 @@
   const toast = (t) => { const x = h('div', { class: 'toast', role: 'status' }, t); document.body.append(x); setTimeout(() => x.remove(), 2200); };
   const fill = (m) => m.replace(/\[nome do negócio\]/gi, F.negocio || '[nome do negócio]').replace(/\[link da prévia\]/gi, F.link || '[link da prévia]').replace(/\[nome\]/gi, F.nome || '[nome]');
   const waNum = () => { const d = F.wa.replace(/\D/g, ''); return d.length >= 10 ? (d.startsWith('55') ? d : '55' + d) : ''; };
-  async function api(method, body) {
-    const r = await fetch('/api/notas/mensagens', { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  async function api(method, body, key) {
+    const r = await fetch('/api/notas/' + (key || 'mensagens'), { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 401) { location.href = '/entrar?next=/mensagens'; throw new Error('login'); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || 'Algo deu errado.');
     return j;
   }
+  /* ---------- pessoas (histórico de quem você chamou) ---------- */
+  const norm = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const keyOf = (p) => (p.wa || '').replace(/\D/g, '').slice(-9) || norm(p.nome) + '|' + norm(p.negocio);
+  const savePeople = (msg) => { clearTimeout(pSaveT); pSaveT = setTimeout(() => api('PUT', { data: people }, 'contatos').then(() => { if (msg) toast(msg); }).catch((e) => toast(e.message)), 300); };
+  function upsertPerson(last) {
+    if (!F.nome.trim() && !F.negocio.trim()) return false;
+    const now = new Date().toISOString();
+    const k = keyOf(F);
+    let p = people.find((x) => keyOf(x) === k);
+    if (!p) { p = { created: now }; people.unshift(p); }
+    Object.assign(p, { nome: F.nome.trim(), negocio: F.negocio.trim(), link: F.link.trim(), wa: F.wa.trim(), at: now });
+    if (last) p.last = last;
+    people.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    if (people.length > 200) people.length = 200;
+    return true;
+  }
+  const whenTxt = (iso) => {
+    if (!iso) return '';
+    const d = new Date(iso), now = new Date();
+    const day = (x) => x.toLocaleDateString('pt-BR', { timeZone: 'America/Campo_Grande' });
+    const y = new Date(now.getTime() - 86400000);
+    return day(d) === day(now) ? 'hoje' : day(d) === day(y) ? 'ontem' : d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Campo_Grande' });
+  };
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => api('PUT', { data: list }).then(() => toast('Salvo')).catch((e) => toast(e.message)), 400); };
 
   function card(it, i) {
@@ -67,8 +93,8 @@
     }
     const wa = waNum();
     c.append(body, h('div', { class: 'm-act' },
-      h('button', { class: 'b main', onclick: async () => { const tx = fill(it.m); try { await navigator.clipboard.writeText(tx); } catch (_) { const ta = h('textarea'); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast('Copiado! Cole no WhatsApp ou no Instagram.'); } }, 'Copiar'),
-      h('a', { class: 'b wa', href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(fill(it.m)), target: '_blank', rel: 'noopener' }, wa ? 'Enviar para ela no WhatsApp' : 'Encaminhar no WhatsApp'),
+      h('button', { class: 'b main', onclick: async () => { if (upsertPerson(it.t)) { savePeople(); paintPeople(); } const tx = fill(it.m); try { await navigator.clipboard.writeText(tx); } catch (_) { const ta = h('textarea'); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast('Copiado! Cole no WhatsApp ou no Instagram.'); } }, 'Copiar'),
+      h('a', { class: 'b wa', href: 'https://wa.me/' + wa + '?text=' + encodeURIComponent(fill(it.m)), target: '_blank', rel: 'noopener', onclick: () => { if (upsertPerson(it.t)) { savePeople(); paintPeople(); } } }, wa ? 'Enviar para ela no WhatsApp' : 'Encaminhar no WhatsApp'),
       h('button', { class: 'b', onclick: () => { list.forEach((x) => delete x._edit); it._edit = true; render(); } }, 'Editar')));
     return c;
   }
@@ -77,16 +103,39 @@
     const inp = (k, label, ph, mode) => { const x = h('input', { type: 'text', value: F[k], placeholder: ph, inputmode: mode || null, 'aria-label': label }); x.addEventListener('input', () => { F[k] = x.value; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} paint(); }); return h('label', null, label, x); };
     const cards = h('div', { class: 'm-list' });
     const paint = () => cards.replaceChildren(...list.map(card));
+    peopleBox = h('section', { class: 'm-people' });
+    paintPeople = () => {
+      const q = norm(searchTxt);
+      const shown = people.filter((p) => !q || norm(p.nome + ' ' + p.negocio).includes(q));
+      const k = keyOf(F);
+      peopleBox.replaceChildren(
+        h('div', { class: 'm-ph' }, h('h2', null, 'Pessoas ', h('small', null, people.length ? '(' + people.length + ')' : '')),
+          people.length > 6 ? (() => { const x = h('input', { type: 'search', placeholder: 'Procurar…', value: searchTxt, 'aria-label': 'Procurar pessoa' }); x.addEventListener('input', () => { searchTxt = x.value; paintPeople(); setTimeout(() => { const y = peopleBox.querySelector('input[type=search]'); if (y) { y.focus(); y.setSelectionRange(y.value.length, y.value.length); } }, 0); }); return x; })() : null),
+        people.length ? h('div', { class: 'm-plist' }, shown.map((p) => h('div', { class: 'm-p' + (keyOf(p) === k ? ' on' : '') },
+          h('button', { type: 'button', class: 'm-pb', onclick: () => { F.nome = p.nome || ''; F.negocio = p.negocio || ''; F.link = p.link || ''; F.wa = p.wa || ''; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
+            h('b', null, p.nome || p.negocio || 'Sem nome'), p.negocio && p.nome ? h('span', null, p.negocio) : null,
+            h('small', null, p.last ? 'Última: ' + p.last + ' · ' + whenTxt(p.at) : 'Salva ' + whenTxt(p.at))),
+          h('button', { type: 'button', class: 'm-px', 'aria-label': 'Apagar ' + (p.nome || p.negocio), onclick: () => { if (!confirm('Apagar ' + (p.nome || p.negocio) + ' da lista?')) return; people.splice(people.indexOf(p), 1); savePeople('Apagada'); paintPeople(); } }, '×'))))
+          : h('p', { class: 'm-pempty' }, 'Ninguém salvo ainda. Preencha os dados e toque em "Salvar pessoa". Quem você copiar ou mandar mensagem entra aqui sozinho.'));
+    };
     app.replaceChildren(
       h('header', { class: 'm-top' }, h('div', null, h('h1', null, 'Mensagens prontas'), h('p', null, 'Preencha os dados da pessoa e as mensagens já saem personalizadas. Toque em Copiar ou mande direto no WhatsApp.')), h('a', { class: 'b', href: '/painel#previas' }, 'Abrir Prévias')),
       h('section', { class: 'm-fill' }, inp('nome', 'Nome da pessoa', 'Ex.: Bia'), inp('negocio', 'Nome do negócio', 'Ex.: Studio Bia'), inp('link', 'Link da prévia', 'ssite.com.br/previa/…', 'url'), inp('wa', 'WhatsApp dela (opcional)', '(67) 99999-9999', 'tel'),
-        h('button', { class: 'b', onclick: () => { Object.keys(F).forEach((k) => (F[k] = '')); try { sessionStorage.removeItem('msgF'); } catch (_) {} render(); } }, 'Limpar')),
+        h('div', { class: 'm-fbtn' }, h('button', { class: 'b main', onclick: () => { if (!upsertPerson()) { toast('Preencha o nome ou o negócio.'); return; } savePeople('Pessoa salva'); paintPeople(); } }, 'Salvar pessoa'),
+          h('button', { class: 'b', onclick: () => { Object.keys(F).forEach((k) => (F[k] = '')); try { sessionStorage.removeItem('msgF'); } catch (_) {} render(); } }, 'Nova pessoa'))),
+      peopleBox,
       cards,
       h('div', { class: 'm-foot' }, h('button', { class: 'b main', onclick: () => { list.forEach((x) => delete x._edit); list.push({ t: 'Nova mensagem', q: '', m: '', _edit: true }); render(); window.scrollTo(0, document.body.scrollHeight); } }, '+ Nova mensagem'),
         h('button', { class: 'b', onclick: () => { if (!confirm('Voltar para as mensagens originais? As suas mudanças somem.')) return; list = JSON.parse(JSON.stringify(DEFAULT)); save(); render(); } }, 'Restaurar as originais')),
       h('section', { class: 'm-tips' }, h('h2', null, 'Dicas'), h('ul', null, TIPS.map((t) => h('li', null, t)))));
-    paint();
+    paint(); paintPeople();
   }
+  let peopleBox = null, paintPeople = () => {}, searchTxt = '';
 
-  api('GET').then((j) => { list = Array.isArray(j.data) && j.data.length ? j.data : JSON.parse(JSON.stringify(DEFAULT)); render(); }).catch((e) => { if (e.message !== 'login') app.replaceChildren(h('p', { class: 'm-err' }, e.message)); });
+  Promise.all([api('GET'), api('GET', null, 'contatos').catch(() => ({ data: [] }))]).then(([j, c]) => {
+    list = Array.isArray(j.data) && j.data.length ? j.data : JSON.parse(JSON.stringify(DEFAULT));
+    people = Array.isArray(c.data) ? c.data : [];
+    if (qs.get('nome') || qs.get('negocio') || F.nome) { if (qs.toString() && upsertPerson()) savePeople(); }
+    render();
+  }).catch((e) => { if (e.message !== 'login') app.replaceChildren(h('p', { class: 'm-err' }, e.message)); });
 })();
