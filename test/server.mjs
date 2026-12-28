@@ -22,6 +22,7 @@ db.exec(readFileSync(root + 'migrations/0012_agenda.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0013_preco.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0014_demos.sql', 'utf8'));
 db.exec(readFileSync(root + 'migrations/0015_notas.sql', 'utf8'));
+db.exec(readFileSync(root + 'migrations/0016_demo_cor.sql', 'utf8'));
 if (process.env.SEED_SQL) db.exec(readFileSync(process.env.SEED_SQL, 'utf8')); // dados extras só para testes
 
 class Stmt {

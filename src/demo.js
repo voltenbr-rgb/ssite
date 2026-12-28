@@ -5,6 +5,16 @@
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const jsonStr = (s) => JSON.stringify(String(s)).slice(1, -1);
 const replaceAll = (txt, from, to) => (from ? txt.split(from).join(to) : txt);
+// Paletas para a cliente experimentar na prévia (mesmas variáveis de cor das páginas)
+export const DEMO_THEMES = {
+  rose: { name: 'Rosé', accent: '#C98A8F', accent2: '#E6B8B5', bg: '#17110F', cream: '#F6E9E2' },
+  dourado: { name: 'Dourado', accent: '#C9A24A', accent2: '#E3C27A', bg: '#0E0C0A', cream: '#F1E6CF' },
+  lilas: { name: 'Lilás', accent: '#A98BD6', accent2: '#CDB8F0', bg: '#120F18', cream: '#EEE8F8' },
+  vermelho: { name: 'Vermelho', accent: '#D2394A', accent2: '#F08A94', bg: '#140C0D', cream: '#F7E6E7' },
+  verde: { name: 'Verde', accent: '#4FAF8A', accent2: '#8FD6B8', bg: '#0C1311', cream: '#E5F3EC' },
+  azul: { name: 'Azul', accent: '#5B8DEF', accent2: '#9CBBF7', bg: '#0C1018', cream: '#E6EDFB' },
+  pink: { name: 'Pink', accent: '#E2459B', accent2: '#F39BCB', bg: '#150A11', cream: '#FBE7F2' },
+};
 export const demoSlug = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30) || 'seunegocio';
 
 /** Config da página modelo com o nome (e a cidade) do possível cliente. */
@@ -28,15 +38,69 @@ export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
   c.contact = { ...(c.contact || {}), whatsapp, instagram: '' };
   if (c.booking) { delete c.booking.whatsapp; if (c.booking.carta) delete c.booking.carta.theme; }
   delete c.domain;
+  const th = DEMO_THEMES[demo.theme];
+  if (th) c.theme = { ...(c.theme || {}), accent: th.accent, accent2: th.accent2, bg: th.bg, cream: th.cream };
   return c;
 }
 
-/** Faixa no topo da prévia, com o endereço como ficaria e o botão "Quero a minha". */
+/** Faixa no topo da prévia, aviso nas fotos ("aqui entram as suas fotos") e botão para experimentar cores. */
 export function demoBanner(demo, root, whatsapp, seller) {
   const addr = `${demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
-  return `<div class="ssdemo" role="note" style="position:relative;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 12px;padding:9px 14px;background:#111;color:#fff;font:500 13px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center">
-<span>Prévia da página <b>${esc(demo.name)}</b> · <span style="color:#CDF56A">${esc(addr)}</span></span>
-<a href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="background:#CDF56A;color:#111;border-radius:999px;padding:6px 14px;font-weight:700;text-decoration:none;white-space:nowrap">Quero a minha</a>
-</div>`;
+  const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
+  return `<div class="ssdemo" role="note">
+<span>Prévia da página <b>${esc(demo.name)}</b> · <span class="ssd-addr">${esc(addr)}</span></span>
+<span class="ssd-sub">As fotos são de demonstração: na sua página entram as suas fotos.</span>
+<a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
+</div>
+<div class="ssd-colors" id="ssdColors">
+<button type="button" class="ssd-cbtn" aria-expanded="false" aria-controls="ssdPal"><span class="ssd-dots" aria-hidden="true">${themes.slice(0, 4).map((t) => `<i style="background:${t.accent}"></i>`).join('')}</span>Escolher cores</button>
+<div class="ssd-pal" id="ssdPal" hidden><p>Toque para ver a página com outra cor:</p><div class="ssd-sw">${themes.map((t) => `<button type="button" data-k="${t.k}" data-a="${t.accent}" data-a2="${t.accent2}" data-bg="${t.bg}" data-c="${t.cream}" aria-pressed="${demo.theme === t.k}"><i style="background:linear-gradient(135deg,${t.accent} 50%,${t.bg} 50%)"></i>${esc(t.name)}</button>`).join('')}</div><small>A cor final você escolhe junto com o ${esc(seller || 'atendente')}, do jeito que quiser.</small></div>
+</div>
+<style>
+.ssdemo{position:relative;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;padding:9px 14px;background:#111;color:#fff;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+.ssdemo b{font-weight:700}.ssd-addr{color:#CDF56A}
+.ssd-sub{flex-basis:100%;order:3;color:#bbb;font-size:12px}
+.ssd-want{background:#CDF56A;color:#111!important;border-radius:999px;padding:6px 14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.ssd-colors{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483001;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
+.ssd-cbtn{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
+.ssd-dots{display:flex}.ssd-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #111;margin-left:-5px}.ssd-dots i:first-child{margin-left:0}
+.ssd-pal{position:absolute;left:0;bottom:52px;width:min(300px,calc(100vw - 24px));background:#fff;color:#111;border-radius:18px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.ssd-pal p{margin:0 0 10px;font-weight:600}.ssd-pal small{display:block;margin-top:10px;color:#666;font-size:12px}
+.ssd-sw{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.ssd-sw button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid #e3e3e3;background:#fff;color:#111;font:600 13px system-ui,sans-serif;cursor:pointer;text-align:left}
+.ssd-sw button[aria-pressed="true"]{border-color:#111;box-shadow:0 0 0 2px #CDF56A}
+.ssd-sw i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.ssd-photo{position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 16px);background:rgba(17,17,17,.78);color:#fff;font:600 11px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;padding:5px 9px;border-radius:999px;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+</style>
+<script>
+(function(){
+  // aviso em cada foto grande: é demonstração
+  function tag(){
+    document.querySelectorAll('img,video').forEach(function(el){
+      if (el.closest('.ssdemo,.ssd-colors,.bk,.bkw') || el.dataset.ssd) return;
+      var r = el.getBoundingClientRect(); if (r.width < 140 || r.height < 110) return;
+      var p = el.parentElement; if (!p) return;
+      if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+      if (p.querySelector(':scope > .ssd-photo')) { el.dataset.ssd = 1; return; }
+      var b = document.createElement('span'); b.className = 'ssd-photo'; b.textContent = 'Foto de demonstração · aqui entram as suas fotos';
+      p.appendChild(b); el.dataset.ssd = 1;
+    });
+  }
+  window.addEventListener('load', function(){ tag(); setTimeout(tag, 1500); });
+  // experimentar cores
+  var box = document.getElementById('ssdColors'), btn = box.querySelector('.ssd-cbtn'), pal = box.querySelector('.ssd-pal');
+  btn.addEventListener('click', function(){ pal.hidden = !pal.hidden; btn.setAttribute('aria-expanded', String(!pal.hidden)); });
+  box.querySelectorAll('.ssd-sw button').forEach(function(b){
+    b.addEventListener('click', function(){
+      var s = document.documentElement.style;
+      s.setProperty('--accent', b.dataset.a); s.setProperty('--accent2', b.dataset.a2); s.setProperty('--bg', b.dataset.bg); s.setProperty('--cream', b.dataset.c);
+      var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = b.dataset.bg;
+      box.querySelectorAll('.ssd-sw button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+      try { navigator.sendBeacon('/api/previa/${esc(demo.code)}/cor', new Blob([JSON.stringify({ cor: b.dataset.k })], { type: 'application/json' })); } catch (e) {}
+    });
+  });
+  document.addEventListener('click', function(e){ if (!box.contains(e.target)) { pal.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+})();
+</script>`;
 }

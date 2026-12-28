@@ -8,7 +8,7 @@ import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
 import { liveApi, livePage, isLive } from './live.js';
 import { afiliadoApi } from './afiliado.js';
-import { demoConfig, demoBanner, demoSlug } from './demo.js';
+import { demoConfig, demoBanner, demoSlug, DEMO_THEMES } from './demo.js';
 
 const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite', 'previa', 'demo', 'agendar']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
@@ -252,6 +252,14 @@ async function api(request, env, url) {
     const { t, c } = bt;
     return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
   }
+  // Prévia: cor que a cliente escolheu ao experimentar (fica anotada para o Erick e vale ao criar a conta)
+  const pc = p.match(/^\/api\/previa\/([a-z0-9]{6,12})\/cor$/);
+  if (pc && m === 'POST') {
+    const d = await body(request);
+    if (!DEMO_THEMES[d.cor]) return err('Cor inválida.');
+    await env.DB.prepare('UPDATE demos SET theme = ? WHERE code = ? AND converted_slug IS NULL').bind(d.cor, pc[1]).run();
+    return json({ ok: true });
+  }
   // Preço do anúncio do Mercado Livre (só links do Mercado Livre; com cache de 30 min)
   if (p === '/api/preco' && m === 'GET') {
     const link = String(url.searchParams.get('link') || '').slice(0, 300);
@@ -465,18 +473,18 @@ async function api(request, env, url) {
     if (p === '/api/demos' && m === 'GET') {
       const r = await env.DB.prepare('SELECT d.*, t.business_name AS base_name, t.slug AS base_slug FROM demos d LEFT JOIN tenants t ON t.id = d.base_id WHERE d.account_id = ? ORDER BY d.created_at DESC LIMIT 60').bind(acc.id).all();
       const bases = (await accountPages(env, acc)).map((x) => ({ id: x.id, slug: x.slug, name: x.business_name }));
-      return json({ demos: r.results, bases, root: rootDomain(env) || 'ssite.com.br' });
+      return json({ demos: r.results, bases, root: rootDomain(env) || 'ssite.com.br', themes: Object.fromEntries(Object.entries(DEMO_THEMES).map(([k, v]) => [k, { name: v.name, accent: v.accent, bg: v.bg }])) });
     }
     if (p === '/api/demos' && m === 'POST') {
       const d = await body(request);
-      const name = clean(d.name, 60), city = clean(d.city, 60), person = clean(d.person, 40);
+      const name = clean(d.name, 60), city = clean(d.city, 60), person = clean(d.person, 40), theme = DEMO_THEMES[d.theme] ? d.theme : null;
       if (name.length < 2) return err('Digite o nome do negócio.');
       const base = (await accountPages(env, acc)).find((x) => x.id === Number(d.base));
       if (!base) return err('Escolha a página modelo.');
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM demos WHERE account_id = ?').bind(acc.id).first();
       if ((n?.n || 0) >= 500) return err('Muitas prévias. Apague algumas antigas.');
       const code = randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).padEnd(8, 'x');
-      await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person) VALUES (?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null).run();
+      await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person, theme) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null, theme).run();
       return json({ ok: true, code });
     }
     const dm = p.match(/^\/api\/demos\/([a-z0-9]{6,12})(\/converter)?$/);

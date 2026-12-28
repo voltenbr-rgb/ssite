@@ -1527,11 +1527,17 @@
           h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open((wa.length >= 10 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : 'https://wa.me/') + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), wa.length >= 10 ? 'Enviar pelo WhatsApp dela' : 'Enviar pelo WhatsApp')));
     };
     const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });
+    let pickTheme = '';
+    const themeRow = h('div', { class: 'pvs-th', role: 'radiogroup', 'aria-label': 'Cores da prévia' });
+    const drawThemes = () => themeRow.replaceChildren(
+      h('button', { type: 'button', role: 'radio', 'aria-checked': String(!pickTheme), onclick: () => { pickTheme = ''; drawThemes(); } }, h('i', { style: 'background:linear-gradient(135deg,#fff 50%,#ddd 50%)' }), 'Da página modelo'),
+      ...Object.entries(data.themes || {}).map(([k, t]) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(pickTheme === k), onclick: () => { pickTheme = k; drawThemes(); } }, h('i', { style: `background:linear-gradient(135deg,${t.accent} 50%,${t.bg} 50%)` }), t.name)));
+    drawThemes();
     const form = h('form', { class: 'card pvs-form', onsubmit: async (e) => {
       e.preventDefault();
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
       try {
-        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value }) });
+        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme }) });
         S.pvCity = fCity.value;
         result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value }));
         fName.value = ''; fPerson.value = ''; fWa.value = ''; paintAddr();
@@ -1546,6 +1552,7 @@
         h('div', { class: 'f' }, h('label', { for: 'pvP' }, 'Nome da pessoa ', h('span', { class: 'muted' }, '(opcional)')), fPerson),
         h('div', { class: 'f' }, h('label', { for: 'pvC' }, 'Cidade'), fCity),
         h('div', { class: 'f' }, h('label', { for: 'pvW' }, 'WhatsApp dela ', h('span', { class: 'muted' }, '(opcional, para enviar direto)')), fWa)),
+      h('div', { class: 'f' }, h('span', { class: 'pvs-l' }, 'Cores'), themeRow, h('small', { class: 'muted' }, 'Na prévia ela também pode experimentar as cores. A que ela escolher aparece aqui na lista.')),
       h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));
     const listBox = h('section', {});
     box.append(form, result, listBox);
@@ -1555,6 +1562,7 @@
       listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
         h('div', { class: 'pvs-list' }, data.demos.map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
+            dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
             dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
               : dm.views ? h('span', { class: 'pill novo' }, `Ela abriu ${dm.views}x · última ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
           h('div', { class: 'pvs-act' },
