@@ -122,6 +122,11 @@ async function serveTenantPage(env, slug, embed = false, base = '', legal = null
     if (!doc) return html('<!doctype html><meta charset="utf-8"><title>Não encontrado</title><p style="font-family:system-ui">Página não encontrada.</p>', 404);
     return html(doc, 200, { 'Cache-Control': 'no-cache' });
   }
+  if (cfg.template === 'produto' && !offline && (cfg.preco?.modo || 'auto') === 'auto' && isMlLink(cfg.link)) {
+    // preço já na página quando o sistema responde rápido; se não, a página busca sozinha depois
+    const pr = await Promise.race([mlPrice(env, cfg.link), new Promise((r) => setTimeout(() => r(null), 1200))]);
+    if (pr) cfg._price = pr;
+  }
   return html(renderPage(t, cfg, { offline, embed, base }), 200, { 'Cache-Control': 'no-cache' });
 }
 
@@ -211,6 +216,13 @@ async function api(request, env, url) {
     const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
     const c = row ? JSON.parse(row.config) : {};
     return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
+  }
+  // Preço do anúncio do Mercado Livre (só links do Mercado Livre; com cache de 30 min)
+  if (p === '/api/preco' && m === 'GET') {
+    const link = String(url.searchParams.get('link') || '').slice(0, 300);
+    if (!isMlLink(link)) return err('Link inválido.');
+    const pr = await mlPrice(env, link, 4000);
+    return json(pr || { ok: false }, 200, { 'Cache-Control': 'public, max-age=300' });
   }
   // Situação de cada dia do mês (calendário do cliente): livre, lotado, fechado, feriado, bloqueado
   if (p === '/api/days' && m === 'GET') {
@@ -451,6 +463,7 @@ async function api(request, env, url) {
   if (p === '/api/page/preview' && m === 'POST') {
     const d = await body(request);
     let cfg; try { cfg = sanitizeConfig(d.config); } catch (e2) { return err(e2.message); }
+    if (cfg.template === 'produto' && (cfg.preco?.modo || 'auto') === 'auto' && isMlLink(cfg.link)) { const pr = await mlPrice(env, cfg.link, 3000); if (pr) cfg._price = pr; }
     return html(renderPage(t, cfg, { preview: true }), 200, { 'Cache-Control': 'no-store' });
   }
 
@@ -760,6 +773,30 @@ async function adminApi(request, env, url, secure) {
 /* ---------------- roteamento ---------------- */
 // Agendamentos ficam guardados por este tempo e depois são apagados sozinhos (para não ocupar espaço)
 export const BOOKING_KEEP_DAYS = 60;
+// ---- Preço do Mercado Livre (página de venda / modelo produto) ----
+// Busca no sistema de vitrine do Erick (vitrineapp, ligado à API do Mercado Livre) e guarda 30 min no cache do Cloudflare.
+const PRICE_API = 'https://vitrineapp.pages.dev/api/preco?link=';
+const ML_HOSTS = /^(?:[a-z0-9-]+\.)*(?:mercadolivre\.com(?:\.br)?|mercadolibre\.com|meli\.la|mlstatic\.com)$/i;
+export function isMlLink(u) { try { const x = new URL(u); return x.protocol === 'https:' && ML_HOSTS.test(x.hostname); } catch (_) { return false; } }
+const cut = (v, n) => String(v ?? '').trim().slice(0, n);
+export async function mlPrice(env, link, waitMs = 2500) {
+  if (!isMlLink(link)) return null;
+  const key = new Request('https://cache.ssite.com.br/preco?link=' + encodeURIComponent(link));
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  try { const hit = cache && await cache.match(key); if (hit) { const j = await hit.json(); return j.ok ? j : null; } } catch (_) {}
+  let out = { ok: false };
+  try {
+    const r = await fetch(PRICE_API + encodeURIComponent(link), { signal: AbortSignal.timeout(waitMs), headers: { accept: 'application/json' } });
+    const j = await r.json();
+    if (j && j.ok && cut(j.preco_texto, 30)) {
+      out = { ok: true, preco: cut(j.preco_texto, 30), de: cut(j.preco_de_texto, 30), desconto: Number(j.desconto) > 0 && Number(j.desconto) < 100 ? Math.round(Number(j.desconto)) : 0,
+        nota: Number(j.nota) > 0 && Number(j.nota) <= 5 ? Math.round(Number(j.nota) * 10) / 10 : 0, avaliacoes: Number(j.avaliacoes) > 0 ? Math.round(Number(j.avaliacoes)) : 0, em: new Date().toISOString() };
+    }
+  } catch (_) { /* sistema de preço fora do ar ou lento: a página segue sem preço */ }
+  try { if (cache) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${out.ok ? 1800 : 300}` } })); } catch (_) {}
+  return out.ok ? out : null;
+}
+
 export async function cleanupBookings(env) {
   // bloqueios (folga, férias) que já terminaram há mais de 60 dias
   await env.DB.prepare("DELETE FROM booking_blocks WHERE end_date < date('now', ?)").bind(`-${BOOKING_KEEP_DAYS} days`).run().catch(() => {});

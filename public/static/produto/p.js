@@ -84,4 +84,21 @@
     if (fin) new IntersectionObserver(function (en) { atEnd = en[0].isIntersecting; upd(); }, { threshold: 0.25 }).observe(fin);
     upd();
   }
+
+  /* preço do Mercado Livre: quando a página abriu sem preço, busca agora (o servidor guarda por 30 min) */
+  var pz = $$('[data-pz]');
+  if (pz.length && window.fetch) {
+    var lk = pz[0].getAttribute('data-pz-link');
+    fetch('/api/preco?link=' + encodeURIComponent(lk)).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok || !j.preco) return;
+      var money = function (v) { v = String(v || '').trim(); return !v ? '' : /^r\$/i.test(v) ? v : 'R$ ' + v; };
+      pz.forEach(function (el) {
+        var de = el.querySelector('.pz-de'), off = el.querySelector('.pz-off'), v = el.querySelector('.pz-v');
+        v.textContent = money(j.preco);
+        if (de && j.de) { de.textContent = money(j.de); de.hidden = false; }
+        if (off && j.desconto) { off.textContent = j.desconto + '% OFF'; off.hidden = false; }
+        el.hidden = false;
+      });
+    }).catch(function () {});
+  }
 })();

@@ -248,3 +248,23 @@ b.g{color:var(--acc);font-weight:800}
   .shine::after{display:none}
   html{scroll-behavior:auto}
 }
+/* preço (Mercado Livre) */
+.pz{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 12px;text-align:center}
+.pz[hidden]{display:none}
+.pz-row{display:flex;align-items:center;gap:8px;min-height:18px}
+.pz-de{color:var(--mut);font-size:14px;text-decoration:line-through}
+.pz-off{background:var(--acc-soft);border:1px solid var(--acc-line);color:var(--acc);font-weight:800;font-size:12px;letter-spacing:.02em;padding:2px 8px;border-radius:999px}
+.pz-v{font-size:clamp(34px,8vw,44px);font-weight:900;letter-spacing:-.02em;line-height:1.05;color:var(--tx)}
+.pz-av{color:var(--dim);font-size:11.5px;margin-top:2px}
+[hidden]{display:none!important}
+@media(min-width:900px){.hero-cta .pz{align-items:flex-start;text-align:left}}
+.final-card .pz{margin-top:6px}
+.sticky.has-pz{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
+.sticky.has-pz .pz{margin:0;align-items:flex-start;text-align:left;flex:none;gap:0}
+.sticky.has-pz .pz-row{min-height:0}
+.sticky.has-pz .pz-de{font-size:11px}
+.sticky.has-pz .pz-off{font-size:10px;padding:1px 6px}
+.sticky.has-pz .pz-v{font-size:20px}
+.sticky.has-pz .btn{flex:1;margin:0;padding:14px 10px;font-size:12px}
+.sticky.has-pz:has(.pz[hidden]){display:block;background:none;border:0;padding:0;box-shadow:none}
+@media(min-width:768px){.sticky.has-pz{display:none}}

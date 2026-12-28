@@ -987,6 +987,12 @@
       T('booking.carta.foot', 'Texto abaixo do botão', { area: true })] },
     { key: 'template', title: 'Modelo da página', ic: IC.layout, fields: [{ type: 'template' }] },
     { not: ['mentoria', 'cursos', 'elite', 'produto', 'bio'], key: 'theme', title: 'Cores', ic: IC.palette, fields: [{ type: 'theme' }] },
+    { tpl: ['produto'], key: 'preco', title: 'Preço e link do Mercado Livre', ic: IC.tag, fields: [
+      T('link', 'Link do anúncio (seu link de afiliado)', { hint: 'Ex.: https://meli.la/… Todos os botões levam para ele.' }),
+      { type: 'select', path: 'preco.modo', label: 'Mostrar o preço na página', options: [['auto', 'Automático: pega o preço atual do anúncio'], ['manual', 'Eu digito o preço'], ['off', 'Não mostrar preço']] },
+      T('preco.texto', 'Preço (só quando você digita)', { hint: 'Ex.: 119,90' }),
+      T('preco.de', 'Preço antigo riscado (só quando você digita)', { hint: 'Ex.: 189,90. O desconto em % é calculado sozinho.' }),
+      { type: 'bool', path: 'preco.aviso', label: 'Mostrar o aviso "pode mudar" embaixo do preço', def: true }] },
     { key: 'brand', title: 'Nome, topo e compartilhamento', ic: IC.tag, fields: [T('brand.name', 'Nome que aparece no topo'), T('brand.tagline', 'Subtítulo pequeno', { hint: 'Ex.: Lash Designer' }),
       { ...T('brand.announce', 'Faixa de aviso no topo', { hint: 'Ex.: Grupo VIP gratuito • Curadoria diária' }), tpl: ['tatico'] },
       { type: 'bool', path: 'brand.topbar', label: 'Mostrar barra com a logo no topo', tpl: ['tatico'] },
