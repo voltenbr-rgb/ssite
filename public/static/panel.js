@@ -1508,13 +1508,13 @@
     const def = data.bases.find((b) => b.slug === 'exemplo') || data.bases[0];
     const fName = h('input', { id: 'pvN', type: 'text', maxlength: 60, placeholder: 'Ex.: Studio Bia', 'data-focus': '' });
     const fBase = h('select', { id: 'pvB' }, data.bases.map((b) => h('option', { value: b.id, selected: b.id === def?.id }, b.name + ' (' + b.slug + ')')));
-    const fCity = h('input', { id: 'pvC', type: 'text', maxlength: 60, value: S.pvCity || 'Corumbá · MS' });
+    const fCity = h('input', { id: 'pvC', type: 'text', maxlength: 60, placeholder: 'Ex.: Campo Grande · MS' });
     const fPerson = h('input', { id: 'pvP', type: 'text', maxlength: 40, placeholder: 'Ex.: Bia' });
     const addr = h('small', { class: 'muted' }, '');
     const paintAddr = () => { addr.textContent = 'O endereço dela ficaria: ' + (slugOf(fName.value) || 'nome') + '.' + data.root; };
     fName.addEventListener('input', paintAddr); paintAddr();
     const result = h('div');
-    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? Sou o ${S.me.owner_name.split(' ')[0]}. Montei uma prévia de como ficaria a página do ${dm.name}, com agenda online: ${urlOf(dm.code)}\nAbre no celular e me conta o que achou!`;
+    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? 😊\n\nAqui é o ${S.me.owner_name.split(' ')[0]}. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *${dm.name}*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n${urlOf(dm.code)}\n\nMe conta o que achou?`;
     const shareBox = (dm) => {
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
       const wa = String(dm.wa || '').replace(/\D/g, '');
@@ -1540,9 +1540,8 @@
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
       try {
         const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme, wa: fWa.value }) });
-        S.pvCity = fCity.value;
         result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value, saved: true }));
-        fName.value = ''; fPerson.value = ''; fWa.value = ''; paintAddr();
+        fName.value = ''; fPerson.value = ''; fWa.value = ''; fCity.value = ''; paintAddr();
         result.scrollIntoView({ behavior: 'smooth', block: 'start' });
         drawList();
       } catch (x) { toast(x.message, true); }
@@ -1552,7 +1551,7 @@
         h('div', { class: 'f' }, h('label', { for: 'pvN' }, 'Nome do negócio dela'), fName, addr),
         h('div', { class: 'f' }, h('label', { for: 'pvB' }, 'Página modelo'), fBase, h('small', { class: 'muted' }, 'Use a do mesmo ramo: unhas → Studio Aurora, barbearia → Studio Erick.')),
         h('div', { class: 'f' }, h('label', { for: 'pvP' }, 'Nome da pessoa ', h('span', { class: 'muted' }, '(opcional)')), fPerson),
-        h('div', { class: 'f' }, h('label', { for: 'pvC' }, 'Cidade'), fCity),
+        h('div', { class: 'f' }, h('label', { for: 'pvC' }, 'Cidade ', h('span', { class: 'muted' }, '(opcional)')), fCity),
         h('div', { class: 'f' }, h('label', { for: 'pvW' }, 'WhatsApp dela ', h('span', { class: 'muted' }, '(opcional, para enviar direto)')), fWa)),
       h('div', { class: 'f' }, h('span', { class: 'pvs-l' }, 'Cores'), themeRow, h('small', { class: 'muted' }, 'Na prévia ela também pode experimentar as cores. A que ela escolher aparece aqui na lista.')),
       h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));

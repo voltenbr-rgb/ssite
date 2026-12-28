@@ -30,10 +30,10 @@ export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
   if (shortOld && shortOld.length >= 4 && !/^(studio|espaço|espaco|salão|salao|barbearia|ateliê|atelie)$/i.test(shortOld)) txt = txt.replace(new RegExp('\\b' + shortOld.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g'), jsonStr(shortNew));
   const c = JSON.parse(txt);
   c.brand = { ...(c.brand || {}), name: demo.name };
-  if (demo.city) {
-    if (c.hero) c.hero.eyebrow = demo.city;
-    if (c.contact) c.contact.address = demo.city;
-  }
+  // cidade: a que foi digitada, ou nenhuma (não deixa a cidade da página modelo)
+  if (c.hero) c.hero.eyebrow = demo.city || '';
+  if (c.contact) c.contact.address = demo.city || '';
+  if (c.hero && c.hero.address) c.hero.address = demo.city || '';
   // contato da prévia vai para quem está vendendo (Erick)
   c.contact = { ...(c.contact || {}), whatsapp, instagram: '' };
   if (c.booking) { delete c.booking.whatsapp; if (c.booking.carta) delete c.booking.carta.theme; }
