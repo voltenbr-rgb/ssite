@@ -108,6 +108,8 @@
   /* ---------- estrutura ---------- */
   const NAV = [['inicio', 'Início', IC.home], ['agendamentos', 'Agendamentos', IC.cal], ['pagina', 'Editar página', IC.edit], ['midia', 'Fotos e vídeos', IC.img], ['conta', 'Minha conta', IC.user]];
   let pendingCount = 0;
+  // a conta principal do S-Site (master) ganha a aba Prévias, para mostrar a página com o nome de quem ela quer conquistar
+  const navItems = () => (S.me?.master ? [...NAV.slice(0, 3), ['previas', 'Prévias', IC.eye], ...NAV.slice(3)] : NAV);
 
   const brToday = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
   const initialsOf = (n) => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -202,7 +204,7 @@
         installBtn('btn btn-lime btn-sm install-top'),
         h('a', { href: '#agendamentos', class: 'circle', 'aria-label': pendingCount ? pendingCount + ' agendamentos novos' : 'Agendamentos', title: 'Agendamentos' }, icon(IC.bell, 19), pendingCount ? h('span', { class: 'dot' }) : null)));
     const side = h('nav', { class: 'side', 'aria-label': 'Menu do painel' },
-      NAV.map(([id, label, ic]) => h('a', { href: '#' + id, class: 'navi', 'aria-label': label, 'aria-current': S.page === id ? 'page' : null }, icon(ic, 20), h('span', { class: 'lbl', 'aria-hidden': 'true' }, label), id === 'agendamentos' && pendingCount ? h('span', { class: 'count', 'aria-label': pendingCount + ' novos' }, pendingCount) : null)),
+      navItems().map(([id, label, ic]) => h('a', { href: '#' + id, class: 'navi', 'aria-label': label, 'aria-current': S.page === id ? 'page' : null }, icon(ic, 20), h('span', { class: 'lbl', 'aria-hidden': 'true' }, label), id === 'agendamentos' && pendingCount ? h('span', { class: 'count', 'aria-label': pendingCount + ' novos' }, pendingCount) : null)),
       h('div', { class: 'side-foot' },
         h('a', { href: S.me.url, target: '_blank', rel: 'noopener', class: 'navi', 'aria-label': 'Ver minha página' }, icon(IC.eye, 20), h('span', { class: 'lbl', 'aria-hidden': 'true' }, 'Ver minha página')),
         h('button', { class: 'navi', 'aria-label': 'Sair', onclick: logout }, icon(IC.out, 20), h('span', { class: 'lbl', 'aria-hidden': 'true' }, 'Sair'))));
@@ -1493,6 +1495,101 @@
     refreshPreview();
   }
 
+  /* ---------- Prévias para clientes (demonstração personalizada) ---------- */
+  async function pagePrevias() {
+    const box = h('div', { class: 'pvs' }); layout(box);
+    if (!S.me.master) { box.append(h('p', {}, 'Disponível só na conta principal.')); return; }
+    box.append(topline('Prévias para clientes', 'Mostre a página com o nome da pessoa antes de ela fechar. Nada é criado até ela aceitar.'));
+    let data;
+    try { data = await api('/api/demos'); } catch (e) { box.append(h('p', {}, e.message)); return; }
+    const urlOf = (code) => location.origin.replace(/\/\/(app|www)\./, '//') + '/previa/' + code;
+    const slugOf = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30);
+    const when = (utc) => { if (!utc) return ''; const d = new Date(utc.replace(' ', 'T') + 'Z'); const br = new Date(d.getTime() - 4 * 3600e3).toISOString(); const day = br.slice(0, 10); return (day === brToday() ? 'hoje' : fmtDate(day)) + ' às ' + br.slice(11, 16); };
+    const def = data.bases.find((b) => b.slug === 'exemplo') || data.bases[0];
+    const fName = h('input', { id: 'pvN', type: 'text', maxlength: 60, placeholder: 'Ex.: Studio Bia', 'data-focus': '' });
+    const fBase = h('select', { id: 'pvB' }, data.bases.map((b) => h('option', { value: b.id, selected: b.id === def?.id }, b.name + ' (' + b.slug + ')')));
+    const fCity = h('input', { id: 'pvC', type: 'text', maxlength: 60, value: S.pvCity || 'Corumbá · MS' });
+    const fPerson = h('input', { id: 'pvP', type: 'text', maxlength: 40, placeholder: 'Ex.: Bia' });
+    const addr = h('small', { class: 'muted' }, '');
+    const paintAddr = () => { addr.textContent = 'O endereço dela ficaria: ' + (slugOf(fName.value) || 'nome') + '.' + data.root; };
+    fName.addEventListener('input', paintAddr); paintAddr();
+    const result = h('div');
+    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? Sou o ${S.me.owner_name.split(' ')[0]}. Montei uma prévia de como ficaria a página do ${dm.name}, com agenda online: ${urlOf(dm.code)}\nAbre no celular e me conta o que achou!`;
+    const shareBox = (dm) => {
+      const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
+      const wa = String(dm.wa || '').replace(/\D/g, '');
+      return h('div', { class: 'card pvs-new' },
+        h('div', { class: 'pvs-new-h' }, h('b', {}, 'Prévia pronta: ' + dm.name), h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 15), 'Ver a prévia')),
+        h('div', { class: 'ag-lk' }, h('input', { type: 'text', readonly: true, value: urlOf(dm.code), class: 'ag-lk-url', onclick: (e) => e.target.select(), 'aria-label': 'Link da prévia' }),
+          h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
+        h('label', { class: 'pvs-l' }, 'Mensagem pronta (pode mudar)'), msg,
+        h('div', { class: 'row', style: 'gap:8px' },
+          h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open((wa.length >= 10 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : 'https://wa.me/') + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), wa.length >= 10 ? 'Enviar pelo WhatsApp dela' : 'Enviar pelo WhatsApp')));
+    };
+    const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });
+    const form = h('form', { class: 'card pvs-form', onsubmit: async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+      try {
+        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value }) });
+        S.pvCity = fCity.value;
+        result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value }));
+        fName.value = ''; fPerson.value = ''; fWa.value = ''; paintAddr();
+        result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        drawList();
+      } catch (x) { toast(x.message, true); }
+      btn.disabled = false;
+    } },
+      h('div', { class: 'formgrid' },
+        h('div', { class: 'f' }, h('label', { for: 'pvN' }, 'Nome do negócio dela'), fName, addr),
+        h('div', { class: 'f' }, h('label', { for: 'pvB' }, 'Página modelo'), fBase, h('small', { class: 'muted' }, 'Use a do mesmo ramo: unhas → Studio Aurora, barbearia → Studio Erick.')),
+        h('div', { class: 'f' }, h('label', { for: 'pvP' }, 'Nome da pessoa ', h('span', { class: 'muted' }, '(opcional)')), fPerson),
+        h('div', { class: 'f' }, h('label', { for: 'pvC' }, 'Cidade'), fCity),
+        h('div', { class: 'f' }, h('label', { for: 'pvW' }, 'WhatsApp dela ', h('span', { class: 'muted' }, '(opcional, para enviar direto)')), fWa)),
+      h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));
+    const listBox = h('section', {});
+    box.append(form, result, listBox);
+    async function drawList() {
+      try { data = await api('/api/demos'); } catch (_) { return; }
+      if (!data.demos.length) { listBox.replaceChildren(); return; }
+      listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
+        h('div', { class: 'pvs-list' }, data.demos.map((dm) => h('div', { class: 'card pvs-item' },
+          h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
+            dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
+              : dm.views ? h('span', { class: 'pill novo' }, `Ela abriu ${dm.views}x · última ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
+          h('div', { class: 'pvs-act' },
+            h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 14), 'Copiar'),
+            h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 14), 'Ver'),
+            h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { result.replaceChildren(shareBox(dm)); result.scrollIntoView({ behavior: 'smooth' }); } }, icon(IC.chat, 14), 'Mensagem'),
+            dm.converted_slug ? null : h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => convertDialog(dm) }, icon(IC.plus, 14), 'Criar conta'),
+            h('button', { type: 'button', class: 'btn btn-line btn-sm', 'aria-label': 'Apagar prévia de ' + dm.name, onclick: async () => { if (!confirm('Apagar a prévia de ' + dm.name + '?')) return; try { await api('/api/demos/' + dm.code, { method: 'DELETE' }); drawList(); } catch (x) { toast(x.message, true); } } }, icon(IC.trash, 14)))))));
+    }
+    function convertDialog(dm) {
+      const o = h('input', { id: 'cvO', type: 'text', maxlength: 80, value: dm.person || '', 'data-focus': '' });
+      const w = h('input', { id: 'cvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });
+      const sl = h('input', { id: 'cvS', type: 'text', maxlength: 30, value: slugOf(dm.name) });
+      const pw = h('input', { id: 'cvP', type: 'text', maxlength: 8, placeholder: '4 a 8 caracteres' });
+      const er = h('p', { role: 'alert', style: 'margin:0;color:var(--neg)' });
+      agModal('Criar a conta de ' + dm.name, (close) => [
+        h('p', { class: 'muted', style: 'margin:0' }, 'A prévia vira a página dela, com 7 dias grátis no plano Completo. Depois é só trocar as fotos e os preços pelo painel dela.'),
+        h('div', { class: 'f' }, h('label', { for: 'cvO' }, 'Nome da dona'), o),
+        h('div', { class: 'f' }, h('label', { for: 'cvW' }, 'WhatsApp dela (é o login)'), w),
+        h('div', { class: 'f' }, h('label', { for: 'cvS' }, 'Endereço'), sl, h('small', { class: 'muted' }, '…' + '.' + data.root)),
+        h('div', { class: 'f' }, h('label', { for: 'cvP' }, 'Senha inicial'), pw, h('small', { class: 'muted' }, 'Combine com ela e peça para trocar depois em Minha conta.')),
+        er,
+        h('div', { class: 'row', style: 'justify-content:flex-end;gap:8px' }, h('button', { type: 'button', class: 'btn btn-line', onclick: close }, 'Cancelar'),
+          h('button', { type: 'button', class: 'btn btn-main', onclick: async (e) => {
+            const btn = e.currentTarget; btn.disabled = true; er.textContent = '';
+            try {
+              const r = await api('/api/demos/' + dm.code + '/converter', { method: 'POST', body: JSON.stringify({ owner_name: o.value, whatsapp: w.value, slug: sl.value, password: pw.value }) });
+              close(); toast('Conta criada: ' + r.url.replace(/^https?:\/\//, '') + '. Ela entra com o WhatsApp e a senha.'); drawList();
+            } catch (x) { er.textContent = x.message; btn.disabled = false; }
+          } }, icon(IC.plus, 16), 'Criar conta')),
+      ]);
+    }
+    drawList();
+  }
+
   /* ---------- Conta ---------- */
   async function pageConta() {
     const box = h('div'); layout(box);
@@ -1579,7 +1676,7 @@
 
   /* ---------- roteamento ---------- */
   async function loadMe() { const r = await api('/api/me'); S.me = r.tenant; S.plans = r.plans; S.segments = r.segments; S.support = r.support; S.root = r.root; }
-  const PAGES = { inicio: pageInicio, agendamentos: pageAgendamentos, pagina: pagePagina, midia: pageMidia, conta: pageConta };
+  const PAGES = { inicio: pageInicio, agendamentos: pageAgendamentos, pagina: pagePagina, midia: pageMidia, conta: pageConta, previas: pagePrevias };
   async function route(force) {
     const id = (location.hash || '#inicio').slice(1);
     if (!force && S.page === 'pagina' && id !== 'pagina' && S.dirty && !confirm('Você tem alterações não publicadas na página. Sair mesmo assim?')) { history.replaceState(null, '', '#pagina'); return; }

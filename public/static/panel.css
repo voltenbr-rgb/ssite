@@ -780,3 +780,20 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .ck-h sup{flex-basis:100%;text-align:right;top:0}
 .ck-td{font-weight:400;color:var(--muted);font-size:12px}
 .ck .top-list{margin:6px 0 0}
+/* prévias para clientes */
+.pvs-form{display:flex;flex-direction:column;gap:14px;padding:18px}
+.pvs-form .f{display:flex;flex-direction:column;gap:6px}
+.pvs-form label,.pvs-l{font-weight:600;font-size:14px}
+.pvs-form input,.pvs-form select,.pvs-new textarea{width:100%!important;box-sizing:border-box;font:400 16px Outfit,sans-serif;padding:11px 12px;border:1px solid #DADADA;border-radius:12px;background:#fff;color:var(--text)}
+.pvs-form>.btn{align-self:flex-start}
+.pvs-new{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:18px;border:2px solid var(--lime)}
+.pvs-new-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pvs-new-h b{font:600 16px Outfit,sans-serif}
+.pvs-list{display:flex;flex-direction:column;gap:8px}
+.pvs-item{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px}
+.pvs-main{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;flex:1 1 260px}
+.pvs-main>b{display:block;font:600 16px Outfit,sans-serif}
+.pvs-main .pill{margin:2px 0 0}
+.pvs-act{display:flex;flex-wrap:wrap;gap:6px}
+.pvs>section{margin-top:18px}
+@media(min-width:900px){.pvs-form .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}}

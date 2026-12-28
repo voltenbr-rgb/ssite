@@ -8,8 +8,9 @@ import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
 import { liveApi, livePage, isLive } from './live.js';
 import { afiliadoApi } from './afiliado.js';
+import { demoConfig, demoBanner, demoSlug } from './demo.js';
 
-const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite']);
+const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite', 'previa', 'demo', 'agendar']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
 const BOOKING_STATUS = new Set(['novo', 'confirmado', 'concluido', 'cancelado']);
 const MAX_IMAGE = 8 * 1024 * 1024;
@@ -181,6 +182,41 @@ async function currentCtx(env, request) {
   if (!page) page = account;
   return { session: s, account, page };
 }
+// Página + config para as consultas de agenda; "previa-<código>" = demonstração (sem agendamentos)
+async function bookingTarget(env, slug) {
+  if (String(slug).startsWith('previa-')) {
+    const d = await loadDemo(env, slug.slice(7));
+    return d ? { t: { id: 0, slug }, c: d.cfg } : null;
+  }
+  const t = await getTenantBySlug(env, slug);
+  if (!t) return null;
+  const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
+  return { t, c: row ? JSON.parse(row.config) : {} };
+}
+const isMasterId = (env, id) => String(env.MASTER_ACCOUNTS || '').split(',').map((x) => Number(x.trim())).filter(Boolean).includes(id);
+async function loadDemo(env, code) {
+  if (!/^[a-z0-9]{6,12}$/.test(code || '')) return null;
+  const d = await env.DB.prepare('SELECT * FROM demos WHERE code = ?').bind(code).first();
+  if (!d) return null;
+  const base = await env.DB.prepare('SELECT t.*, p.config FROM tenants t JOIN pages p ON p.tenant_id = t.id WHERE t.id = ?').bind(d.base_id).first();
+  const seller = await env.DB.prepare('SELECT owner_name, whatsapp FROM tenants WHERE id = ?').bind(d.account_id).first();
+  if (!base || !seller) return null;
+  const wa = String(seller.whatsapp || '').replace(/\D/g, '');
+  return { demo: d, base, seller, wa, cfg: demoConfig(JSON.parse(base.config), base, d, wa) };
+}
+async function serveDemo(env, request, url, code) {
+  const d = await loadDemo(env, code);
+  if (!d) return html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><p style="font-family:system-ui;padding:24px">Essa prévia não existe mais.</p>', 404);
+  // conta a visita (menos quando quem abre é o próprio vendedor logado)
+  const ctx = await currentCtx(env, request).catch(() => null);
+  if (!ctx || ctx.account.id !== d.demo.account_id) await env.DB.prepare("UPDATE demos SET views = views + 1, last_view = datetime('now') WHERE code = ?").bind(code).run();
+  const fake = { ...d.base, id: 0, slug: 'previa-' + code, business_name: d.demo.name, whatsapp: d.wa };
+  let doc = renderPage(fake, d.cfg, { preview: true });
+  const seller = String(d.seller.owner_name || '').trim().split(/\s+/)[0];
+  doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller));
+  doc = doc.replace(/<title>[^<]*<\/title>/i, `<title>${String(d.demo.name).replace(/[<&]/g, '')} · prévia</title>`);
+  return html(doc, 200, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+}
 async function currentTenant(env, request) {
   const c = await currentCtx(env, request);
   return c ? c.page : null;
@@ -210,11 +246,10 @@ async function api(request, env, url) {
   }
   // Horários livres de um dia (página pública)
   if (p === '/api/slots' && m === 'GET') {
-    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
+    const bt = await bookingTarget(env, clean(url.searchParams.get('slug'), 40));
     const date = url.searchParams.get('date') || '';
-    if (!t || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('Dados inválidos.');
-    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
-    const c = row ? JSON.parse(row.config) : {};
+    if (!bt || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return err('Dados inválidos.');
+    const { t, c } = bt;
     return json(await freeSlots(env, t.id, c, date, clean(url.searchParams.get('service'), 80), nowBR()), 200, { 'Cache-Control': 'no-store' });
   }
   // Preço do anúncio do Mercado Livre (só links do Mercado Livre; com cache de 30 min)
@@ -226,20 +261,18 @@ async function api(request, env, url) {
   }
   // Situação de cada dia do mês (calendário do cliente): livre, lotado, fechado, feriado, bloqueado
   if (p === '/api/days' && m === 'GET') {
-    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
+    const bt = await bookingTarget(env, clean(url.searchParams.get('slug'), 40));
     const month = url.searchParams.get('month') || '';
-    if (!t || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return err('Dados inválidos.');
-    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
-    const c = row ? JSON.parse(row.config) : {};
+    if (!bt || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return err('Dados inválidos.');
+    const { t, c } = bt;
     return json({ days: await monthDays(env, t.id, c, month, clean(url.searchParams.get('service'), 80), nowBR()) }, 200, { 'Cache-Control': 'no-store' });
   }
   // Próximos dias com horários livres (link de agendamento em formato Carta ou Horários livres)
   if (p === '/api/next' && m === 'GET') {
-    const t = await getTenantBySlug(env, clean(url.searchParams.get('slug'), 40));
-    if (!t) return err('Dados inválidos.');
+    const bt = await bookingTarget(env, clean(url.searchParams.get('slug'), 40));
+    if (!bt) return err('Dados inválidos.');
     const n = Math.min(31, Math.max(1, Number(url.searchParams.get('days')) || 21));
-    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(t.id).first();
-    const c = row ? JSON.parse(row.config) : {};
+    const { t, c } = bt;
     return json(await nextDays(env, t.id, c, clean(url.searchParams.get('service'), 80), nowBR(), n), 200, { 'Cache-Control': 'no-store' });
   }
   if (p === '/api/book' && m === 'POST') {
@@ -414,7 +447,57 @@ async function api(request, env, url) {
     return json({ ok: true, id: res.id, slug });
   }
 
-  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), template: (await env.DB.prepare("SELECT json_extract(config, '$.template') AS tp FROM pages WHERE tenant_id = ?").bind(t.id).first())?.tp || '', avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1, price: priceOf(acc), price_locked: acc.price != null }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
+  // ---- Demonstrações personalizadas (só contas master) ----
+  if (p.startsWith('/api/demos')) {
+    if (!isMasterId(env, acc.id)) return err('Disponível só na conta principal do S-Site.', 403);
+    if (p === '/api/demos' && m === 'GET') {
+      const r = await env.DB.prepare('SELECT d.*, t.business_name AS base_name, t.slug AS base_slug FROM demos d LEFT JOIN tenants t ON t.id = d.base_id WHERE d.account_id = ? ORDER BY d.created_at DESC LIMIT 60').bind(acc.id).all();
+      const bases = (await accountPages(env, acc)).map((x) => ({ id: x.id, slug: x.slug, name: x.business_name }));
+      return json({ demos: r.results, bases, root: rootDomain(env) || 'ssite.com.br' });
+    }
+    if (p === '/api/demos' && m === 'POST') {
+      const d = await body(request);
+      const name = clean(d.name, 60), city = clean(d.city, 60), person = clean(d.person, 40);
+      if (name.length < 2) return err('Digite o nome do negócio.');
+      const base = (await accountPages(env, acc)).find((x) => x.id === Number(d.base));
+      if (!base) return err('Escolha a página modelo.');
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM demos WHERE account_id = ?').bind(acc.id).first();
+      if ((n?.n || 0) >= 500) return err('Muitas prévias. Apague algumas antigas.');
+      const code = randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).padEnd(8, 'x');
+      await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person) VALUES (?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null).run();
+      return json({ ok: true, code });
+    }
+    const dm = p.match(/^\/api\/demos\/([a-z0-9]{6,12})(\/converter)?$/);
+    if (dm && m === 'DELETE' && !dm[2]) {
+      await env.DB.prepare('DELETE FROM demos WHERE code = ? AND account_id = ?').bind(dm[1], acc.id).run();
+      return json({ ok: true });
+    }
+    if (dm && dm[2] && m === 'POST') {
+      // Transforma a prévia numa conta de verdade (7 dias grátis) para a cliente
+      const dd = await loadDemo(env, dm[1]);
+      if (!dd || dd.demo.account_id !== acc.id) return err('Prévia não encontrada.', 404);
+      const d = await body(request);
+      const slug = slugify(d.slug || dd.demo.name), owner = clean(d.owner_name, 80) || clean(dd.demo.person, 80);
+      const wa0 = String(d.whatsapp || '').replace(/\D/g, '').slice(0, 15), wa = wa0.startsWith('55') ? wa0 : '55' + wa0;
+      const password = String(d.password || '');
+      if (!owner) return err('Digite o nome da dona do negócio.');
+      if (wa0.length < 10) return err('WhatsApp da cliente inválido (use DDD).');
+      if (!validSlug(slug)) return err('Endereço inválido. Use de 3 a 30 letras, números ou hífen.');
+      if (passError(password)) return err(passError(password));
+      const dup = await env.DB.prepare('SELECT slug, whatsapp FROM tenants WHERE slug = ? OR username = ? OR (whatsapp = ? AND parent_id IS NULL)').bind(slug, slug, wa).first();
+      if (dup) return err(dup.whatsapp === wa ? 'Esse WhatsApp já tem conta.' : 'Esse endereço já está em uso.', 409);
+      const trialEnds = new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString();
+      const res = await env.DB.prepare("INSERT INTO tenants (slug, business_name, owner_name, username, email, whatsapp, segment, password_hash, plan, status, trial_ends, tier, max_pages) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'mensal', 'trial', ?, 'completo', 1) RETURNING id")
+        .bind(slug, dd.demo.name, owner, slug, wa, clean(dd.base.segment, 40), await hashPassword(password), trialEnds).first();
+      const cfg = demoConfig(JSON.parse(dd.base.config), dd.base, { ...dd.demo, person: owner }, wa);
+      await env.DB.prepare('INSERT INTO pages (tenant_id, config) VALUES (?, ?)').bind(res.id, JSON.stringify(cfg)).run();
+      await env.DB.prepare('UPDATE demos SET converted_slug = ? WHERE code = ?').bind(slug, dm[1]).run();
+      await siteEvent(env, 'signup', slug);
+      return json({ ok: true, slug, url: publicUrl(env, url, slug) });
+    }
+    return err('Não encontrado.', 404);
+  }
+  if (p === '/api/me' && m === 'GET') return json({ tenant: { ...publicTenant(t, env, url), template: (await env.DB.prepare("SELECT json_extract(config, '$.template') AS tp FROM pages WHERE tenant_id = ?").bind(t.id).first())?.tp || '', avatar: await avatarOf(env, t), avatar_custom: !!okImg(t.avatar), state: tenantState(acc), plan: acc.plan, tier: acc.tier || 'simples', trial_ends: acc.trial_ends, paid_until: acc.paid_until, status: acc.status, main: !t.parent_id, account_username: acc.username, max_pages: acc.max_pages || 1, price: priceOf(acc), price_locked: acc.price != null, master: isMasterId(env, acc.id) }, plans: PLANS, segments: SEGMENTS, brand: brand(env), support: String(env.SUPPORT_WHATSAPP || '').replace(/\D/g, ''), root: rootDomain(env) });
   if (p === '/api/me' && m === 'PUT') {
     const d = await body(request);
     const email = clean(d.email, 120).toLowerCase();
@@ -876,6 +959,9 @@ export default {
         }
       }
 
+      // Demonstração personalizada: ssite.com.br/previa/<código>
+      const pv = p.match(/^\/previa\/([a-z0-9]{6,12})\/?$/);
+      if (pv) return await serveDemo(env, request, url, pv[1]);
       const sa = p.match(/^\/s\/([a-z0-9-]+)\/agendar\/?$/);
       if (sa) return await serveTenantPage(env, sa[1], false, `/s/${sa[1]}`, null, 'agendar', url);
       const sm = p.match(/^\/s\/([a-z0-9-]+)(?:\/(termos|privacidade|telao|controle))?\/?$/);
