@@ -46,10 +46,32 @@ function img(src, alt, cls = '', lazy = true) {
   return `<img${cls ? ` class="${cls}"` : ''}${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'} src="${e(u)}" alt="${e(alt || '')}">`;
 }
 
+// Vídeo de fundo na capa (opcional): só aparece quando a página tem vídeo cadastrado no painel.
+// Celular usa hero.video (em pé); computador usa hero.videoWide (deitado) ou o mesmo vídeo.
+function heroVideo(h) {
+  const vm = safeUrl(h.video), vw = safeUrl(h.videoWide) || vm, vp = safeUrl(h.videoPoster);
+  if (!vm && !vw) return '';
+  const v = (src, cls) => `<video class="${cls}" src="${e(src)}"${vp ? ` poster="${e(vp)}"` : ''} autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>`;
+  return `<style>
+.hero.has-bgv{position:relative;isolation:isolate;min-height:86vh;min-height:86svh}
+.hero-bgv{position:absolute;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);z-index:-1;overflow:hidden${vp ? `;background:#17110F url('${e(vp)}') center/cover` : ''}}
+.hero-bgv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero-bgv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(23,17,15,.55),rgba(23,17,15,.72) 60%,var(--bg,#17110F))}
+.hero-bgv .v-pc{display:none}
+.hero.has-bgv .hero-media{display:none}
+.hero.has-bgv .hero-text{max-width:640px}
+html,body{overflow-x:hidden}
+@media(min-width:768px){.hero-bgv .v-pc{display:block}.hero-bgv .v-cel{display:none}.hero-bgv::after{background:linear-gradient(90deg,rgba(23,17,15,.86),rgba(23,17,15,.5) 55%,rgba(23,17,15,.25)),linear-gradient(180deg,transparent 70%,var(--bg,#17110F))}}
+@media(prefers-reduced-motion:reduce){.hero-bgv video{display:none}}
+</style>
+<div class="hero-bgv" aria-hidden="true">${vm && vw !== vm ? v(vm, 'v-cel') + v(vw, 'v-pc') : v(vm || vw, 'v-one')}</div>`;
+}
+
 function hero(c) {
   const h = c.hero || {};
+  const bgv = heroVideo(h);
   return `
-<section id="inicio" class="hero">
+<section id="inicio" class="hero${bgv ? ' has-bgv' : ''}">${bgv}
 <div class="hero-text">
 ${h.eyebrow ? `<p class="rise d1 eyebrow pin"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>${e(h.eyebrow)}</p>` : ''}
 <h1 class="rise d2 h1">${e(h.title)} ${h.highlight ? `<em>${e(h.highlight)}</em>` : ''}</h1>
