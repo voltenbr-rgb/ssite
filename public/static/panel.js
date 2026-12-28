@@ -1558,14 +1558,16 @@
       h('div', { class: 'f' }, h('span', { class: 'pvs-l' }, 'Cores'), themeRow, h('small', { class: 'muted' }, 'Na prévia ela também pode experimentar as cores. A que ela escolher aparece aqui na lista.')),
       h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));
     const listBox = h('section', {});
-    box.append(form, result, listBox);
+    const dash = h('section', { class: 'pvd' });
+    box.append(dash, form, result, listBox);
     async function drawList() {
       let people = [];
       try { [data, people] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => [])]); } catch (_) { return; }
       const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
+      drawDash(people);
       if (!data.demos.length) { listBox.replaceChildren(); return; }
       listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
-        h('div', { class: 'pvs-list' }, data.demos.map((dm) => h('div', { class: 'card pvs-item' },
+        h('div', { class: 'pvs-list' }, data.demos.slice(0, 60).map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
             (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
             dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
@@ -1578,6 +1580,49 @@
             dm.converted_slug ? null : h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => convertDialog(dm) }, icon(IC.plus, 14), 'Criar conta'),
             h('button', { type: 'button', class: 'btn btn-line btn-sm', 'aria-label': 'Apagar prévia de ' + dm.name, onclick: async () => { if (!confirm('Apagar a prévia de ' + dm.name + '?')) return; try { await api('/api/demos/' + dm.code, { method: 'DELETE' }); drawList(); } catch (x) { toast(x.message, true); } } }, icon(IC.trash, 14)))))));
     }
+    // ---- painel de números: quantas prévias, quantas abertas, conversas e clientes ----
+    function drawDash(people) {
+      const per = S.pvdDays || 7;
+      const toBR = (utc) => (utc ? new Date(new Date(utc.replace(' ', 'T') + 'Z').getTime() - 4 * 3600e3).toISOString().slice(0, 10) : '');
+      const since = per === 'all' ? '' : (() => { const d = new Date(Date.now() - 4 * 3600e3); d.setUTCDate(d.getUTCDate() - (per - 1)); return d.toISOString().slice(0, 10); })();
+      const all = data.demos.filter((d) => !since || toBR(d.created_at) >= since);
+      const codes = new Set(all.map((d) => d.code));
+      const sent = all.length, opened = all.filter((d) => d.views > 0).length;
+      const talked = (people || []).filter((p) => p.code && codes.has(p.code) && p.last).length;
+      const clients = all.filter((d) => d.converted_slug).length;
+      const pct = (n) => (sent ? Math.round((n / sent) * 100) + '%' : '—');
+      const tabs = h('div', { class: 'ag-tabs', role: 'tablist', 'aria-label': 'Período' }, [[7, '7 dias'], [30, '30 dias'], ['all', 'Tudo']].map(([v, l]) => h('button', { type: 'button', role: 'tab', class: 'ag-tab', 'aria-selected': String(per === v), onclick: () => { S.pvdDays = v; drawDash(people); } }, l)));
+      const tile = (n, label, sub) => h('div', { class: 'pvd-tile' }, h('b', {}, String(n)), h('span', {}, label), sub ? h('small', {}, sub) : null);
+      // funil: cada etapa em relação às prévias enviadas
+      const steps = [['Prévias enviadas', sent], ['Abriram a prévia', opened], ['Já receberam mensagem', talked], ['Viraram cliente', clients]];
+      const funnel = h('div', { class: 'pvd-fun', role: 'list', 'aria-label': 'Funil das prévias' }, steps.map(([l, n], i) => h('div', { class: 'pvd-step', role: 'listitem' },
+        h('div', { class: 'pvd-sl' }, h('span', {}, l), h('b', {}, String(n), i ? h('small', {}, ' · ' + pct(n)) : null)),
+        h('div', { class: 'pvd-bar' }, h('i', { class: 'f' + i, style: `width:${sent ? Math.max(n ? 3 : 0, (n / sent) * 100) : 0}%` })))));
+      // prévias por dia (últimos 7, 14 ou 30 dias)
+      const nDays = per === 'all' ? 30 : per === 7 ? 14 : 30;
+      const days = [];
+      for (let i = nDays - 1; i >= 0; i--) { const d = new Date(Date.now() - 4 * 3600e3); d.setUTCDate(d.getUTCDate() - i); days.push(d.toISOString().slice(0, 10)); }
+      const byDay = Object.fromEntries(days.map((d) => [d, { s: 0, o: 0 }]));
+      data.demos.forEach((d) => { const k = toBR(d.created_at); if (byDay[k]) { byDay[k].s++; if (d.views > 0) byDay[k].o++; } });
+      const max = Math.max(1, ...days.map((d) => byDay[d].s));
+      const tip = h('div', { class: 'pvd-tip', role: 'status', hidden: true });
+      const cols = h('div', { class: 'pvd-cols', style: `grid-template-columns:repeat(${nDays},1fr)` }, days.map((d) => {
+        const v = byDay[d], label = `${fmtDate(d).slice(0, 5)}: ${v.s} ${v.s === 1 ? 'prévia' : 'prévias'}, ${v.o} ${v.o === 1 ? 'aberta' : 'abertas'}`;
+        const show = (e) => { tip.textContent = label; tip.hidden = false; const r = e.currentTarget.getBoundingClientRect(), pr = cols.getBoundingClientRect(); tip.style.left = Math.min(Math.max(0, r.left - pr.left + r.width / 2 - 80), pr.width - 160) + 'px'; };
+        return h('button', { type: 'button', class: 'pvd-col' + (d === brToday() ? ' today' : ''), 'aria-label': label, onmouseenter: show, onfocus: show, onclick: show, onmouseleave: () => (tip.hidden = true), onblur: () => (tip.hidden = true) },
+          h('span', { class: 'pvd-stack', style: `height:${(v.s / max) * 100}%` }, v.o ? h('i', { class: 'pvd-o', style: `height:${(v.o / Math.max(1, v.s)) * 100}%` }) : null));
+      }));
+      const axis = h('div', { class: 'pvd-axis' }, h('span', {}, fmtDate(days[0]).slice(0, 5)), h('span', {}, 'hoje'));
+      dash.replaceChildren(
+        h('div', { class: 'pvd-top' }, h('h2', {}, 'Seus números'), tabs),
+        h('div', { class: 'pvd-tiles' }, tile(sent, 'prévias enviadas'), tile(opened, 'abriram', sent ? pct(opened) + ' das prévias' : ''), tile(talked, 'em conversa', 'já receberam mensagem'), tile(clients, clients === 1 ? 'virou cliente' : 'viraram cliente', sent ? pct(clients) + ' das prévias' : '')),
+        h('div', { class: 'pvd-grid' },
+          h('div', { class: 'card pvd-card' }, h('h3', {}, 'Do envio ao cliente'), funnel),
+          h('div', { class: 'card pvd-card' }, h('h3', {}, 'Prévias por dia'), h('div', { class: 'pvd-leg' }, h('span', {}, h('i', { class: 'k-s' }), 'Enviadas'), h('span', {}, h('i', { class: 'k-o' }), 'Abertas')),
+            h('div', { class: 'pvd-chart' }, tip, cols), axis)),
+        ...(sent ? [] : [h('p', { class: 'muted small', style: 'margin:4px 2px 0' }, 'Gere a primeira prévia aqui embaixo para os números começarem a aparecer.')]));
+    }
+
     function convertDialog(dm) {
       const o = h('input', { id: 'cvO', type: 'text', maxlength: 80, value: dm.person || '', 'data-focus': '' });
       const w = h('input', { id: 'cvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });

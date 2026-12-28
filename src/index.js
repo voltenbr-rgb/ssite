@@ -497,7 +497,7 @@ async function api(request, env, url) {
   if (p.startsWith('/api/demos')) {
     if (!isMasterId(env, acc.id)) return err('Disponível só na conta principal do S-Site.', 403);
     if (p === '/api/demos' && m === 'GET') {
-      const r = await env.DB.prepare('SELECT d.*, t.business_name AS base_name, t.slug AS base_slug FROM demos d LEFT JOIN tenants t ON t.id = d.base_id WHERE d.account_id = ? ORDER BY d.created_at DESC LIMIT 60').bind(acc.id).all();
+      const r = await env.DB.prepare('SELECT d.*, t.business_name AS base_name, t.slug AS base_slug FROM demos d LEFT JOIN tenants t ON t.id = d.base_id WHERE d.account_id = ? ORDER BY d.created_at DESC LIMIT 500').bind(acc.id).all();
       const bases = (await accountPages(env, acc)).map((x) => ({ id: x.id, slug: x.slug, name: x.business_name }));
       return json({ demos: r.results, bases, root: rootDomain(env) || 'ssite.com.br', themes: Object.fromEntries(Object.entries(DEMO_THEMES).map(([k, v]) => [k, { name: v.name, accent: v.accent, bg: v.bg }])) });
     }
