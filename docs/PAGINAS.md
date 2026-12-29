@@ -47,6 +47,7 @@ O Erick não é técnico: responda sempre em **português do Brasil, linguagem s
 | 16 | cinta | página do Erick: produto único de afiliado (modelo `produto`), cinta modeladora; botões vão para o link de afiliado (campo `link`) |
 | 17 | cinta2 | página do Erick: mesma cinta, estilo "rosé com preto" (`look: rosa`), para teste A/B com a cinta |
 | 19 | erickarruda | página do Erick: link na bio (modelo `bio`), estilo da mentoria, cartões editáveis |
+| 22 | toybio | página do Erick: link na bio da Toy Master (modelo `bio`, cor laranja, medalhão) — grupo (toymaster) e vitrine |
 | 5 | ericavitoria | Érica Vitória (atelie) |
 | 6 | erickstudio | teste (atelie) |
 | 9 | clarice | Mural da Clarice (mural) |
