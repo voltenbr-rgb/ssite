@@ -17,6 +17,22 @@ export const DEMO_THEMES = {
 };
 export const demoSlug = (name) => String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30) || 'seunegocio';
 
+/** Ao virar conta de verdade, uma página modelo protegida não leva as fotos de ninguém: tudo vira "Sua foto aqui". */
+export function stripPhotos(c) {
+  if (!c?.demo?.privacy) { if (c) delete c.demo; return c; }
+  const PH = '/static/sua-foto.svg';
+  const walk = (o) => {
+    if (Array.isArray(o)) return o.map(walk);
+    if (o && typeof o === 'object') { for (const k of Object.keys(o)) o[k] = walk(o[k]); return o; }
+    if (typeof o === 'string' && /^(\/seed\/|\/m\/)/.test(o)) return /\.(mp4|webm|mov)$/i.test(o) ? '' : PH;
+    return o;
+  };
+  walk(c);
+  if (c.videos) c.videos.enabled = false;
+  delete c.demo;
+  return c;
+}
+
 /** Config da página modelo com o nome (e a cidade) do possível cliente. */
 export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
   const baseName = String(baseCfg?.brand?.name || baseTenant?.business_name || '').trim();
@@ -38,19 +54,27 @@ export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
   c.contact = { ...(c.contact || {}), whatsapp, instagram: '' };
   if (c.booking) { delete c.booking.whatsapp; if (c.booking.carta) delete c.booking.carta.theme; }
   delete c.domain;
+  // página modelo protegida (copiada de uma cliente): foto da pessoa vira "Sua foto aqui"
+  if (c.demo?.privacy) {
+    const PH = '/static/sua-foto.svg';
+    if (c.hero?.photo) c.hero.photo = PH;
+    if (c.about?.photo) c.about.photo = PH;
+    if (c.about?.photo2) c.about.photo2 = PH;
+    if (c.brand) c.brand.ogImage = '';
+  }
   const th = DEMO_THEMES[demo.theme];
   if (th) c.theme = { ...(c.theme || {}), accent: th.accent, accent2: th.accent2, bg: th.bg, cream: th.cream };
   return c;
 }
 
 /** Faixa no topo da prévia, aviso nas fotos ("aqui entram as suas fotos") e botão para experimentar cores. */
-export function demoBanner(demo, root, whatsapp, seller, insta) {
+export function demoBanner(demo, root, whatsapp, seller, insta, privacy) {
   const addr = `${demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
   return `<div class="ssdemo" role="note">
 <span>Prévia da página <b>${esc(demo.name)}</b> · <span class="ssd-addr">${esc(addr)}</span></span>
-<span class="ssd-sub">As fotos são de demonstração: na sua página entram as suas fotos.</span>
+<span class="ssd-sub">${privacy ? 'As fotos ficam embaçadas porque são de outra profissional: na sua página entram as suas.' : 'As fotos são de demonstração: na sua página entram as suas fotos.'}</span>
 ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Conheça ${esc(seller || 'quem fez')} no Instagram</a>` : ''}
 <a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
 </div>
@@ -73,6 +97,9 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
 .ssd-sw button{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1.5px solid #e3e3e3;background:#fff;color:#111;font:600 13px system-ui,sans-serif;cursor:pointer;text-align:left}
 .ssd-sw button[aria-pressed="true"]{border-color:#111;box-shadow:0 0 0 2px #CDF56A}
 .ssd-sw i{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) brightness(.85)!important}
+.ssd-ph{overflow:hidden}
+.ssd-photo.big{left:50%;top:50%;transform:translate(-50%,-50%);font-size:12.5px;padding:7px 12px;background:rgba(17,17,17,.72);white-space:nowrap;max-width:none}` : ''}
 .ssd-photo{position:absolute;left:8px;top:8px;z-index:5;max-width:calc(100% - 16px);background:rgba(17,17,17,.78);color:#fff;font:600 11px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;padding:5px 9px;border-radius:999px;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 </style>
 <script>
@@ -85,7 +112,9 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
       var p = el.parentElement; if (!p) return;
       if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
       if (p.querySelector(':scope > .ssd-photo')) { el.dataset.ssd = 1; return; }
-      var b = document.createElement('span'); b.className = 'ssd-photo'; b.textContent = 'Foto de demonstração · aqui entram as suas fotos';
+      if (${privacy ? 'true' : 'false'} && /sua-foto/.test(el.currentSrc || el.src || '')) { el.dataset.ssd = 1; return; }
+      var b = document.createElement('span'); b.className = 'ssd-photo${privacy ? ' big' : ''}'; b.textContent = ${privacy ? "'Seu trabalho aqui'" : "'Foto de demonstração · aqui entram as suas fotos'"};
+      ${privacy ? "p.classList.add('ssd-ph');" : ''}
       p.appendChild(b); el.dataset.ssd = 1;
     });
   }

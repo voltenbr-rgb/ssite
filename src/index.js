@@ -8,7 +8,7 @@ import { landingPage, signupPage, loginPage, appShell } from './templates.js';
 import { muralApi, muralPage, isMural, cleanupMurals } from './mural.js';
 import { liveApi, livePage, isLive } from './live.js';
 import { afiliadoApi } from './afiliado.js';
-import { demoConfig, demoBanner, demoSlug, DEMO_THEMES } from './demo.js';
+import { demoConfig, demoBanner, demoSlug, DEMO_THEMES, stripPhotos } from './demo.js';
 
 const RESERVED = new Set(['www', 'app', 'api', 'admin', 'painel', 'static', 'seed', 'm', 's', 'cadastro', 'entrar', 'sair', 'suporte', 'blog', 'mail', 'email', 'ajuda', 'planos', 'ssite', 'previa', 'demo', 'agendar']);
 const EVENT_TYPES = new Set(['view', 'whatsapp', 'service', 'booking_open', 'booking', 'instagram']);
@@ -228,7 +228,7 @@ async function serveDemo(env, request, url, code) {
   const fake = { ...d.base, id: 0, slug: 'previa-' + code, business_name: d.demo.name, whatsapp: d.wa };
   let doc = renderPage(fake, d.cfg, { preview: true });
   const seller = String(d.seller.owner_name || '').trim().split(/\s+/)[0];
-  doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller, d.seller.instagram));
+  doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller, d.seller.instagram, !!d.cfg.demo?.privacy));
   doc = doc.replace(/<title>[^<]*<\/title>/i, `<title>${String(d.demo.name).replace(/[<&]/g, '')} · prévia</title>`);
   return html(doc, 200, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
 }
@@ -552,7 +552,7 @@ async function api(request, env, url) {
       const trialEnds = new Date(Date.now() + TRIAL_DAYS * 86400000).toISOString();
       const res = await env.DB.prepare("INSERT INTO tenants (slug, business_name, owner_name, username, email, whatsapp, segment, password_hash, plan, status, trial_ends, tier, max_pages) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 'mensal', 'trial', ?, 'completo', 1) RETURNING id")
         .bind(slug, dd.demo.name, owner, slug, wa, clean(dd.base.segment, 40), await hashPassword(password), trialEnds).first();
-      const cfg = demoConfig(JSON.parse(dd.base.config), dd.base, { ...dd.demo, person: owner }, wa);
+      const cfg = stripPhotos(demoConfig(JSON.parse(dd.base.config), dd.base, { ...dd.demo, person: owner }, wa));
       await env.DB.prepare('INSERT INTO pages (tenant_id, config) VALUES (?, ?)').bind(res.id, JSON.stringify(cfg)).run();
       await env.DB.prepare('UPDATE demos SET converted_slug = ? WHERE code = ?').bind(slug, dm[1]).run();
       await siteEvent(env, 'signup', slug);
