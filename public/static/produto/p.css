@@ -278,3 +278,5 @@ b.g{color:var(--acc);font-weight:800}
 .final-card .pcard{margin-top:6px;text-align:center;border:0;background:none;box-shadow:none;padding:0}
 @media(max-width:440px){.pcard .btn-main{font-size:12.6px;padding:17px 8px;gap:6px}.pcard .btn-main svg{width:16px;height:16px}}
 @media(max-width:380px){.pcard .btn-main{font-size:11.6px;padding:16px 6px}}
+.pz-frete{color:var(--w-green);font-size:13px;font-weight:700;margin-top:2px}
+.pz-frete[hidden]{display:none}

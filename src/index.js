@@ -936,7 +936,7 @@ export async function mlPrice(env, link, waitMs = 2500) {
     const j = await r.json();
     if (j && j.ok && cut(j.preco_texto, 30)) {
       out = { ok: true, preco: cut(j.preco_texto, 30), de: cut(j.preco_de_texto, 30), desconto: Number(j.desconto) > 0 && Number(j.desconto) < 100 ? Math.round(Number(j.desconto)) : 0,
-        nota: Number(j.nota) > 0 && Number(j.nota) <= 5 ? Math.round(Number(j.nota) * 10) / 10 : 0, avaliacoes: Number(j.avaliacoes) > 0 ? Math.round(Number(j.avaliacoes)) : 0, em: new Date().toISOString() };
+        nota: Number(j.nota) > 0 && Number(j.nota) <= 5 ? Math.round(Number(j.nota) * 10) / 10 : 0, avaliacoes: Number(j.avaliacoes) > 0 ? Math.round(Number(j.avaliacoes)) : 0, frete_gratis: j.frete_gratis === true, em: new Date().toISOString() };
     }
   } catch (_) { /* sistema de preço fora do ar ou lento: a página segue sem preço */ }
   try { if (cache) await cache.put(key, new Response(JSON.stringify(out), { headers: { 'content-type': 'application/json', 'cache-control': `max-age=${out.ok ? 1800 : 300}` } })); } catch (_) {}

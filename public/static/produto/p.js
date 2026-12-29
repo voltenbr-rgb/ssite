@@ -99,6 +99,7 @@
         v.textContent = money(j.preco);
         if (de && j.de) { de.textContent = money(j.de); de.hidden = false; }
         if (off && j.desconto) { off.textContent = j.desconto + '% OFF'; off.hidden = false; }
+        var fr = el.querySelector('.pz-frete'); if (fr) fr.hidden = j.frete_gratis !== true; /* só quando a API confirma */
         el.hidden = false;
       });
     }).catch(function () {});
