@@ -202,6 +202,8 @@ async function loadDemo(env, code) {
   const seller = await env.DB.prepare('SELECT owner_name, whatsapp FROM tenants WHERE id = ?').bind(d.account_id).first();
   if (!base || !seller) return null;
   const wa = String(seller.whatsapp || '').replace(/\D/g, '');
+  const pf = await env.DB.prepare("SELECT data FROM account_notes WHERE account_id = ? AND key = 'perfil'").bind(d.account_id).first().catch(() => null);
+  try { seller.instagram = String(JSON.parse(pf?.data || '{}').instagram || '').replace(/[^\w.]/g, '').slice(0, 40); } catch (_) {}
   return { demo: d, base, seller, wa, cfg: demoConfig(JSON.parse(base.config), base, d, wa) };
 }
 // Lista de pessoas das Mensagens prontas (account_notes 'contatos'): junta pelo WhatsApp ou pelo nome + negócio
@@ -226,7 +228,7 @@ async function serveDemo(env, request, url, code) {
   const fake = { ...d.base, id: 0, slug: 'previa-' + code, business_name: d.demo.name, whatsapp: d.wa };
   let doc = renderPage(fake, d.cfg, { preview: true });
   const seller = String(d.seller.owner_name || '').trim().split(/\s+/)[0];
-  doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller));
+  doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller, d.seller.instagram));
   doc = doc.replace(/<title>[^<]*<\/title>/i, `<title>${String(d.demo.name).replace(/[<&]/g, '')} · prévia</title>`);
   return html(doc, 200, { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
 }
@@ -276,6 +278,18 @@ async function api(request, env, url) {
     if (ctx && ctx.account.id === demo.account_id) return json({ ok: true, seller: true });
     const d = await body(request);
     await env.DB.prepare(d.first ? "UPDATE demos SET views = views + 1, last_view = datetime('now') WHERE code = ?" : "UPDATE demos SET last_view = datetime('now') WHERE code = ?").bind(pvv[1]).run();
+    return json({ ok: true });
+  }
+  // Prévia: cliques no Instagram do vendedor e em "Quero a minha"
+  const pck = p.match(/^\/api\/previa\/([a-z0-9]{6,12})\/(ig|quero)$/);
+  if (pck && m === 'POST') {
+    const ua = request.headers.get('user-agent') || '';
+    if (/bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram/i.test(ua)) return json({ ok: true });
+    const demo = await env.DB.prepare('SELECT account_id FROM demos WHERE code = ?').bind(pck[1]).first();
+    if (!demo) return json({ ok: true });
+    const ctx = await currentCtx(env, request).catch(() => null);
+    if (ctx && ctx.account.id === demo.account_id) return json({ ok: true, seller: true });
+    await env.DB.prepare(`UPDATE demos SET ${pck[2] === 'ig' ? 'ig_clicks = ig_clicks + 1' : 'want_clicks = want_clicks + 1'} WHERE code = ?`).bind(pck[1]).run();
     return json({ ok: true });
   }
   // Prévia: cor que a cliente escolheu ao experimentar (fica anotada para o Erick e vale ao criar a conta)
@@ -1032,7 +1046,7 @@ export default {
         const ctx = await currentCtx(env, request).catch(() => null);
         if (!ctx) return Response.redirect(new URL('/entrar?next=/mensagens', url).toString(), 302);
         if (!isMasterId(env, ctx.account.id)) return Response.redirect(new URL('/painel', url).toString(), 302);
-        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=5" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
+        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/mensagens.js?v=7" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
       }
       if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });

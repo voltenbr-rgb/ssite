@@ -44,13 +44,14 @@ export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
 }
 
 /** Faixa no topo da prévia, aviso nas fotos ("aqui entram as suas fotos") e botão para experimentar cores. */
-export function demoBanner(demo, root, whatsapp, seller) {
+export function demoBanner(demo, root, whatsapp, seller, insta) {
   const addr = `${demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
   return `<div class="ssdemo" role="note">
 <span>Prévia da página <b>${esc(demo.name)}</b> · <span class="ssd-addr">${esc(addr)}</span></span>
 <span class="ssd-sub">As fotos são de demonstração: na sua página entram as suas fotos.</span>
+${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Conheça ${esc(seller || 'quem fez')} no Instagram</a>` : ''}
 <a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
 </div>
 <div class="ssd-colors" id="ssdColors">
@@ -61,6 +62,7 @@ export function demoBanner(demo, root, whatsapp, seller) {
 .ssdemo{position:relative;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;padding:9px 14px;background:#111;color:#fff;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
 .ssdemo b{font-weight:700}.ssd-addr{color:#CDF56A}
 .ssd-sub{flex-basis:100%;order:3;color:#bbb;font-size:12px}
+.ssd-ig{display:inline-flex;align-items:center;gap:5px;color:#fff!important;text-decoration:underline;text-underline-offset:3px;font-weight:600;white-space:nowrap}
 .ssd-want{background:#CDF56A;color:#111!important;border-radius:999px;padding:6px 14px;font-weight:700;text-decoration:none;white-space:nowrap}
 .ssd-colors{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483001;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ssd-cbtn{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
@@ -118,6 +120,12 @@ export function demoBanner(demo, root, whatsapp, seller) {
     });
   });
   document.addEventListener('click', function(e){ if (!box.contains(e.target)) { pal.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
+  // cliques no Instagram e em "Quero a minha" (não conta o aparelho do vendedor)
+  var isSeller = false; try { isSeller = localStorage.getItem('ss_seller') === '1'; } catch (e) {}
+  [['.ssd-ig', 'ig'], ['.ssd-want', 'quero']].forEach(function(x){
+    var a = document.querySelector(x[0]); if (!a || isSeller) return;
+    a.addEventListener('click', function(){ try { navigator.sendBeacon('/api/previa/${esc(demo.code)}/' + x[1], new Blob(['{}'], { type: 'application/json' })); } catch (e) {} });
+  });
 })();
 </script>`;
 }

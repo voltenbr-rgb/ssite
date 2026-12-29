@@ -838,3 +838,4 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .pvd-tip{position:absolute;top:-6px;z-index:3;width:160px;background:#111;color:#fff;font-size:12px;padding:6px 9px;border-radius:10px;text-align:center;pointer-events:none}
 .pvd-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
 @media (max-width:899px){.pvd-tiles{grid-template-columns:1fr 1fr}.pvd-grid{grid-template-columns:1fr}.pvd-tile b{font-size:28px}}
+.pvs-sig{display:flex;flex-wrap:wrap;gap:6px}.pvs-sig .pill{margin:0}

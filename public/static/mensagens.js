@@ -4,8 +4,8 @@
   'use strict';
   try { localStorage.setItem('ss_seller', '1'); } catch (_) {}
   const DEFAULT = [
-    { t: "Primeiro contato (com a prévia pronta)", q: "Funciona melhor: ela já vê o nome dela. Gere a prévia na aba Prévias do painel.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *[nome do negócio]*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n[link da prévia]\n\nMe conta o que achou?" },
-    { t: "Primeiro contato (sem prévia)", q: "Para sentir o interesse antes de montar a prévia.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi que vocês marcam horário pelo WhatsApp e imagino que responder todo mundo tome bastante tempo.\n\nMontei um sistema em que:\n📅 a cliente vê os horários livres e marca sozinha\n📲 você acompanha tudo num painel no celular\n\nPosso te mandar uma prévia com o nome do *[nome do negócio]* para você ver como fica?" },
+    { t: "Primeiro contato (com a prévia pronta)", q: "Funciona melhor: ela já vê o nome dela. Gere a prévia na aba Prévias do painel.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *[nome do negócio]*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n[link da prévia]\n\nMe conta o que achou?\n\n📸 Se quiser me conhecer: [meu instagram]" },
+    { t: "Primeiro contato (sem prévia)", q: "Para sentir o interesse antes de montar a prévia.", m: "Oi, [nome]! Tudo bem? 😊\n\nAqui é o Erick. Vi que vocês marcam horário pelo WhatsApp e imagino que responder todo mundo tome bastante tempo.\n\nMontei um sistema em que:\n📅 a cliente vê os horários livres e marca sozinha\n📲 você acompanha tudo num painel no celular\n\nPosso te mandar uma prévia com o nome do *[nome do negócio]* para você ver como fica?\n\n📸 Se quiser me conhecer: [meu instagram]" },
     { t: "Ela não respondeu", q: "2 ou 3 dias depois. Mande só uma vez.", m: "Oi, [nome]! 👋\n\nSó passando para saber se conseguiu ver a prévia do *[nome do negócio]*.\n\nSe não for o momento, tudo bem também, é só me falar 😉" },
     { t: "Ela abriu a prévia e não falou nada", q: "Você vê nas Prévias ou aqui na lista de pessoas (\"Abriu a prévia 2x\").", m: "Oi, [nome]! Vi que você deu uma olhada na página 👀\n\nO que achou?\n\nSe quiser, eu troco as fotos pelas suas e coloco os seus serviços e preços, para você ver como fica de verdade ✨" },
     { t: "Ela gostou e perguntou o preço", q: "Preço só depois que ela viu a prévia.", m: "Que bom que gostou! 🥰\n\n💰 *Valores*\n• R$ 69,90 por mês\n• ou R$ 699 no plano anual (10 meses e você ganha 2)\n\n⭐ *Preço de fundadora*\nComo estou começando, as primeiras clientes ficam com preço especial para sempre:\n• R$ 49,90 por mês\n• ou R$ 499 no ano\nEm troca, peço só para mostrar a sua página como exemplo e um depoimento sincero depois de um mês.\n\n🎁 Você testa *7 dias grátis* antes de pagar qualquer coisa.\nEu monto tudo para você: é só me mandar as fotos e a lista de serviços com os valores." },
@@ -37,7 +37,8 @@
     return el;
   }
   const toast = (t) => { const x = h('div', { class: 'toast', role: 'status' }, t); document.body.append(x); setTimeout(() => x.remove(), 2200); };
-  const fill = (m) => m.replace(/\[nome do negócio\]/gi, F.negocio || '[nome do negócio]').replace(/\[link da prévia\]/gi, F.link || '[link da prévia]').replace(/\[nome\]/gi, F.nome || '[nome]');
+  let insta = '';
+  const fill = (m) => (insta ? m.replace(/\[meu instagram\]/gi, 'instagram.com/' + insta) : m.replace(/\n*[^\n]*\[meu instagram\][^\n]*/gi, '')).replace(/\[nome do negócio\]/gi, F.negocio || '[nome do negócio]').replace(/\[link da prévia\]/gi, F.link || '[link da prévia]').replace(/\[nome\]/gi, F.nome || '[nome]');
   const waNum = () => { const d = F.wa.replace(/\D/g, ''); return d.length >= 10 ? (d.startsWith('55') ? d : '55' + d) : ''; };
   async function api(method, body, key) {
     const r = await fetch('/api/notas/' + (key || 'mensagens'), { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -117,7 +118,7 @@
           h('button', { type: 'button', class: 'm-pb', onclick: () => { F.nome = p.nome || ''; F.negocio = p.negocio || ''; F.link = p.link || ''; F.wa = p.wa || ''; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } },
             h('b', null, p.nome || p.negocio || 'Sem nome'), p.negocio && p.nome ? h('span', null, p.negocio) : null,
             h('small', null, p.last ? 'Última: ' + p.last + ' · ' + whenTxt(p.at) : 'Salva ' + whenTxt(p.at)),
-            (() => { const d = p.code && demos[p.code]; if (!d) return null; return d.converted_slug ? h('em', { class: 'pv ok' }, 'Virou cliente') : d.views ? h('em', { class: 'pv seen' }, 'Abriu a prévia' + (d.views > 1 ? ' (' + d.views + ' aparelhos)' : '')) : h('em', { class: 'pv' }, 'Ainda não abriu a prévia'); })()),
+            (() => { const d = p.code && demos[p.code]; if (!d) return null; return d.converted_slug ? h('em', { class: 'pv ok' }, 'Virou cliente') : d.want_clicks ? h('em', { class: 'pv ok' }, '🔥 Tocou em Quero a minha') : d.ig_clicks ? h('em', { class: 'pv seen' }, 'Abriu a prévia · viu seu Instagram') : d.views ? h('em', { class: 'pv seen' }, 'Abriu a prévia' + (d.views > 1 ? ' (' + d.views + ' aparelhos)' : '')) : h('em', { class: 'pv' }, 'Ainda não abriu a prévia'); })()),
           h('button', { type: 'button', class: 'm-px', 'aria-label': 'Apagar ' + (p.nome || p.negocio), onclick: () => { if (!confirm('Apagar ' + (p.nome || p.negocio) + ' da lista?')) return; people.splice(people.indexOf(p), 1); savePeople('Apagada'); paintPeople(); } }, '×'))))
           : h('p', { class: 'm-pempty' }, 'Ninguém salvo ainda. Preencha os dados e toque em "Salvar pessoa". Quem você copiar ou mandar mensagem entra aqui sozinho.'));
     };
@@ -130,13 +131,18 @@
       cards,
       h('div', { class: 'm-foot' }, h('button', { class: 'b main', onclick: () => { list.forEach((x) => delete x._edit); list.push({ t: 'Nova mensagem', q: '', m: '', _edit: true }); render(); window.scrollTo(0, document.body.scrollHeight); } }, '+ Nova mensagem'),
         h('button', { class: 'b', onclick: () => { if (!confirm('Voltar para as mensagens originais? As suas mudanças somem.')) return; list = JSON.parse(JSON.stringify(DEFAULT)); save(); render(); } }, 'Restaurar as originais')),
-      h('section', { class: 'm-tips' }, h('h2', null, 'Dicas'), h('ul', null, TIPS.map((t) => h('li', null, t)))));
+      h('section', { class: 'm-tips' }, h('h2', null, 'Dicas'), h('ul', null, TIPS.map((t) => h('li', null, t)))),
+      h('section', { class: 'm-tips' }, h('h2', null, 'Seu Instagram'), h('p', { style: 'margin:0 0 8px;color:#555' }, 'Vai no fim da primeira mensagem e na faixa das prévias, para a pessoa saber quem você é. Use [meu instagram] para colocar em outras mensagens.'),
+        (() => { const x = h('input', { type: 'text', value: insta, placeholder: 'seu_usuario', 'aria-label': 'Seu usuário do Instagram', style: 'width:100%;font:400 16px Outfit,system-ui,sans-serif;padding:10px 12px;border:1px solid #DADADA;border-radius:12px;background:#F7F7F7' });
+          x.addEventListener('change', () => { insta = x.value.replace(/^.*instagram\.com\//i, '').replace(/[?#].*$/, '').replace(/[^\w.]/g, '').slice(0, 40); x.value = insta; api('PUT', { data: { instagram: insta } }, 'perfil').then(() => { toast('Instagram salvo'); paint(); }).catch((e) => toast(e.message)); });
+          return x; })()));
     paint(); paintPeople();
   }
   let peopleBox = null, paintPeople = () => {}, searchTxt = '';
 
   fetch('/api/demos').then((r) => r.json()).then((j) => { (j.demos || []).forEach((d) => (demos[d.code] = d)); paintPeople(); }).catch(() => {});
-  Promise.all([api('GET'), api('GET', null, 'contatos').catch(() => ({ data: [] }))]).then(([j, c]) => {
+  Promise.all([api('GET'), api('GET', null, 'contatos').catch(() => ({ data: [] })), api('GET', null, 'perfil').catch(() => ({ data: null }))]).then(([j, c, pf]) => {
+    insta = String((pf.data && pf.data.instagram) || '').replace(/[^\w.]/g, '');
     list = Array.isArray(j.data) && j.data.length ? j.data : JSON.parse(JSON.stringify(DEFAULT));
     people = Array.isArray(c.data) ? c.data : [];
     if (qs.get('nome') || qs.get('negocio') || F.nome) { if (qs.toString() && upsertPerson()) savePeople(); }

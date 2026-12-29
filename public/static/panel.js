@@ -1516,7 +1516,9 @@
     const paintAddr = () => { addr.textContent = 'O endereço dela ficaria: ' + (slugOf(fName.value) || 'nome') + '.' + data.root; };
     fName.addEventListener('input', paintAddr); paintAddr();
     const result = h('div');
-    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? 😊\n\nAqui é o ${S.me.owner_name.split(' ')[0]}. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *${dm.name}*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n${urlOf(dm.code)}\n\nMe conta o que achou?`;
+    let insta = '';
+    api('/api/notas/perfil').then((r) => { insta = String(r.data?.instagram || '').replace(/[^\w.]/g, ''); }).catch(() => {});
+    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? 😊\n\nAqui é o ${S.me.owner_name.split(' ')[0]}. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *${dm.name}*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n${urlOf(dm.code)}\n\nMe conta o que achou?${insta ? '\n\n📸 Se quiser me conhecer: instagram.com/' + insta : ''}`;
     const shareBox = (dm) => {
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
       const wa = String(dm.wa || '').replace(/\D/g, '');
@@ -1569,6 +1571,7 @@
       listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
         h('div', { class: 'pvs-list' }, data.demos.slice(0, 60).map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
+            dm.want_clicks || dm.ig_clicks ? h('div', { class: 'pvs-sig' }, dm.want_clicks ? h('span', { class: 'pill confirmado' }, '🔥 Tocou em "Quero a minha"' + (dm.want_clicks > 1 ? ' (' + dm.want_clicks + 'x)' : '')) : null, dm.ig_clicks ? h('span', { class: 'pill' }, '📸 Visitou seu Instagram' + (dm.ig_clicks > 1 ? ' (' + dm.ig_clicks + 'x)' : '')) : null) : null,
             (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
             dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
             dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
