@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Copy,
+  RotateCcw,
   ExternalLink,
   PauseCircle,
   Pencil,
@@ -17,6 +19,7 @@ import type { BulkAddResult, CooldownDays, OfferLink, Subcategory } from '../typ
 import { getSubcategoryDotColor } from '../utils/colors';
 import { formatDateTimeBR, formatRelativeUsage, isInCooldown } from '../utils/date';
 import { analyzeBulkLinks } from '../utils/url';
+import { addCopied, copyText, getCopied, resetCopied } from '../utils/copied';
 
 interface SubcategoryCardProps {
   subcategory: Subcategory;
@@ -50,6 +53,10 @@ export const SubcategoryCard: React.FC<SubcategoryCardProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [filterText, setFilterText] = useState('');
   const [lastReport, setLastReport] = useState<BulkAddResult | null>(null);
+  // Copiar em lote: quantos copiar por vez e quais já foram copiados (só neste aparelho)
+  const [copyQty, setCopyQty] = useState(10);
+  const [copiedIds, setCopiedIds] = useState<Set<string>>(() => getCopied(subcategory.id));
+  const [copyMsg, setCopyMsg] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     let active = 0;
@@ -63,6 +70,39 @@ export const SubcategoryCard: React.FC<SubcategoryCardProps> = ({
     }
     return { active, eligible, total: links.length };
   }, [links, cooldownDays]);
+
+  // Links ativos, na ordem em que foram cadastrados; os já copiados ficam marcados
+  const activeLinks = useMemo(() => links.filter((l) => l.is_active), [links]);
+  const copiedCount = useMemo(
+    () => activeLinks.filter((l) => copiedIds.has(l.id)).length,
+    [activeLinks, copiedIds]
+  );
+  const remaining = activeLinks.length - copiedCount;
+
+  const handleCopyBatch = async () => {
+    const qty = Math.max(1, Math.min(500, Math.floor(Number(copyQty) || 1)));
+    const next = activeLinks.filter((l) => !copiedIds.has(l.id)).slice(0, qty);
+    if (next.length === 0) {
+      setCopyMsg('Todos os links já foram copiados. Toque em "Recomeçar" para copiar de novo.');
+      return;
+    }
+    const ok = await copyText(next.map((l) => l.url).join('\n'));
+    if (!ok) {
+      setCopyMsg('Não consegui copiar. Tente de novo.');
+      return;
+    }
+    setCopiedIds(addCopied(subcategory.id, next.map((l) => l.id)));
+    setCopyMsg(
+      `${next.length} ${next.length === 1 ? 'link copiado' : 'links copiados'}` +
+        (next.length < qty ? ' (eram os últimos)' : '') +
+        '. É só colar.'
+    );
+  };
+
+  const handleResetCopied = () => {
+    setCopiedIds(resetCopied(subcategory.id));
+    setCopyMsg('Contagem zerada. Os links continuam todos salvos.');
+  };
 
   // Análise em tempo real enquanto o usuário cola links
   const livePreview = useMemo(() => {
@@ -357,6 +397,65 @@ export const SubcategoryCard: React.FC<SubcategoryCardProps> = ({
         </div>
       </div>
 
+      {/* Copiar em lote */}
+      {activeLinks.length > 0 && (
+        <div className="space-y-2 border-t px-4 py-3" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums">
+            <span style={{ color: 'var(--text-secondary)' }}>
+              Copiados: <strong style={{ color: 'var(--text-primary)' }}>{copiedCount}</strong> de {activeLinks.length}
+              {remaining > 0 ? ` · faltam ${remaining}` : ' · todos copiados'}
+            </span>
+            {copiedCount > 0 && (
+              <button
+                type="button"
+                onClick={handleResetCopied}
+                className="btn-ghost inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px]"
+                title="Zerar a contagem de copiados (não apaga nenhum link)"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Recomeçar
+              </button>
+            )}
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--bg-elevated)' }}>
+            <div
+              className="h-full rounded-full transition-all"
+              style={{ width: `${activeLinks.length ? (copiedCount / activeLinks.length) * 100 : 0}%`, backgroundColor: 'var(--accent)' }}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor={`qty-${subcategory.id}`} className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Quantos?
+            </label>
+            <input
+              id={`qty-${subcategory.id}`}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={500}
+              value={copyQty}
+              onChange={(e) => setCopyQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+              className="input-field h-8 w-16 rounded-lg px-2 text-center text-xs tabular-nums"
+            />
+            <button
+              type="button"
+              disabled={remaining === 0}
+              onClick={() => void handleCopyBatch()}
+              className="btn-primary inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-xs"
+              title="Copia os próximos links ainda não copiados, um por linha"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              {remaining === 0 ? 'Tudo copiado' : `Copiar ${Math.min(copyQty, remaining)} ${Math.min(copyQty, remaining) === 1 ? 'link' : 'links'}`}
+            </button>
+          </div>
+          {copyMsg && (
+            <p className="text-[11px]" style={{ color: 'var(--accent-text)' }} role="status">
+              {copyMsg}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Lista expansível de links cadastrados */}
       {expanded && (
         <div
@@ -433,6 +532,11 @@ export const SubcategoryCard: React.FC<SubcategoryCardProps> = ({
                         >
                           {link.url}
                         </a>
+                        {copiedIds.has(link.id) && (
+                          <span className="block text-[10px] font-medium" style={{ color: 'var(--accent-text)' }}>
+                            ✓ copiado
+                          </span>
+                        )}
                         {link.note && (
                           <span
                             className="block truncate text-[10px]"
