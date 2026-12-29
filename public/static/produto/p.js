@@ -91,6 +91,8 @@
     var lk = pz[0].getAttribute('data-pz-link');
     fetch('/api/preco?link=' + encodeURIComponent(lk)).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok || !j.preco) return;
+      if (j.em && Date.now() - Date.parse(j.em) > 6 * 3600 * 1000) return; /* preço velho: não mostra */
+      $$('[data-pz-btn]').forEach(function (b) { var s = b.querySelector('span'); if (s) s.textContent = b.getAttribute('data-pz-btn'); b.closest('.pcard') && b.closest('.pcard').classList.remove('pcard-nopz'); });
       var money = function (v) { v = String(v || '').trim(); return !v ? '' : /^r\$/i.test(v) ? v : 'R$ ' + v; };
       pz.forEach(function (el) {
         var de = el.querySelector('.pz-de'), off = el.querySelector('.pz-off'), v = el.querySelector('.pz-v');

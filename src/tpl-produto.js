@@ -23,7 +23,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 12; // aumente a cada mudança em /static/produto/
+const V = 15; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -81,7 +81,9 @@ export function makeProduto(H) {
     const pc = c.preco || {};
     const modo = ['auto', 'manual', 'off'].includes(pc.modo) ? pc.modo : 'auto';
     const autoOk = modo === 'auto' && /^https:\/\/([a-z0-9-]+\.)*(mercadolivre\.com(\.br)?|mercadolibre\.com|meli\.la)\//i.test(String(c.link || ''));
-    const pr = modo === 'manual' ? (String(pc.texto || '').trim() ? { preco: String(pc.texto).trim(), de: String(pc.de || '').trim(), desconto: 0 } : null) : autoOk ? (c._price || null) : null;
+    const fresh = (x) => !x || !x.em || (Date.now() - Date.parse(x.em)) < 6 * 3600 * 1000;
+    const pr0 = modo === 'manual' ? (String(pc.texto || '').trim() ? { preco: String(pc.texto).trim(), de: String(pc.de || '').trim(), desconto: 0 } : null) : autoOk ? (c._price || null) : null;
+    const pr = pr0 && fresh(pr0) ? pr0 : null;
     const money = (v) => { const t = String(v || '').trim(); return !t ? '' : /^r\$/i.test(t) ? t : 'R$ ' + t; };
     const offOf = (p) => { if (p.desconto) return p.desconto; const n = (x) => Number(String(x).replace(/[^\d,]/g, '').replace(',', '.')); const a = n(p.de), b = n(p.preco); return a > b && b > 0 ? Math.round((1 - b / a) * 100) : 0; };
     const aviso = pc.aviso !== false;
@@ -93,6 +95,18 @@ export function makeProduto(H) {
   <div class="pz-row"><span class="pz-de"${money(p.de) ? '' : ' hidden'}>${e(money(p.de))}</span><span class="pz-off"${off ? '' : ' hidden'}>${off ? off + '% OFF' : ''}</span></div>
   <b class="pz-v">${e(money(p.preco))}</b>
   ${where === 'fixo' || !aviso ? '' : `<small class="pz-av">${modo === 'manual' ? 'Preço sujeito a alteração · confira no Mercado Livre' : 'Preço no Mercado Livre agora · pode mudar'}</small>`}
+</div>`;
+    };
+
+    // Cartão de preço: preço antigo riscado, % OFF e preço atual, com o botão dentro (substitui o botão principal).
+    // Sem preço (falhou ou velho): mostra só o botão "Ver preço no Mercado Livre"; quando o preço chega, o texto volta ao normal.
+    const NOPRICE = 'VER PREÇO NO MERCADO LIVRE';
+    const priceCard = (where, btnText, cls) => {
+      if (modo === 'off' || (!pr && !autoOk)) return cta(where, cls, btnText);
+      const txt = btnText || c.ctaText;
+      return `<div class="pcard pcard-${where}${pr ? '' : ' pcard-nopz'}">
+  ${priceBox(where)}
+  <a class="${cls}" href="${e(link)}" target="_blank" rel="nofollow sponsored noopener" data-track="whatsapp" data-label="${e('Mercado Livre · ' + where)}"${pr ? '' : ` data-pz-btn="${e(txt)}"`}><span>${e(pr ? txt : NOPRICE)}</span>${ARROW}</a>
 </div>`;
     };
 
@@ -117,8 +131,7 @@ export function makeProduto(H) {
     </div>
     <div class="hero-media rise">${gallery}</div>
     <div class="hero-cta rise">
-      ${priceBox('capa')}
-      ${cta('capa', 'btn btn-main shine', '')}
+      ${priceCard('capa', '', 'btn btn-main shine')}
       ${h.micro ? `<p class="micro">${ico('escudo')}<span>${e(h.micro)}</span></p>` : ''}
     </div>
   </div>
@@ -221,8 +234,7 @@ export function makeProduto(H) {
       ${photos[0] ? `<img class="final-img" src="${e(safeUrl(photos[0].src))}" alt="" loading="lazy" decoding="async">` : ''}
       ${fn.title ? `<h2>${rich(fn.title)}</h2>` : ''}
       ${fn.text ? `<p>${rich(fn.text)}</p>` : ''}
-      ${priceBox('final')}
-      ${cta('final', 'btn btn-main btn-xl shine', fn.ctaText || '')}
+      ${priceCard('final', fn.ctaText || '', 'btn btn-main btn-xl shine')}
       ${h.micro ? `<p class="micro">${ico('escudo')}<span>${e(h.micro)}</span></p>` : ''}
     </div>
   </div>
