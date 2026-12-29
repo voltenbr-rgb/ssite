@@ -19,12 +19,13 @@ export const BIO_ICONS = {
 const ARROW = S('<path d="M7 17 17 7"/><path d="M8 7h9v9"/>');
 const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
-const V = 2; // aumente a cada mudança em /static/bio/
+const V = 3; // aumente a cada mudança em /static/bio/
 
 export const BIO_DEFAULT = {
   template: 'bio',
   brand: { name: '', title: '', description: '', ogImage: '', favicon: '', appleIcon: '' },
-  profile: { photo: '', name: '', badge: '', bio: '' },
+  look: 'verde',
+  profile: { photo: '', name: '', badge: '', bio: '', medal: false },
   social: { instagram: '', handle: '', whatsapp: '' },
   cardsTitle: '',
   cards: [],
@@ -55,6 +56,7 @@ export function makeBio(H) {
     const p = c.profile || {};
     const so = c.social || {};
     const name = p.name || b.name || tenant.business_name;
+    const look = c.look === 'laranja' ? 'laranja' : '';
     const photo = safeUrl(p.photo);
     const ig = safeUrl(so.instagram);
     const igHandle = so.handle || (ig ? '@' + ig.replace(/\/+$/, '').split('/').pop() : '');
@@ -82,10 +84,10 @@ export function makeBio(H) {
 
     const body = offline
       ? `<main class="wrap" style="min-height:100vh;display:grid;place-content:center;text-align:center"><h1>${e(tenant.business_name)}</h1><p>Esta página está temporariamente indisponível.</p></main>`
-      : `<main class="wrap">
+      : `<main class="wrap${p.medal ? ' medal' : ''}">
   <header class="prof">
     <div class="ava reveal">
-      <div class="ava-ring">${photo ? `<img src="${e(photo)}" alt="${e(name)}" width="132" height="132" fetchpriority="high">` : `<span class="ava-ini">${e(initials)}</span>`}</div>
+      <div class="ava-ring">${photo ? `<img src="${e(photo)}" alt="${e(name)}" width="168" height="168" fetchpriority="high">` : `<span class="ava-ini">${e(initials)}</span>`}</div>
       ${p.badge ? `<span class="ava-badge">${e(p.badge)}</span>` : ''}
     </div>
     <h1 class="reveal" style="--d:.06s">${e(name)}</h1>
@@ -106,7 +108,7 @@ export function makeBio(H) {
     const og = ogRel && ogRel.startsWith('/') ? `https://${tenant.slug}.ssite.com.br${ogRel}` : ogRel;
     const fav = safeUrl(b.favicon) || photo;
     return `<!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR"${look ? ` class="look-${look}"` : ''}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
