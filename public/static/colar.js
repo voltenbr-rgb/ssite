@@ -17,7 +17,7 @@
   /** "67 9 9999-9999", "+55 (67) 99999 9999", "6799999999", "9999-9999" → "(67) 99999-9999" */
   function fixPhone(raw, ddd) {
     let d = String(raw || '').replace(/\D/g, '');
-    if (!d) return '';
+    if (d.length < 8) return '';
     if (d.length >= 12 && d.startsWith('55')) d = d.slice(2);
     if (d.startsWith('0') && d.length >= 11) d = d.replace(/^0+/, '');
     if (d.length === 8 || d.length === 9) d = (ddd || '67') + d;           // sem DDD: usa 67
@@ -43,13 +43,39 @@
   }
   const looksPerson = (s) => /^[\p{L}' .]{2,40}$/u.test(s) && s.split(/\s+/).length <= 4 && !BIZ.test(s);
 
+  /** Lista com várias pessoas ("**1. Nome**" ou blocos com Negócio:/Nome:/WhatsApp:) → uma entrada por pessoa */
+  function parseMany(text) {
+    const blocks = [];
+    let cur = [];
+    const flush = () => { if (cur.length) blocks.push(cur.join('\n')); cur = []; };
+    String(text || '').split(/\r?\n/).forEach((l) => {
+      const t = l.trim();
+      if (/^\**\s*\d{1,3}\s*[.)\-–]\s*\S/.test(t)) { flush(); cur.push(t.replace(/^\**\s*\d{1,3}\s*[.)\-–]\s*/, '').replace(/\*+$/, '')); return; }
+      if (!t) { if (cur.some((x) => LABELS.some(([, re]) => re.test(x)))) flush(); return; }
+      cur.push(t);
+    });
+    flush();
+    // só blocos com dados de verdade (rótulos ou telefone); textos de conversa ficam de fora
+    const items = blocks.filter((b) => LABELS.some(([, re]) => b.split('\n').some((x) => re.test(x.trim())))).map((b) => {
+      const head = b.split('\n')[0];
+      const r = parse(b.split('\n').filter((x) => LABELS.some(([, re]) => re.test(x.trim()))).join('\n') || b);
+      if (!r.person && looksPerson(head)) r.person = cap(head).split(/\s+/).slice(0, 2).join(' ');
+      if (!r.name) r.name = head.slice(0, 60);
+      return r;
+    });
+    return items;
+  }
+
   /** Lê o texto colado e devolve { name, person, wa, city, ramo } */
   function parse(text) {
     const out = { name: '', person: '', wa: '', city: '', ramo: '' };
-    const lines = String(text || '').split(/\r?\n|\s{3,}|\s+[•|·]\s+/).map((l) => l.replace(/^[\s\-–•*>]+|[\s]+$/g, '')).filter(Boolean);
+    // linhas com rótulo (Negócio:, Nome:…) ficam inteiras; as outras se dividem em "·", "•", "|"
+    const lines = String(text || '').split(/\r?\n/).flatMap((l) => { const t = l.replace(/^\*+|\*+$/g, '').trim(); return LABELS.some(([, re]) => re.test(t)) ? [t] : t.split(/\s{3,}|\s+[•|·]\s+/); })
+      .map((l) => l.replace(/^[\s\-–•*>]+|[\s]+$/g, '')).filter(Boolean);
     const rest = [];
     for (let l of lines) {
       let used = false;
+      l = l.replace(/^\*+|\*+$/g, '').trim();
       for (const [k, re] of LABELS) if (re.test(l)) { const v = l.replace(re, '').trim(); if (v && !out[k]) out[k] = v; used = true; break; }
       if (used) continue;
       // telefone no meio da linha
@@ -72,14 +98,21 @@
     }
     if (!out.name && out._ig) out.name = cap(out._ig.replace(/[._]+/g, ' ').trim());
     if (out.name && (out.name === out.name.toLowerCase() || out.name === out.name.toUpperCase())) out.name = cap(out.name);
+    // tira a cidade do nome do negócio ("Cílios Campo Grande | Priscila" → "Cílios | Priscila")
+    const cityName = (out.city ? fixCity(out.city) : findCity(out.name) || '').split(' · ')[0];
+    if (cityName) out.name = out.name.replace(new RegExp('\\s*' + cityName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\s*[-–/]\\s*[A-Z]{2})?', 'i'), '').replace(/^[\s|•·,–-]+|[\s|•·,–-]+$/g, '').replace(/\s+([|•·])\s+[|•·]\s+/g, ' $1 ').trim();
+    // negócio genérico ("Nail Designer", "Sobrancelhas") ganha o nome da pessoa na frente
+    const GEN = /^(studio|st[uú]dio|sal[aã]o|espa[cç]o|nails?|nail|unhas?|beauty|beleza|design|designer|de|da|do|e|est[eé]tica|cabelos?|cabeleireira?|hair|barbearia|lash|c[ií]lios|sobrancelhas?|brows?|makeup|maquiagem|manicure|pedicure|spa|[|•·&,-])$/i;
+    const pname = (out.person || '').trim();
+    if (pname && (!out.name || out.name.split(/\s+/).every((w) => GEN.test(w))) && !norm(out.name).includes(norm(pname.split(' ')[0]))) out.name = (pname + (out.name ? ' · ' + out.name : '')).slice(0, 60);
     out.name = out.name.slice(0, 60);
     out.person = out.person ? cap(out.person).split(/\s+/).slice(0, 2).join(' ') : '';
     out.wa = out.wa ? fixPhone(out.wa) : '';
     out.city = out.city ? fixCity(out.city) : '';
     const all = norm(text);
-    out.ramo = /\b(unha|nail|manicur|pedicur|esmalt|gel|alongamento|blindagem)/.test(all) ? 'unhas' : /\b(cilio|lash|extensao de cilios)/.test(all) ? 'cilios' : /\b(barbearia|barber|barba)/.test(all) ? 'barbearia' : /\b(cabel|hair|cachos|loiro|mechas|escova|progressiva)/.test(all) ? 'cabelo' : '';
+    out.ramo = /\b(unha|nail|manicur|pedicur|esmalt|gel|alongamento|blindagem)/.test(all) ? 'unhas' : /\b(cilio|lash|extensao de cilios)/.test(all) ? 'cilios' : /\b(barbearia|barber|barba)/.test(all) ? 'barbearia' : /\b(cabel|hair|cachos|loiro|mechas|escova|progressiva)/.test(all) ? 'cabelo' : /\b(sobrancelha|brow|makeup|maquiag|estetica|beauty)/.test(all) ? 'beleza' : '';
     delete out._ig;
     return out;
   }
-  root.ssColar = { parse, fixPhone, fixCity };
+  root.ssColar = { parse, parseMany, fixPhone, fixCity };
 })(typeof window !== 'undefined' ? window : globalThis);

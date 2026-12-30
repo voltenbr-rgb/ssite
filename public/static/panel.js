@@ -1534,17 +1534,54 @@
     };
     const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 24, placeholder: '(67) 99999-9999' });
     // ---- Colar dados: espalha negócio, pessoa, WhatsApp e cidade; arruma o WhatsApp ----
-    const needColar = () => (window.ssColar ? Promise.resolve() : new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/static/colar.js?v=1'; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }));
+    const needColar = () => (window.ssColar ? Promise.resolve() : new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/static/colar.js?v=2'; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }));
     needColar();
     fWa.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fWa.value.trim()) fWa.value = window.ssColar.fixPhone(fWa.value); });
     fCity.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fCity.value.trim()) fCity.value = window.ssColar.fixCity(fCity.value); });
-    const RAMO_BASE = { unhas: 'exemplo', cilios: 'modelo-cilios', cabelo: 'modelo-cabelo', barbearia: 'studioerick' };
+    const RAMO_BASE = { unhas: 'exemplo', cilios: 'modelo-cilios', cabelo: 'modelo-cabelo', barbearia: 'studioerick', beleza: 'exemplo' };
+    const batchBox = h('div', { class: 'pvs-batch' });
     const pasteInfo = h('p', { class: 'pvs-paste-info', role: 'status' });
-    const paste = h('textarea', { id: 'pvPaste', rows: 3, placeholder: 'Cole aqui o que você copiou do Instagram, do Google ou da conversa.\nEx.: Talita Nail Design · Talita Claudino · 67 9131-2244 · Campo Grande - MS' });
+    const paste = h('textarea', { id: 'pvPaste', rows: 3, placeholder: 'Cole aqui os dados de uma pessoa ou uma lista inteira.\nEx.: Talita Nail Design · Talita Claudino · 67 9131-2244 · Campo Grande - MS' });
+    const baseFor = (ramo) => (data.bases.find((x) => x.slug === RAMO_BASE[ramo]) || def || data.bases[0])?.id;
+    // lista com várias pessoas: confere numa tabela e gera tudo de uma vez
+    const showBatch = (items) => {
+      const have = new Set(data.demos.map((d) => d.name.toLowerCase().trim()));
+      const rows = items.map((it) => ({ ...it, base: baseFor(it.ramo), on: !have.has(it.name.toLowerCase().trim()), dup: have.has(it.name.toLowerCase().trim()) }));
+      const count = h('b');
+      const go = h('button', { type: 'button', class: 'btn btn-main' });
+      const paintCount = () => { const n = rows.filter((r) => r.on).length; count.textContent = String(n); go.replaceChildren(icon(IC.eye, 16), `Gerar ${n} ${n === 1 ? 'prévia' : 'prévias'}`); go.disabled = !n; };
+      const table = h('div', { class: 'pvs-bt' }, rows.map((r) => {
+        const cb = h('input', { type: 'checkbox', checked: r.on, 'aria-label': 'Gerar prévia de ' + r.name });
+        cb.addEventListener('change', () => { r.on = cb.checked; paintCount(); });
+        const sel = h('select', { 'aria-label': 'Modelo para ' + r.name }, data.bases.map((b) => h('option', { value: b.id, selected: b.id === r.base }, b.name)));
+        sel.addEventListener('change', () => { r.base = Number(sel.value); });
+        return h('label', { class: 'pvs-br' + (r.dup ? ' dup' : '') }, cb,
+          h('span', { class: 'pvs-bi' }, h('b', {}, r.name), h('small', {}, [r.person, r.wa || 'sem WhatsApp', r.city].filter(Boolean).join(' · ')), r.dup ? h('em', {}, 'Já tem prévia com esse nome') : null), sel);
+      }));
+      go.addEventListener('click', async () => {
+        const todo = rows.filter((r) => r.on);
+        go.disabled = true; let ok = 0;
+        for (const r of todo) {
+          go.textContent = `Gerando ${ok + 1} de ${todo.length}…`;
+          try { await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: r.name, base: r.base, city: r.city, person: r.person, theme: pickTheme, wa: r.wa }) }); ok++; r.on = false; r.dup = true; }
+          catch (x) { toast(r.name + ': ' + x.message, true); }
+        }
+        batchBox.replaceChildren(h('p', { class: 'pvs-saved' }, icon(IC.list, 15), `${ok} ${ok === 1 ? 'prévia criada' : 'prévias criadas'} e salvas nas Mensagens prontas, com o link de cada uma.`),
+          h('a', { class: 'btn btn-main btn-sm', href: '/mensagens' }, icon(IC.chat, 15), 'Abrir as Mensagens'));
+        paste.value = ''; pasteInfo.textContent = '';
+        drawList();
+      });
+      paintCount();
+      batchBox.replaceChildren(h('p', { class: 'pvs-paste-info' }, `Achei ${rows.length} pessoas. Confira, escolha o modelo de cada uma e gere tudo de uma vez.`), table,
+        h('div', { class: 'row', style: 'gap:8px;align-items:center;flex-wrap:wrap' }, go, h('small', { class: 'muted' }, 'Usa as cores escolhidas abaixo. Cada uma entra nas Mensagens prontas.')));
+    };
     const spread = async () => {
       await needColar();
       if (!window.ssColar || !paste.value.trim()) return;
-      const r = window.ssColar.parse(paste.value), got = [];
+      batchBox.replaceChildren();
+      const many = window.ssColar.parseMany(paste.value);
+      if (many.length >= 2) { pasteInfo.textContent = ''; showBatch(many); return; }
+      const r = many.length === 1 ? many[0] : window.ssColar.parse(paste.value), got = [];
       const put = (el, v, label) => { if (!v) return; el.value = v; got.push(label); el.classList.remove('pvs-flash'); void el.offsetWidth; el.classList.add('pvs-flash'); };
       put(fName, r.name, 'negócio'); put(fPerson, r.person, 'pessoa'); put(fWa, r.wa, 'WhatsApp'); put(fCity, r.city, 'cidade');
       const b = r.ramo && data.bases.find((x) => x.slug === RAMO_BASE[r.ramo]);
@@ -1555,7 +1592,7 @@
     paste.addEventListener('paste', () => setTimeout(spread, 30));
     const pasteBox = h('div', { class: 'pvs-paste' }, h('label', { for: 'pvPaste', class: 'pvs-l' }, 'Colar dados ', h('span', { class: 'muted' }, '(opcional)')), paste,
       h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: spread }, icon(IC.list, 15), 'Espalhar nos campos'),
-        h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { paste.value = ''; pasteInfo.textContent = ''; paste.focus(); } }, 'Limpar')), pasteInfo);
+        h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { paste.value = ''; pasteInfo.textContent = ''; batchBox.replaceChildren(); paste.focus(); } }, 'Limpar')), pasteInfo, batchBox);
     let pickTheme = '';
     const themeRow = h('div', { class: 'pvs-th', role: 'radiogroup', 'aria-label': 'Cores da prévia' });
     const drawThemes = () => themeRow.replaceChildren(
