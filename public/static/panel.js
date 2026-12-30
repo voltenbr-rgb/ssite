@@ -1518,7 +1518,8 @@
     const result = h('div');
     let insta = '';
     api('/api/notas/perfil').then((r) => { insta = String(r.data?.instagram || '').replace(/[^\w.]/g, ''); }).catch(() => {});
-    const msgFor = (dm) => `Oi${dm.person ? ', ' + dm.person : ''}! Tudo bem? 😊\n\nAqui é o ${S.me.owner_name.split(' ')[0]}. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *${dm.name}*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n${urlOf(dm.code)}\n\nMe conta o que achou?${insta ? '\n\n📸 Se quiser me conhecer: instagram.com/' + insta : ''}`;
+    const first1 = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+    const msgFor = (dm) => `Oi${dm.person ? ', ' + first1(dm.person) : ''}! Tudo bem? 😊\n\nAqui é o ${S.me.owner_name.split(' ')[0]}. Vi o trabalho de vocês no Instagram e fiz uma prévia de como ficaria uma página do *${dm.name}*, com agenda online.\n\n📅 A cliente vê os horários livres e marca sozinha.\n\n👉 Dá uma olhada no celular:\n${urlOf(dm.code)}\n\nMe conta o que achou?${insta ? '\n\n📸 Se quiser me conhecer: instagram.com/' + insta : ''}`;
     const shareBox = (dm) => {
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
       const wa = String(dm.wa || '').replace(/\D/g, '');
@@ -1625,8 +1626,39 @@
     const dash = h('section', { class: 'pvd' });
     box.append(dash, form, result, listBox);
     async function drawList() {
-      let people = [];
-      try { [data, people] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => [])]); } catch (_) { return; }
+      let people = [], myMsgs = null;
+      try { [data, people, myMsgs] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => []), api('/api/notas/mensagens').then((r) => r.data).catch(() => null)]); } catch (_) { return; }
+      // 1ª mensagem: a sua versão (página Mensagens) ou a padrão, já com os dados da pessoa
+      const firstMsg = (dm, lp) => {
+        const tpl = Array.isArray(myMsgs) && myMsgs[0] && myMsgs[0].m;
+        if (!tpl) return msgFor({ ...dm, person: dm.person || lp?.nome || '' });
+        const t = tpl.replace(/\[nome do negócio\]/gi, dm.name).replace(/\[link da prévia\]/gi, urlOf(dm.code)).replace(/\[nome\]/gi, first1(dm.person || lp?.nome || ''));
+        return (insta ? t.replace(/\[meu instagram\]/gi, 'instagram.com/' + insta) : t.replace(/\n*[^\n]*\[meu instagram\][^\n]*/gi, '')).replace(/^Oi, !/, 'Oi!');
+      };
+      const FIRST = (Array.isArray(myMsgs) && myMsgs[0]?.t) || 'Primeiro contato (com a prévia pronta)';
+      const markSent = async (dm, lp) => {
+        const now = new Date().toISOString();
+        let p = lp; if (!p) { p = { created: now, nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code), wa: '', code: dm.code }; people.unshift(p); }
+        Object.assign(p, { last: FIRST, at: now });
+        people.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+        try { await api('/api/notas/contatos', { method: 'PUT', body: JSON.stringify({ data: people }) }); } catch (_) {}
+      };
+      const firstBtn = (dm) => {
+        const lp = (people || []).find((p) => p.code === dm.code);
+        const wa = String(lp?.wa || '').replace(/\D/g, '');
+        const sent = lp && lp.last;
+        const label = (sent ? '✓ ' : '') + (wa.length >= 10 ? '1ª mensagem' : 'Copiar 1ª mensagem');
+        if (wa.length >= 10) {
+          const num = wa.startsWith('55') ? wa : '55' + wa;
+          return h('a', { class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(firstMsg(dm, lp)), target: '_blank', rel: 'noopener', title: sent ? 'Já enviada: toque para mandar de novo' : 'Abre o WhatsApp dela com a mensagem pronta', onclick: () => { if (!sent) markSent(dm, lp).then(drawList); } }, icon(IC.chat, 14), label);
+        }
+        return h('button', { type: 'button', class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), title: 'Sem WhatsApp: copia para você mandar no Instagram', onclick: async () => {
+          const tx = firstMsg(dm, lp);
+          try { await navigator.clipboard.writeText(tx); } catch (_) { const ta = h('textarea'); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+          toast('Mensagem copiada! Cole no direct do Instagram dela.');
+          if (!sent) { await markSent(dm, lp); drawList(); }
+        } }, icon(IC.copy, 14), label);
+      };
       const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
       drawDash(people);
       if (!data.demos.length) { listBox.replaceChildren(); return; }
@@ -1639,7 +1671,8 @@
             dm.converted_slug ? h('span', { class: 'pill confirmado' }, 'Virou conta: ' + dm.converted_slug)
               : dm.views ? h('span', { class: 'pill novo' }, `Aberta em ${dm.views} ${dm.views > 1 ? 'aparelhos' : 'aparelho'} · última vez ${when(dm.last_view)}`) : h('span', { class: 'pill' }, 'Ainda não abriu')),
           h('div', { class: 'pvs-act' },
-            h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 14), 'Copiar'),
+            dm.converted_slug ? null : firstBtn(dm),
+            h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 14), 'Copiar link'),
             h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 14), 'Ver'),
             h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || lastOf(dm)?.nome || '', negocio: dm.name, link: urlOf(dm.code), wa: lastOf(dm)?.wa || '' }) }, icon(IC.chat, 14), 'Mensagens'),
             dm.converted_slug ? null : h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => convertDialog(dm) }, icon(IC.plus, 14), 'Criar conta'),

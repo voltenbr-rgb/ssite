@@ -857,3 +857,5 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .pvs-br select{font:400 13px Outfit,sans-serif;padding:7px 8px;border:1px solid #DADADA;border-radius:10px;background:#fff;min-width:0;width:100%}
 .pvs-br.dup{opacity:.7}
 @media(max-width:560px){.pvs-br{grid-template-columns:auto minmax(0,1fr)}.pvs-br select{grid-column:2}}
+.pvs-first{background:#25D366!important;color:#06301A!important;border-color:#25D366!important;font-weight:700}
+.pvs-sent{background:#F2F2F2!important;color:#555!important;border-color:#E2E2E2!important;font-weight:600}

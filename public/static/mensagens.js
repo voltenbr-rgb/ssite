@@ -38,7 +38,7 @@
   }
   const toast = (t) => { const x = h('div', { class: 'toast', role: 'status' }, t); document.body.append(x); setTimeout(() => x.remove(), 2200); };
   let insta = '';
-  const fill = (m) => (insta ? m.replace(/\[meu instagram\]/gi, 'instagram.com/' + insta) : m.replace(/\n*[^\n]*\[meu instagram\][^\n]*/gi, '')).replace(/\[nome do negócio\]/gi, F.negocio || '[nome do negócio]').replace(/\[link da prévia\]/gi, F.link || '[link da prévia]').replace(/\[nome\]/gi, F.nome || '[nome]');
+  const fill = (m) => (insta ? m.replace(/\[meu instagram\]/gi, 'instagram.com/' + insta) : m.replace(/\n*[^\n]*\[meu instagram\][^\n]*/gi, '')).replace(/\[nome do negócio\]/gi, F.negocio || '[nome do negócio]').replace(/\[link da prévia\]/gi, F.link || '[link da prévia]').replace(/\[nome\]/gi, (F.nome.trim().split(/\s+/)[0]) || '[nome]');
   const waNum = () => { const d = F.wa.replace(/\D/g, ''); return d.length >= 10 ? (d.startsWith('55') ? d : '55' + d) : ''; };
   async function api(method, body, key) {
     const r = await fetch('/api/notas/' + (key || 'mensagens'), { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
