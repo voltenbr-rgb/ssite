@@ -1532,7 +1532,30 @@
           h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code), wa: dm.wa || '' }) }, icon(IC.list, 15), 'Abrir nas Mensagens'),
           h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open((wa.length >= 10 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : 'https://wa.me/') + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), wa.length >= 10 ? 'Enviar pelo WhatsApp dela' : 'Enviar pelo WhatsApp')));
     };
-    const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });
+    const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 24, placeholder: '(67) 99999-9999' });
+    // ---- Colar dados: espalha negócio, pessoa, WhatsApp e cidade; arruma o WhatsApp ----
+    const needColar = () => (window.ssColar ? Promise.resolve() : new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/static/colar.js?v=1'; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }));
+    needColar();
+    fWa.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fWa.value.trim()) fWa.value = window.ssColar.fixPhone(fWa.value); });
+    fCity.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fCity.value.trim()) fCity.value = window.ssColar.fixCity(fCity.value); });
+    const RAMO_BASE = { unhas: 'exemplo', cilios: 'modelo-cilios', cabelo: 'modelo-cabelo', barbearia: 'studioerick' };
+    const pasteInfo = h('p', { class: 'pvs-paste-info', role: 'status' });
+    const paste = h('textarea', { id: 'pvPaste', rows: 3, placeholder: 'Cole aqui o que você copiou do Instagram, do Google ou da conversa.\nEx.: Talita Nail Design · Talita Claudino · 67 9131-2244 · Campo Grande - MS' });
+    const spread = async () => {
+      await needColar();
+      if (!window.ssColar || !paste.value.trim()) return;
+      const r = window.ssColar.parse(paste.value), got = [];
+      const put = (el, v, label) => { if (!v) return; el.value = v; got.push(label); el.classList.remove('pvs-flash'); void el.offsetWidth; el.classList.add('pvs-flash'); };
+      put(fName, r.name, 'negócio'); put(fPerson, r.person, 'pessoa'); put(fWa, r.wa, 'WhatsApp'); put(fCity, r.city, 'cidade');
+      const b = r.ramo && data.bases.find((x) => x.slug === RAMO_BASE[r.ramo]);
+      if (b) { fBase.value = String(b.id); got.push('modelo de ' + ({ unhas: 'unhas', cilios: 'cílios', cabelo: 'cabelo', barbearia: 'barbearia' }[r.ramo])); fBase.classList.remove('pvs-flash'); void fBase.offsetWidth; fBase.classList.add('pvs-flash'); }
+      paintAddr();
+      pasteInfo.textContent = got.length ? 'Preenchi: ' + got.join(', ') + '. Confira antes de gerar.' : 'Não consegui achar os dados. Preencha os campos à mão.';
+    };
+    paste.addEventListener('paste', () => setTimeout(spread, 30));
+    const pasteBox = h('div', { class: 'pvs-paste' }, h('label', { for: 'pvPaste', class: 'pvs-l' }, 'Colar dados ', h('span', { class: 'muted' }, '(opcional)')), paste,
+      h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: spread }, icon(IC.list, 15), 'Espalhar nos campos'),
+        h('button', { type: 'button', class: 'btn btn-line btn-sm', onclick: () => { paste.value = ''; pasteInfo.textContent = ''; paste.focus(); } }, 'Limpar')), pasteInfo);
     let pickTheme = '';
     const themeRow = h('div', { class: 'pvs-th', role: 'radiogroup', 'aria-label': 'Cores da prévia' });
     const drawThemes = () => themeRow.replaceChildren(
@@ -1543,14 +1566,16 @@
       e.preventDefault();
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
       try {
+        if (window.ssColar && fWa.value.trim()) fWa.value = window.ssColar.fixPhone(fWa.value);
         const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme, wa: fWa.value }) });
         result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value, saved: true }));
-        fName.value = ''; fPerson.value = ''; fWa.value = ''; fCity.value = ''; paintAddr();
+        fName.value = ''; fPerson.value = ''; fWa.value = ''; fCity.value = ''; paste.value = ''; pasteInfo.textContent = ''; paintAddr();
         result.scrollIntoView({ behavior: 'smooth', block: 'start' });
         drawList();
       } catch (x) { toast(x.message, true); }
       btn.disabled = false;
     } },
+      pasteBox,
       h('div', { class: 'formgrid' },
         h('div', { class: 'f' }, h('label', { for: 'pvN' }, 'Nome do negócio dela'), fName, addr),
         h('div', { class: 'f' }, h('label', { for: 'pvB' }, 'Página modelo'), fBase, h('small', { class: 'muted' }, 'Use a do mesmo ramo: unhas → Studio Aurora, barbearia → Studio Erick.')),

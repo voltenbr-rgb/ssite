@@ -839,3 +839,9 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .pvd-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px}
 @media (max-width:899px){.pvd-tiles{grid-template-columns:1fr 1fr}.pvd-grid{grid-template-columns:1fr}.pvd-tile b{font-size:28px}}
 .pvs-sig{display:flex;flex-wrap:wrap;gap:6px}.pvs-sig .pill{margin:0}
+.pvs-paste{display:flex;flex-direction:column;gap:8px;padding:12px;border:1.5px dashed #D6D6D6;border-radius:16px;background:#FAFAFA}
+.pvs-paste textarea{width:100%!important;box-sizing:border-box;font:400 15px Outfit,sans-serif;padding:10px 12px;border:1px solid #DADADA;border-radius:12px;background:#fff;resize:vertical}
+.pvs-paste-info{margin:0;font-size:13px;color:#1E6B3D;font-weight:600}
+.pvs-paste-info:empty{display:none}
+@keyframes pvsFlash{0%{box-shadow:0 0 0 3px var(--lime)}100%{box-shadow:0 0 0 0 transparent}}
+.pvs-flash{animation:pvsFlash 1.6s ease-out}

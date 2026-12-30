@@ -103,7 +103,9 @@
   }
 
   function render() {
-    const inp = (k, label, ph, mode) => { const x = h('input', { type: 'text', value: F[k], placeholder: ph, inputmode: mode || null, 'aria-label': label }); x.addEventListener('input', () => { F[k] = x.value; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} paint(); }); return h('label', null, label, x); };
+    const inp = (k, label, ph, mode) => { const x = h('input', { type: 'text', value: F[k], placeholder: ph, inputmode: mode || null, 'aria-label': label });
+      if (k === 'wa') x.addEventListener('blur', () => { if (window.ssColar && x.value.trim()) { x.value = window.ssColar.fixPhone(x.value); F.wa = x.value; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} paint(); } });
+      x.addEventListener('input', () => { F[k] = x.value; try { sessionStorage.setItem('msgF', JSON.stringify(F)); } catch (_) {} paint(); }); return h('label', null, label, x); };
     const cards = h('div', { class: 'm-list' });
     const paint = () => cards.replaceChildren(...list.map(card));
     peopleBox = h('section', { class: 'm-people' });
