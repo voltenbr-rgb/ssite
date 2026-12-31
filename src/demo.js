@@ -85,16 +85,13 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
 <style>
 header.top,body>header#top{display:none!important}
 body{padding-top:calc(44px + env(safe-area-inset-top))!important}
-.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:44px;box-sizing:content-box;display:grid;grid-template-columns:0 minmax(0,1fr) 0;align-items:center;gap:0;transition:grid-template-columns .3s ease;padding:0 10px;padding-top:env(safe-area-inset-top);background:rgba(17,17,17,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(255,255,255,.08)}
-.ssd-t{grid-column:2;grid-row:1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:Georgia,'Bodoni Moda',serif;font-size:16px;font-weight:700;letter-spacing:.01em}
-.ssd-ig,.ssd-want{grid-row:1;display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;padding:6px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
-.ssd-ig{grid-column:1;justify-self:start;color:#fff!important;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4);transform:translateX(-8px)}
-.ssd-want{grid-column:3;justify-self:end;background:#CDF56A;color:#111!important;transform:translateX(8px)}
-.ssdemo.on{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:44px;box-sizing:content-box;display:flex;align-items:center;justify-content:center;padding:0 10px;padding-top:env(safe-area-inset-top);background:rgba(17,17,17,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(255,255,255,.08)}
+.ssd-t{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:Georgia,'Bodoni Moda',serif;font-size:16px;font-weight:700;letter-spacing:.01em}
+.ssd-ig,.ssd-want{position:absolute;top:calc(100% + 8px);display:inline-flex;box-shadow:0 6px 18px rgba(0,0,0,.3);align-items:center;gap:5px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;padding:6px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
+.ssd-ig{left:10px;color:#fff!important;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4);transform:translateY(-6px)}
+.ssd-want{right:10px;background:#CDF56A;color:#111!important;transform:translateY(-6px)}
 .ssdemo.on .ssd-ig,.ssdemo.on .ssd-want{opacity:1;pointer-events:auto;transform:none}
-.ssd-ig,.ssd-want{min-width:0;overflow:hidden}
-.ssdemo.on .ssd-t{font-size:13px}
-@media (max-width:400px){.ssdemo.on .ssd-ig .ssd-igl{display:none}}
+
 .ssd-colors{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483001;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ssd-cbtn{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
 .ssd-dots{display:flex}.ssd-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #111;margin-left:-5px}.ssd-dots i:first-child{margin-left:0}
