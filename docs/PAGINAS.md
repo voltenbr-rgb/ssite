@@ -49,6 +49,7 @@ O Erick não é técnico: responda sempre em **português do Brasil, linguagem s
 | 19 | erickarruda | página do Erick: link na bio (modelo `bio`), estilo da mentoria, cartões editáveis |
 | 22 | toybio | página do Erick: link na bio da Toy Master (modelo `bio`, cor laranja, medalhão) — grupo (toymaster) e vitrine |
 | 24 | flyer | página do Erick: ferramenta Gerador de flyers (modelo `flyer`, fora da lista de modelos); tudo no navegador, rascunho só no aparelho (localStorage), exporta PNG com html2canvas |
+| 25 | ariane | página do Erick: link na bio da Ariane Vlog (modelo `bio`, cor rosa clara, medalhão) — grupo de ofertas (WhatsApp) e vitrine achadinhos-da-ariane; fotos em public/seed/ariane |
 | 5 | ericavitoria | Érica Vitória (atelie) |
 | 6 | erickstudio | teste (atelie) |
 | 9 | clarice | Mural da Clarice (mural) |

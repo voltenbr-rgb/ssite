@@ -19,7 +19,7 @@ export const BIO_ICONS = {
 const ARROW = S('<path d="M7 17 17 7"/><path d="M8 7h9v9"/>');
 const IG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
 const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
-const V = 3; // aumente a cada mudança em /static/bio/
+const V = 4; // aumente a cada mudança em /static/bio/
 
 export const BIO_DEFAULT = {
   template: 'bio',
@@ -56,7 +56,7 @@ export function makeBio(H) {
     const p = c.profile || {};
     const so = c.social || {};
     const name = p.name || b.name || tenant.business_name;
-    const look = c.look === 'laranja' ? 'laranja' : '';
+    const look = ['laranja', 'rosa'].includes(c.look) ? c.look : '';
     const photo = safeUrl(p.photo);
     const ig = safeUrl(so.instagram);
     const igHandle = so.handle || (ig ? '@' + ig.replace(/\/+$/, '').split('/').pop() : '');
@@ -114,7 +114,7 @@ export function makeBio(H) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${e(docTitle)}</title>
 <meta name="description" content="${e(desc)}">
-<meta name="theme-color" content="#0A0A0A">
+<meta name="theme-color" content="${look === 'rosa' ? '#FFF5F7' : '#0A0A0A'}">
 <meta property="og:title" content="${e(docTitle)}">
 <meta property="og:description" content="${e(desc)}">
 <meta property="og:type" content="profile">
