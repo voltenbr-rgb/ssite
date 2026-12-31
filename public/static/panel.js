@@ -20,6 +20,8 @@
   };
   const icon = (d, size = 20) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; };
   const IC = {
+    spark: '<path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 2 2 .8-2 .8L19 21l-.8-2.4-2-.8 2-.8z"/>',
+    gauge: '<path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.2"/>',
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -110,7 +112,7 @@
   const NAV = [['inicio', 'Início', IC.home], ['agendamentos', 'Agendamentos', IC.cal], ['pagina', 'Editar página', IC.edit], ['midia', 'Fotos e vídeos', IC.img], ['conta', 'Minha conta', IC.user]];
   let pendingCount = 0;
   // a conta principal do S-Site (master) ganha a aba Prévias, para mostrar a página com o nome de quem ela quer conquistar
-  const navItems = () => (S.me?.master ? [...NAV.slice(0, 3), ['previas', 'Prévias', IC.eye], ...NAV.slice(3)] : NAV);
+  const navItems = () => (S.me?.master ? [...NAV.slice(0, 3), ['previas', 'Prévias', IC.spark], ...NAV.slice(3)] : NAV);
 
   const brToday = () => new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
   const initialsOf = (n) => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -1653,7 +1655,25 @@
     pvSearch.addEventListener('input', () => rerender());
     let pvFilter = (() => { try { return sessionStorage.getItem('ss_pvf') || 'all'; } catch (_) { return 'all'; } })();
     const dash = h('section', { class: 'pvd' });
-    box.append(dash, form, result, listBox);
+    // ---- uso do sistema hoje (limite grátis da Cloudflare) ----
+    const uso = h('section', { class: 'card uso' });
+    const fmtN = (n) => Number(n || 0).toLocaleString('pt-BR');
+    const fmtB = (b) => (b == null ? '—' : b < 1e6 ? (b / 1e3).toFixed(0) + ' KB' : b < 1e9 ? (b / 1e6).toFixed(1).replace('.', ',') + ' MB' : (b / 1e9).toFixed(2).replace('.', ',') + ' GB');
+    api('/api/uso').then((u) => {
+      const today = u.days[0] || { req: 0 }, pct = Math.min(100, (today.req / u.limit) * 100);
+      const lvl = pct >= 80 ? 'bad' : pct >= 50 ? 'warn' : 'ok';
+      const week = u.days.slice(0, 7).reverse(), max = Math.max(u.limit * 0.05, ...week.map((d) => d.req));
+      const dbPct = u.dbBytes ? (u.dbBytes / u.dbLimit) * 100 : 0;
+      // zera à meia-noite UTC = 20h em Campo Grande
+      uso.replaceChildren(
+        h('div', { class: 'uso-h' }, h('b', {}, icon(IC.gauge, 16), 'Uso do sistema hoje'), h('small', { class: 'muted' }, 'zera às 20h')),
+        h('div', { class: 'uso-big' }, h('strong', { class: 'uso-' + lvl }, pct < 1 && today.req ? '<1%' : Math.round(pct) + '%'), h('span', {}, fmtN(today.req) + ' de ' + fmtN(u.limit) + ' acessos grátis por dia')),
+        h('div', { class: 'uso-bar', role: 'progressbar', 'aria-valuenow': String(Math.round(pct)), 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Uso de hoje' }, h('i', { class: 'uso-' + lvl, style: `width:${Math.max(pct, today.req ? 1 : 0)}%` })),
+        h('div', { class: 'uso-wk', 'aria-label': 'Últimos 7 dias' }, week.map((d) => h('div', { class: 'uso-col', title: fmtDate(d.day) + ': ' + fmtN(d.req) + ' acessos' }, h('i', { style: `height:${Math.max(4, (d.req / max) * 100)}%` }), h('small', {}, d.day.slice(8, 10))))),
+        h('p', { class: 'uso-foot muted' }, `Banco de dados: ${fmtB(u.dbBytes)} de 5 GB (${dbPct < 0.01 ? 'menos de 0,01' : dbPct.toFixed(2).replace('.', ',')}%) · ${fmtN(u.counts?.pages)} páginas · ${fmtN(u.counts?.bookings)} agendamentos`),
+        ...(pct < 50 ? [] : [h('p', { class: 'uso-alert' }, pct >= 80 ? '⚠️ Perto do limite grátis. Se passar, as páginas param até as 20h: vale ativar o plano pago da Cloudflare (US$ 5/mês).' : 'Uso alto hoje. Se isso virar rotina, ative o plano pago da Cloudflare antes de chegar a 100%.')]));
+    }).catch(() => uso.remove());
+    box.append(uso, dash, form, result, listBox);
     async function drawList() {
       let people = [], myMsgs = null;
       try { [data, people, myMsgs] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => []), api('/api/notas/mensagens').then((r) => r.data).catch(() => null)]); } catch (_) { return; }

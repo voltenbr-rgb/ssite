@@ -304,6 +304,22 @@ async function isAdmin(env, request) {
   return !!(s && s.is_admin);
 }
 
+// Contador de uso: soma as requisições em memória e grava no banco de vez em quando (1 gravação a cada ~40 requisições)
+const USE = { n: 0, day: '', at: 0 };
+function countUse(env, ctx) {
+  const day = new Date().toISOString().slice(0, 10); // dia UTC: o limite grátis zera à meia-noite UTC
+  if (USE.day && USE.day !== day && USE.n) flushUse(env, ctx);
+  USE.day = day; USE.n++;
+  const now = Date.now();
+  if (USE.n >= 40 || now - USE.at > 60000) flushUse(env, ctx);
+}
+function flushUse(env, ctx) {
+  const n = USE.n, day = USE.day; USE.n = 0; USE.at = Date.now();
+  if (!n || !env.DB) return;
+  const p = env.DB.prepare('INSERT INTO usage_daily (day, req) VALUES (?, ?) ON CONFLICT(day) DO UPDATE SET req = req + excluded.req').bind(day, n).run().catch(() => {});
+  try { ctx.waitUntil(p); } catch (_) {}
+}
+
 /* ---------------- API ---------------- */
 async function api(request, env, url) {
   const p = url.pathname;
@@ -565,6 +581,18 @@ async function api(request, env, url) {
       await env.DB.prepare("INSERT INTO account_notes (account_id, key, data, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(account_id, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(acc.id, nk[1], txt).run();
       return json({ ok: true });
     }
+  }
+  // ---- Uso do sistema (só conta master) ----
+  if (p === '/api/uso' && m === 'GET') {
+    if (!isMasterId(env, acc.id)) return err('Disponível só na conta principal do S-Site.', 403);
+    const r = await env.DB.prepare('SELECT day, req FROM usage_daily ORDER BY day DESC LIMIT 30').all();
+    const today = new Date().toISOString().slice(0, 10);
+    const pending = USE.day === today ? USE.n : 0;
+    const days = (r.results || []).map((x) => ({ day: x.day, req: x.req + (x.day === today ? pending : 0) }));
+    if (!days.length || days[0].day !== today) days.unshift({ day: today, req: pending });
+    const meta = r.meta || {};
+    const counts = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM tenants) AS pages, (SELECT COUNT(*) FROM tenants WHERE parent_id IS NULL) AS accounts, (SELECT COUNT(*) FROM bookings) AS bookings').first();
+    return json({ days, limit: 100000, dbBytes: meta.size_after || null, dbLimit: 5e9, counts });
   }
   // ---- Demonstrações personalizadas (só contas master) ----
   if (p.startsWith('/api/demos')) {
@@ -1026,6 +1054,7 @@ export default {
     ctx.waitUntil(cleanupMurals(env).catch((e) => console.log('limpeza do mural falhou', e)));
   },
   async fetch(request, env, ctx) {
+    countUse(env, ctx);
     const url = new URL(request.url);
     const host = url.hostname.toLowerCase();
     const root = rootDomain(env);
