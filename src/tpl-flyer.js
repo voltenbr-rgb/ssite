@@ -2,7 +2,7 @@
 // Tudo roda no navegador (/static/flyer/flyer.js + flyer.css); nada é salvo no banco.
 // O rascunho fica só no aparelho de quem usa (localStorage). Não aparece na lista de modelos (hidden).
 
-const V = 1; // aumente a cada mudança em flyer.css / flyer.js
+const V = 2; // aumente a cada mudança em flyer.css / flyer.js
 
 export function makeFlyer(H) {
   const { e } = H;
@@ -77,6 +77,10 @@ ${offline ? `<main style="min-height:100vh;display:grid;place-content:center;tex
   <div class="bar">
     <button type="button" class="pri" id="dl">Baixar PNG (Alta Qualidade)</button>
     <button type="button" class="sec" id="reset">Limpar / Resetar Exemplo</button>
+    <div class="vid">
+      <div class="dur" id="dur" role="group" aria-label="Duração do vídeo"><button type="button" data-v="5">5s</button><button type="button" data-v="10">10s</button><button type="button" data-v="15">15s</button></div>
+      <button type="button" class="vbtn" id="dlv">Baixar vídeo (MP4)</button>
+    </div>
     <p class="msg" id="msg" aria-live="polite"></p>
   </div>
 </section>
@@ -104,7 +108,8 @@ ${offline ? `<main style="min-height:100vh;display:grid;place-content:center;tex
 
 <div class="modal" id="modal" role="dialog" aria-label="Flyer pronto">
   <img id="modalImg" alt="Flyer gerado">
-  <p>Toque e segure (ou clique com o botão direito) na imagem para salvar.</p>
+  <div id="modalCv"></div>
+  <p id="modalTxt">Toque e segure (ou clique com o botão direito) na imagem para salvar.</p>
   <button type="button" id="modalX">Fechar</button>
 </div>
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>

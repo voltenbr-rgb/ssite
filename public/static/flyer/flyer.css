@@ -46,6 +46,12 @@ input[type=range]{width:100%;accent-color:var(--or);height:28px}
 .bar .pri{flex:1 1 220px;min-height:48px;border:0;border-radius:12px;background:var(--or);color:#111;font-weight:800;font-size:16px;cursor:pointer}
 .bar .pri:disabled{opacity:.6;cursor:wait}
 .bar .sec{min-height:48px;border:1px solid var(--ln);background:none;border-radius:12px;padding:0 16px;cursor:pointer;font-weight:600}
+.bar .vid{flex-basis:100%;display:flex;gap:10px}
+.bar .dur{display:flex;border:1px solid var(--ln);border-radius:12px;overflow:hidden;flex:none}
+.bar .dur button{min-width:52px;min-height:46px;border:0;background:none;cursor:pointer;font-weight:700}
+.bar .dur button[aria-pressed=true]{background:var(--gr);color:#0A0A0A}
+.bar .vbtn{flex:1;min-height:46px;border:1px solid var(--gr);background:rgba(34,197,94,.12);color:#fff;border-radius:12px;font-weight:800;font-size:15px;cursor:pointer}
+.bar .vbtn:disabled{opacity:.6;cursor:wait}
 .bar .msg{flex-basis:100%;font-size:13px;color:var(--mut);margin:0}
 .bar .msg.ok{color:var(--gr)}
 .note{font-size:12px;color:var(--mut);text-align:center;margin:0 0 -6px}
@@ -56,6 +62,7 @@ input[type=range]{width:100%;accent-color:var(--or);height:28px}
   .ed{border-right:0;overflow:visible}
   .bar{padding:8px 10px 10px}
   .bar .pri,.bar .sec{min-height:44px;font-size:15px}
+  .st{height:64vh}
   .note{display:none}
 }
 /* ===== Flyer (tamanho real; a prévia só aplica scale no .wrap) ===== */
@@ -175,5 +182,7 @@ input[type=range]{width:100%;accent-color:var(--or);height:28px}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;padding:20px;flex-direction:column;gap:12px}
 .modal.on{display:flex}
 .modal img{max-width:100%;max-height:75vh;border-radius:8px}
+.modal #modalCv canvas,.modal #modalCv video{display:block;max-width:100%;max-height:68vh;border-radius:8px;margin:auto}
+.modal #modalCv:empty{display:none}.modal img:not([src]){display:none}
 .modal p{margin:0;color:#fff;text-align:center;font-size:14px}
 .modal button{min-height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);cursor:pointer}
