@@ -5,6 +5,7 @@ import { makeAtelie } from './tpl-atelie.js';
 import { makeVendas } from './tpl-vendas.js';
 import { makeVendas2 } from './tpl-vendas2.js';
 import { makeAfiliado } from './tpl-afiliado.js';
+import { makeFlyer } from './tpl-flyer.js';
 import { makeMentoria } from './tpl-mentoria.js';
 import { makeProduto } from './tpl-produto.js';
 import { makeBio } from './tpl-bio.js';
@@ -316,6 +317,7 @@ const atelie = makeAtelie({ e, safeUrl, color, digits, bookingModal, bookingInfo
 const vendas = makeVendas({ e, safeUrl, color });
 const vendas2 = makeVendas2({ e, safeUrl, color });
 const afiliado = makeAfiliado({ e });
+const flyer = makeFlyer({ e });
 const mentoria = makeMentoria({ e, safeUrl });
 const produto = makeProduto({ e, safeUrl });
 const bio = makeBio({ e, safeUrl });
@@ -378,6 +380,17 @@ export const TEMPLATES = {
     hidden: true,
     render: afiliado.render,
     theme: { accent: '#10b981', accent2: '#34d399', bg: '#0b0d11', cream: '#f8fafc' },
+  },
+  // Ferramenta de uso próprio: gerador de flyers de eventos (PNG). Fora da lista de modelos.
+  flyer: {
+    id: 'flyer',
+    name: 'Gerador de flyers',
+    desc: 'Ferramenta: monta flyers de eventos (feed e story) com 5 modelos e baixa em PNG.',
+    thumb: '/static/models/afiliado.jpg',
+    tags: ['Ferramenta'],
+    hidden: true,
+    render: flyer.render,
+    theme: { accent: '#F97316', accent2: '#22C55E', bg: '#0A0A0A', cream: '#FFFFFF' },
   },
   // Página da Mentoria do Afiliado (Erick): fica fora da lista de modelos.
   mentoria: {
