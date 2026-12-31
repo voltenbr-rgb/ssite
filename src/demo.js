@@ -69,7 +69,7 @@ export function demoConfig(baseCfg, baseTenant, demo, whatsapp) {
 
 /** Faixa no topo da prévia, aviso nas fotos ("aqui entram as suas fotos") e botão para experimentar cores. */
 export function demoBanner(demo, root, whatsapp, seller, insta, privacy) {
-  const addr = `${demoSlug(demo.name)}.${root}`;
+  const addr = `${demo.slug || demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
   return `<div class="ssdemo" role="note">
@@ -122,7 +122,7 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
   // conta a abertura: só depois de 3 s com a página na tela, uma vez por aparelho (e não conta o aparelho do vendedor)
   (function(){
     var k = 'ss_pv_${esc(demo.code)}', seller = false;
-    try { seller = localStorage.getItem('ss_seller') === '1'; } catch (e) {}
+    try { seller = localStorage.getItem('ss_seller') === '1' || /(?:^|; )ss_seller=1/.test(document.cookie); } catch (e) {}
     if (seller) return;
     var t = null;
     function go(){
@@ -150,7 +150,7 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
   });
   document.addEventListener('click', function(e){ if (!box.contains(e.target)) { pal.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
   // cliques no Instagram e em "Quero a minha" (não conta o aparelho do vendedor)
-  var isSeller = false; try { isSeller = localStorage.getItem('ss_seller') === '1'; } catch (e) {}
+  var isSeller = false; try { isSeller = localStorage.getItem('ss_seller') === '1' || /(?:^|; )ss_seller=1/.test(document.cookie); } catch (e) {}
   [['.ssd-ig', 'ig'], ['.ssd-want', 'quero']].forEach(function(x){
     var a = document.querySelector(x[0]); if (!a || isSeller) return;
     a.addEventListener('click', function(){ try { navigator.sendBeacon('/api/previa/${esc(demo.code)}/' + x[1], new Blob(['{}'], { type: 'application/json' })); } catch (e) {} });

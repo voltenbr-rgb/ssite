@@ -216,11 +216,29 @@ async function saveContact(env, accountId, c) {
   const now = new Date().toISOString();
   let p = list.find((x) => keyOf(x) === keyOf(c)) || list.find((x) => norm(x.negocio) === norm(c.negocio) && norm(c.negocio));
   if (!p) { p = { created: now }; list.unshift(p); }
-  Object.assign(p, { nome: c.nome || p.nome || '', negocio: c.negocio || p.negocio || '', link: c.link || p.link || '', wa: c.wa || p.wa || '', code: c.code || p.code, at: now });
+  Object.assign(p, { nome: c.nome || p.nome || '', negocio: c.negocio || p.negocio || '', link: c.link || p.link || '', wa: c.wa || p.wa || '', ig: c.ig || p.ig || '', code: c.code || p.code, at: now });
   list.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if (list.length > 200) list.length = 200;
   await env.DB.prepare("INSERT INTO account_notes (account_id, key, data, updated_at) VALUES (?, 'contatos', ?, datetime('now')) ON CONFLICT(account_id, key) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").bind(accountId, JSON.stringify(list)).run();
 }
+// endereço da prévia pelo nome da pessoa: lidiane.ssite.com.br (sem bater com página real, palavra reservada ou outra prévia)
+async function freeDemoSlug(env, person, name) {
+  if (/^n[aã]o\s+(informad|tem|sei)/i.test(String(person || '').trim())) person = '';
+  const words = String(person || '').trim().split(/\s+/).map(demoSlug).filter((w) => w && w !== 'seunegocio');
+  const tries = [];
+  if (words[0]) tries.push(words[0], words[0] + (words[1] || ''));
+  tries.push(demoSlug(name));
+  const base = tries.find((x) => x.length >= 3) || 'previa';
+  for (let i = 0; i < 40; i++) {
+    const cand = i < tries.length ? tries[i] : base + (i - tries.length + 2);
+    if (!cand || cand.length < 3 || cand.length > 30 || RESERVED.has(cand)) continue;
+    const used = await env.DB.prepare('SELECT 1 FROM tenants WHERE slug = ? UNION ALL SELECT 1 FROM demos WHERE slug = ?').bind(cand, cand).first();
+    if (!used) return cand;
+  }
+  return null;
+}
+const demoLink = (env, url, code, slug) => { const r = rootDomain(env); return r && slug ? `https://${slug}.${r}` : (r ? 'https://' + r : url.origin) + '/previa/' + code; };
+const cleanIg = (x) => { const s0 = String(x || '').trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').split(/[/?#\s]/)[0]; return /^[\w.]{1,30}$/.test(s0) ? s0.toLowerCase() : ''; };
 async function serveDemo(env, request, url, code) {
   const d = await loadDemo(env, code);
   if (!d) return html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><p style="font-family:system-ui;padding:24px">Essa prévia não existe mais.</p>', 404);
@@ -524,13 +542,22 @@ async function api(request, env, url) {
       const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM demos WHERE account_id = ?').bind(acc.id).first();
       if ((n?.n || 0) >= 500) return err('Muitas prévias. Apague algumas antigas.');
       const code = randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8).padEnd(8, 'x');
-      await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person, theme) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null, theme).run();
+      const slug = await freeDemoSlug(env, person, name), ig = cleanIg(d.instagram);
+      await env.DB.prepare('INSERT INTO demos (code, account_id, base_id, name, city, person, theme, slug, instagram) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(code, acc.id, base.id, name, city || null, person || null, theme, slug, ig || null).run();
       // a pessoa já entra na lista das Mensagens prontas, com o link da prévia
-      const link = (rootDomain(env) ? 'https://' + rootDomain(env) : url.origin) + '/previa/' + code;
-      await saveContact(env, acc.id, { nome: person, negocio: name, link, wa: String(d.wa || '').replace(/[^\d() +-]/g, '').slice(0, 20), code }).catch(() => {});
-      return json({ ok: true, code, link });
+      const link = demoLink(env, url, code, slug);
+      await saveContact(env, acc.id, { nome: person, negocio: name, link, wa: String(d.wa || '').replace(/[^\d() +-]/g, '').slice(0, 20), code, ig }).catch(() => {});
+      return json({ ok: true, code, link, slug });
     }
     const dm = p.match(/^\/api\/demos\/([a-z0-9]{6,12})(\/converter)?$/);
+    if (dm && m === 'PATCH' && !dm[2]) {
+      // corrige o Instagram da pessoa depois
+      const d = await body(request);
+      const ig = cleanIg(d.instagram);
+      if (d.instagram && !ig) return err('Instagram inválido. Use o @ ou o link do perfil.');
+      await env.DB.prepare('UPDATE demos SET instagram = ? WHERE code = ? AND account_id = ?').bind(ig || null, dm[1], acc.id).run();
+      return json({ ok: true, instagram: ig });
+    }
     if (dm && m === 'DELETE' && !dm[2]) {
       await env.DB.prepare('DELETE FROM demos WHERE code = ? AND account_id = ?').bind(dm[1], acc.id).run();
       return json({ ok: true });
@@ -1013,7 +1040,14 @@ export default {
       if (root && host.endsWith('.' + root)) {
         const sub = host.slice(0, -(root.length + 1));
         if (sub && sub !== 'www' && sub !== 'app') {
-          if (p === '/' || p === '') return await serveTenantPage(env, sub, false, '', null, 'page', url);
+          if (p === '/' || p === '') {
+            // prévia pelo nome da pessoa (só quando não existe página de verdade com esse endereço)
+            if (!(await getTenantBySlug(env, sub))) {
+              const dd = await env.DB.prepare('SELECT code FROM demos WHERE slug = ?').bind(sub).first();
+              if (dd) return await serveDemo(env, request, url, dd.code);
+            }
+            return await serveTenantPage(env, sub, false, '', null, 'page', url);
+          }
           if (p === '/telao') return await serveTenantPage(env, sub, false, '', null, 'wall', url);
           if (p === '/controle') return await serveTenantPage(env, sub, false, '', null, 'controle', url);
           if (p === '/agendar' || p === '/agendar/') return await serveTenantPage(env, sub, false, '', null, 'agendar', url);
@@ -1046,7 +1080,7 @@ export default {
         const ctx = await currentCtx(env, request).catch(() => null);
         if (!ctx) return Response.redirect(new URL('/entrar?next=/mensagens', url).toString(), 302);
         if (!isMasterId(env, ctx.account.id)) return Response.redirect(new URL('/painel', url).toString(), 302);
-        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/colar.js?v=2" defer></script><script src="/static/mensagens.js?v=12" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
+        return html(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Mensagens prontas · ${B.name || 'S-Site'}</title><meta name="robots" content="noindex"><meta name="theme-color" content="#ECECEC"><link rel="icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/static/mensagens.css?v=3"></head><body><main id="app"><p style="padding:20px">Carregando…</p></main><script src="/static/colar.js?v=3" defer></script><script src="/static/mensagens.js?v=12" defer></script></body></html>`, 200, { 'Cache-Control': 'no-store' });
       }
       if (p === '/painel/mural') return html(muralPage('painel', {}), 200, { 'Cache-Control': 'no-store' });
       if (p === '/painel' || p.startsWith('/painel/')) return html(appShell({ brand: B, kind: 'panel' }), 200, { 'Cache-Control': 'no-store' });

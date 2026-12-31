@@ -866,3 +866,9 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 .pvs-chip.on{background:#1f1f1f;color:#fff;border-color:#1f1f1f}
 .pvs-chip.on span{background:rgba(255,255,255,.2)}
 .pvs-empty{padding:16px 4px}
+.pvs-qw{display:flex;align-items:center;gap:8px;border:1px solid var(--line,#e3e3e3);background:var(--card,#fff);border-radius:12px;padding:0 12px;margin:0 0 10px}
+.pvs-qw svg{flex:none;opacity:.55}
+.pvs-q{border:0!important;outline:0;background:transparent!important;flex:1;min-width:0;padding:11px 0!important;font:inherit;font-size:15px;box-shadow:none!important}
+.pvs-ig{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+.pvs-ig a{color:#B0306A;font-weight:600;text-decoration:none}
+.pvs-igb{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--muted,#777);text-decoration:underline;cursor:pointer}

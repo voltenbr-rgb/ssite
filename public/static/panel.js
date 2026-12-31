@@ -20,6 +20,7 @@
   };
   const icon = (d, size = 20) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('width', size); s.setAttribute('height', size); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = d; return s; };
   const IC = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
     cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -1499,12 +1500,20 @@
   async function pagePrevias() {
     // marca este aparelho como seu: quando você abrir uma prévia nele, não conta como se fosse a cliente
     try { localStorage.setItem('ss_seller', '1'); } catch (_) {}
+    // vale também nos endereços pelo nome (lidiane.ssite.com.br)
+    try { const rd = location.hostname.replace(/^(app|www)\./, ''); if (rd.includes('.')) document.cookie = 'ss_seller=1; Domain=' + rd + '; Path=/; Max-Age=31536000; SameSite=Lax; Secure'; } catch (_) {}
     const box = h('div', { class: 'pvs' }); layout(box);
     if (!S.me.master) { box.append(h('p', {}, 'Disponível só na conta principal.')); return; }
     box.append(topline('Prévias para clientes', 'Mostre a página com o nome da pessoa antes de ela fechar. Nada é criado até ela aceitar.', h('a', { class: 'btn btn-line', href: '/mensagens' }, icon(IC.chat, 16), 'Mensagens prontas')));
     let data;
     try { data = await api('/api/demos'); } catch (e) { box.append(h('p', {}, e.message)); return; }
-    const urlOf = (code) => location.origin.replace(/\/\/(app|www)\./, '//') + '/previa/' + code;
+    // link da prévia: pelo nome da pessoa (lidiane.ssite.com.br) quando tiver; senão /previa/<código>
+    const urlOf = (code, slug) => {
+      const sl = slug || (data?.demos || []).find((x) => x.code === code)?.slug;
+      const rd = location.hostname.replace(/^(app|www)\./, '');
+      return sl && data?.root && rd === data.root ? 'https://' + sl + '.' + data.root : location.origin.replace(/\/\/(app|www)\./, '//') + '/previa/' + code;
+    };
+    const igOf = (x) => { const t = String(x || '').trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').split(/[/?#\s]/)[0]; return /^[\w.]{1,30}$/.test(t) ? t.toLowerCase() : ''; };
     const slugOf = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30);
     const when = (utc) => { if (!utc) return ''; const d = new Date(utc.replace(' ', 'T') + 'Z'); const br = new Date(d.getTime() - 4 * 3600e3).toISOString(); const day = br.slice(0, 10); return (day === brToday() ? 'hoje' : fmtDate(day)) + ' às ' + br.slice(11, 16); };
     const def = data.bases.find((b) => b.slug === 'exemplo') || data.bases[0];
@@ -1513,30 +1522,31 @@
     const fCity = h('input', { id: 'pvC', type: 'text', maxlength: 60, placeholder: 'Ex.: Campo Grande · MS' });
     const fPerson = h('input', { id: 'pvP', type: 'text', maxlength: 40, placeholder: 'Ex.: Bia' });
     const addr = h('small', { class: 'muted' }, '');
-    const paintAddr = () => { addr.textContent = 'O endereço dela ficaria: ' + (slugOf(fName.value) || 'nome') + '.' + data.root; };
-    fName.addEventListener('input', paintAddr); paintAddr();
+    const paintAddr = () => { const p1 = slugOf(String(fPerson.value || '').trim().split(/\s+/)[0]); addr.textContent = 'Link da prévia: ' + ((p1.length >= 3 ? p1 : slugOf(fName.value)) || 'nome') + '.' + data.root + (p1.length >= 3 ? ' (se o nome estiver livre)' : ''); };
+    fName.addEventListener('input', paintAddr); fPerson.addEventListener('input', paintAddr); paintAddr();
     const result = h('div');
     let insta = '';
     api('/api/notas/perfil').then((r) => { insta = String(r.data?.instagram || '').replace(/[^\w.]/g, ''); }).catch(() => {});
     const first1 = (n) => String(n || '').trim().split(/\s+/)[0] || '';
     const FIRST_TPL = "Oi, [nome]! Tudo bem? 😊\n\nMe chamo *Erick* e crio páginas profissionais para quem trabalha com beleza.\n\nSeu perfil me chamou atenção, mas vi que você ainda não tem uma página que apresente você e o seu trabalho. Por isso, preparei uma *prévia* do *[nome do negócio]* 👇\n[link da prévia]\n\n🎨 É só uma amostra: a sua fica *totalmente personalizada*, com suas fotos, cores e serviços. As clientes marcam o horário sozinhas ou falam com você no WhatsApp ✨\n\nMeu Instagram: [meu instagram]\n\nMe conta o que achou? 😉";
-    const msgFor = (dm) => { const t = FIRST_TPL.replace(/\[nome do negócio\]/g, dm.name).replace(/\[link da prévia\]/g, urlOf(dm.code)).replace(/\[nome\]/g, first1(dm.person)); return (insta ? t.replace(/\[meu instagram\]/g, 'instagram.com/' + insta) : t.replace(/\n*[^\n]*\[meu instagram\][^\n]*/g, '')).replace(/^Oi, !/, 'Oi!'); };
+    const msgFor = (dm) => { const t = FIRST_TPL.replace(/\[nome do negócio\]/g, dm.name).replace(/\[link da prévia\]/g, urlOf(dm.code, dm.slug)).replace(/\[nome\]/g, first1(dm.person)); return (insta ? t.replace(/\[meu instagram\]/g, 'instagram.com/' + insta) : t.replace(/\n*[^\n]*\[meu instagram\][^\n]*/g, '')).replace(/^Oi, !/, 'Oi!'); };
     const shareBox = (dm) => {
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
       const wa = String(dm.wa || '').replace(/\D/g, '');
       return h('div', { class: 'card pvs-new' },
         dm.saved ? h('p', { class: 'pvs-saved' }, icon(IC.list, 15), 'A ' + (dm.person || dm.name) + ' já está na lista das Mensagens prontas, com o link da prévia.') : null,
-        h('div', { class: 'pvs-new-h' }, h('b', {}, 'Prévia pronta: ' + dm.name), h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code), target: '_blank', rel: 'noopener' }, icon(IC.eye, 15), 'Ver a prévia')),
-        h('div', { class: 'ag-lk' }, h('input', { type: 'text', readonly: true, value: urlOf(dm.code), class: 'ag-lk-url', onclick: (e) => e.target.select(), 'aria-label': 'Link da prévia' }),
-          h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
+        h('div', { class: 'pvs-new-h' }, h('b', {}, 'Prévia pronta: ' + dm.name), h('a', { class: 'btn btn-line btn-sm', href: urlOf(dm.code, dm.slug), target: '_blank', rel: 'noopener' }, icon(IC.eye, 15), 'Ver a prévia')),
+        h('div', { class: 'ag-lk' }, h('input', { type: 'text', readonly: true, value: urlOf(dm.code, dm.slug), class: 'ag-lk-url', onclick: (e) => e.target.select(), 'aria-label': 'Link da prévia' }),
+          h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: async () => { try { await navigator.clipboard.writeText(urlOf(dm.code, dm.slug)); } catch (_) {} toast('Link copiado!'); } }, icon(IC.copy, 15), 'Copiar')),
         h('label', { class: 'pvs-l' }, 'Mensagem pronta (pode mudar)'), msg,
         h('div', { class: 'row', style: 'gap:8px' },
-          h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code), wa: dm.wa || '' }) }, icon(IC.list, 15), 'Abrir nas Mensagens'),
+          h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code, dm.slug), wa: dm.wa || '' }) }, icon(IC.list, 15), 'Abrir nas Mensagens'),
           h('button', { type: 'button', class: 'btn btn-wa btn-sm', onclick: () => window.open((wa.length >= 10 ? 'https://wa.me/' + (wa.startsWith('55') ? wa : '55' + wa) : 'https://wa.me/') + '?text=' + encodeURIComponent(msg.value), '_blank', 'noopener') }, icon(IC.chat, 15), wa.length >= 10 ? 'Enviar pelo WhatsApp dela' : 'Enviar pelo WhatsApp')));
     };
     const fWa = h('input', { id: 'pvW', type: 'text', inputmode: 'tel', maxlength: 24, placeholder: '(67) 99999-9999' });
+    const fIg = h('input', { id: 'pvI', type: 'text', maxlength: 120, autocapitalize: 'off', placeholder: '@perfil ou link do Instagram' });
     // ---- Colar dados: espalha negócio, pessoa, WhatsApp e cidade; arruma o WhatsApp ----
-    const needColar = () => (window.ssColar ? Promise.resolve() : new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/static/colar.js?v=2'; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }));
+    const needColar = () => (window.ssColar ? Promise.resolve() : new Promise((ok) => { const sc = document.createElement('script'); sc.src = '/static/colar.js?v=3'; sc.onload = ok; sc.onerror = ok; document.head.append(sc); }));
     needColar();
     fWa.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fWa.value.trim()) fWa.value = window.ssColar.fixPhone(fWa.value); });
     fCity.addEventListener('blur', async () => { await needColar(); if (window.ssColar && fCity.value.trim()) fCity.value = window.ssColar.fixCity(fCity.value); });
@@ -1558,14 +1568,14 @@
         const sel = h('select', { 'aria-label': 'Modelo para ' + r.name }, data.bases.map((b) => h('option', { value: b.id, selected: b.id === r.base }, b.name)));
         sel.addEventListener('change', () => { r.base = Number(sel.value); });
         return h('label', { class: 'pvs-br' + (r.dup ? ' dup' : '') }, cb,
-          h('span', { class: 'pvs-bi' }, h('b', {}, r.name), h('small', {}, [r.person, r.wa || 'sem WhatsApp', r.city].filter(Boolean).join(' · ')), r.dup ? h('em', {}, 'Já tem prévia com esse nome') : null), sel);
+          h('span', { class: 'pvs-bi' }, h('b', {}, r.name), h('small', {}, [r.person, r.wa || 'sem WhatsApp', r.ig ? '@' + r.ig : '', r.city].filter(Boolean).join(' · ')), r.dup ? h('em', {}, 'Já tem prévia com esse nome') : null), sel);
       }));
       go.addEventListener('click', async () => {
         const todo = rows.filter((r) => r.on);
         go.disabled = true; let ok = 0;
         for (const r of todo) {
           go.textContent = `Gerando ${ok + 1} de ${todo.length}…`;
-          try { await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: r.name, base: r.base, city: r.city, person: r.person, theme: pickTheme, wa: r.wa }) }); ok++; r.on = false; r.dup = true; }
+          try { await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: r.name, base: r.base, city: r.city, person: r.person, theme: pickTheme, wa: r.wa, instagram: r.ig }) }); ok++; r.on = false; r.dup = true; }
           catch (x) { toast(r.name + ': ' + x.message, true); }
         }
         batchBox.replaceChildren(h('p', { class: 'pvs-saved' }, icon(IC.list, 15), `${ok} ${ok === 1 ? 'prévia criada' : 'prévias criadas'} e salvas nas Mensagens prontas, com o link de cada uma.`),
@@ -1585,7 +1595,7 @@
       if (many.length >= 2) { pasteInfo.textContent = ''; showBatch(many); return; }
       const r = many.length === 1 ? many[0] : window.ssColar.parse(paste.value), got = [];
       const put = (el, v, label) => { if (!v) return; el.value = v; got.push(label); el.classList.remove('pvs-flash'); void el.offsetWidth; el.classList.add('pvs-flash'); };
-      put(fName, r.name, 'negócio'); put(fPerson, r.person, 'pessoa'); put(fWa, r.wa, 'WhatsApp'); put(fCity, r.city, 'cidade');
+      put(fName, r.name, 'negócio'); put(fPerson, r.person, 'pessoa'); put(fWa, r.wa, 'WhatsApp'); put(fIg, r.ig ? '@' + r.ig : '', 'Instagram'); put(fCity, r.city, 'cidade');
       const b = r.ramo && data.bases.find((x) => x.slug === RAMO_BASE[r.ramo]);
       if (b) { fBase.value = String(b.id); got.push('modelo de ' + ({ unhas: 'unhas', cilios: 'cílios', cabelo: 'cabelo', barbearia: 'barbearia' }[r.ramo])); fBase.classList.remove('pvs-flash'); void fBase.offsetWidth; fBase.classList.add('pvs-flash'); }
       paintAddr();
@@ -1606,9 +1616,9 @@
       const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
       try {
         if (window.ssColar && fWa.value.trim()) fWa.value = window.ssColar.fixPhone(fWa.value);
-        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme, wa: fWa.value }) });
-        result.replaceChildren(shareBox({ code: r.code, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value, saved: true }));
-        fName.value = ''; fPerson.value = ''; fWa.value = ''; fCity.value = ''; paste.value = ''; pasteInfo.textContent = ''; paintAddr();
+        const r = await api('/api/demos', { method: 'POST', body: JSON.stringify({ name: fName.value, base: Number(fBase.value), city: fCity.value, person: fPerson.value, theme: pickTheme, wa: fWa.value, instagram: fIg.value }) });
+        result.replaceChildren(shareBox({ code: r.code, slug: r.slug, name: fName.value.trim(), person: fPerson.value.trim(), wa: fWa.value, saved: true }));
+        fName.value = ''; fPerson.value = ''; fWa.value = ''; fIg.value = ''; fCity.value = ''; paste.value = ''; pasteInfo.textContent = ''; paintAddr();
         result.scrollIntoView({ behavior: 'smooth', block: 'start' });
         drawList();
       } catch (x) { toast(x.message, true); }
@@ -1620,10 +1630,27 @@
         h('div', { class: 'f' }, h('label', { for: 'pvB' }, 'Página modelo'), fBase, h('small', { class: 'muted' }, 'Use a do mesmo ramo: unhas → Studio Aurora, barbearia → Studio Erick.')),
         h('div', { class: 'f' }, h('label', { for: 'pvP' }, 'Nome da pessoa ', h('span', { class: 'muted' }, '(opcional)')), fPerson),
         h('div', { class: 'f' }, h('label', { for: 'pvC' }, 'Cidade ', h('span', { class: 'muted' }, '(opcional)')), fCity),
-        h('div', { class: 'f' }, h('label', { for: 'pvW' }, 'WhatsApp dela ', h('span', { class: 'muted' }, '(opcional, para enviar direto)')), fWa)),
+        h('div', { class: 'f' }, h('label', { for: 'pvW' }, 'WhatsApp dela ', h('span', { class: 'muted' }, '(opcional, para enviar direto)')), fWa),
+        h('div', { class: 'f' }, h('label', { for: 'pvI' }, 'Instagram dela ', h('span', { class: 'muted' }, '(opcional, para achar fácil)')), fIg)),
       h('div', { class: 'f' }, h('span', { class: 'pvs-l' }, 'Cores'), themeRow, h('small', { class: 'muted' }, 'Na prévia ela também pode experimentar as cores. A que ela escolher aparece aqui na lista.')),
       h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));
     const listBox = h('section', {});
+    // busca e filtros ficam fora da parte que redesenha, para não perder o foco enquanto digita
+    const pvHead = h('div', { class: 'sec-t' }), pvChips = h('div'), pvBody = h('div');
+    const pvSearch = h('input', { type: 'search', class: 'pvs-q', placeholder: 'Buscar por nome, negócio, cidade, @ ou WhatsApp', 'aria-label': 'Buscar prévias', autocomplete: 'off' });
+    const pvSearchBox = h('label', { class: 'pvs-qw' }, icon(IC.search, 16), pvSearch);
+    let rerender = () => {};
+    const igDialog = (dm) => agModal('Instagram de ' + (dm.person || dm.name), (close) => {
+      const inp = h('input', { type: 'text', value: dm.instagram ? '@' + dm.instagram : '', placeholder: '@perfil ou link do Instagram', autocapitalize: 'off', 'data-focus': '' });
+      const save = async () => {
+        try { const r = await api('/api/demos/' + dm.code, { method: 'PATCH', body: JSON.stringify({ instagram: inp.value }) }); dm.instagram = r.instagram || null; close(); toast(r.instagram ? 'Instagram salvo!' : 'Instagram removido.'); rerender(); }
+        catch (x) { toast(x.message, true); }
+      };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+      return [h('div', { class: 'f' }, h('label', {}, 'Cole o @ ou o link do perfil dela'), inp, h('small', { class: 'muted' }, 'Fica salvo na prévia. Quem não tem WhatsApp recebe a 1ª mensagem direto no direct.')),
+        h('div', { class: 'row', style: 'gap:8px;margin-top:12px' }, h('button', { type: 'button', class: 'btn btn-main', onclick: save }, 'Salvar'), h('button', { type: 'button', class: 'btn btn-line', onclick: close }, 'Cancelar'))];
+    });
+    pvSearch.addEventListener('input', () => rerender());
     let pvFilter = (() => { try { return sessionStorage.getItem('ss_pvf') || 'all'; } catch (_) { return 'all'; } })();
     const dash = h('section', { class: 'pvd' });
     box.append(dash, form, result, listBox);
@@ -1649,7 +1676,7 @@
         const lp = (people || []).find((p) => p.code === dm.code);
         const wa = String(lp?.wa || '').replace(/\D/g, '');
         const sent = lp && lp.last;
-        const label = (sent ? '✓ ' : '') + (wa.length >= 10 ? '1ª mensagem' : 'Copiar 1ª mensagem');
+        const label = (sent ? '✓ ' : '') + (wa.length >= 10 ? '1ª mensagem' : dm.instagram ? '1ª mensagem no direct' : 'Copiar 1ª mensagem');
         if (wa.length >= 10) {
           const num = wa.startsWith('55') ? wa : '55' + wa;
           return h('a', { class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(firstMsg(dm, lp)), target: '_blank', rel: 'noopener', title: sent ? 'Já enviada: toque para mandar de novo' : 'Abre o WhatsApp dela com a mensagem pronta', onclick: () => { if (!sent) markSent(dm, lp).then(drawList); } }, icon(IC.chat, 14), label);
@@ -1657,13 +1684,16 @@
         return h('button', { type: 'button', class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), title: 'Sem WhatsApp: copia para você mandar no Instagram', onclick: async () => {
           const tx = firstMsg(dm, lp);
           try { await navigator.clipboard.writeText(tx); } catch (_) { const ta = h('textarea'); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-          toast('Mensagem copiada! Cole no direct do Instagram dela.');
+          if (dm.instagram) { window.open('https://ig.me/m/' + dm.instagram, '_blank', 'noopener'); toast('Mensagem copiada! Abrindo o direct dela: é só colar.'); }
+          else toast('Mensagem copiada! Cole no direct do Instagram dela.');
           if (!sent) { await markSent(dm, lp); drawList(); }
         } }, icon(IC.copy, 14), label);
       };
       const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
       drawDash(people);
       if (!data.demos.length) { listBox.replaceChildren(); return; }
+      if (!pvHead.isConnected) listBox.replaceChildren(pvHead, pvSearchBox, pvChips, pvBody);
+      rerender = () => {
       // filtros: quem abriu / não abriu / interessadas / ainda não mandei
       const FILT = [
         ['all', 'Todas', () => true],
@@ -1675,15 +1705,22 @@
       const active = data.demos.filter((dm) => !dm.converted_slug);
       if (!FILT.some((f) => f[0] === pvFilter)) pvFilter = 'all';
       const fOf = FILT.find((f) => f[0] === pvFilter);
-      const shown = (pvFilter === 'all' ? data.demos : active.filter(fOf[2]));
+      const nq = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const q = nq(pvSearch.value.trim()), qd = q.replace(/\D/g, '');
+      const hit = (dm) => !q || nq([dm.name, dm.person, dm.city, dm.instagram, dm.slug, lastOf(dm)?.nome].join(' ')).includes(q) || (qd.length >= 4 && String(lastOf(dm)?.wa || '').replace(/\D/g, '').includes(qd));
+      const shown = (pvFilter === 'all' ? data.demos : active.filter(fOf[2])).filter(hit);
       const chips = h('div', { class: 'pvs-chips' }, FILT.map(([k, label, fn]) => {
         const n = k === 'all' ? data.demos.length : active.filter(fn).length;
-        return h('button', { type: 'button', class: 'pvs-chip' + (k === pvFilter ? ' on' : ''), onclick: () => { pvFilter = k; try { sessionStorage.setItem('ss_pvf', k); } catch (_) {} drawList(); } }, label, h('span', {}, String(n)));
+        return h('button', { type: 'button', class: 'pvs-chip' + (k === pvFilter ? ' on' : ''), onclick: () => { pvFilter = k; try { sessionStorage.setItem('ss_pvf', k); } catch (_) {} rerender(); } }, label, h('span', {}, String(n)));
       }));
-      listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))), chips,
-        shown.length ? null : h('p', { class: 'muted pvs-empty' }, pvFilter === 'closed' ? 'Todo mundo que recebeu já abriu. 👏' : 'Ninguém aqui por enquanto.'),
+      pvHead.replaceChildren(h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length)));
+      pvChips.replaceChildren(chips);
+      pvBody.replaceChildren(
+        shown.length ? null : h('p', { class: 'muted pvs-empty' }, q ? 'Ninguém com "' + pvSearch.value.trim() + '"' + (pvFilter === 'all' ? '.' : ' neste filtro.') : pvFilter === 'closed' ? 'Todo mundo que recebeu já abriu. 👏' : 'Ninguém aqui por enquanto.'),
         h('div', { class: 'pvs-list' }, shown.slice(0, 150).map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
+            h('small', { class: 'pvs-ig' }, dm.instagram ? h('a', { href: 'https://instagram.com/' + dm.instagram, target: '_blank', rel: 'noopener' }, '📸 @' + dm.instagram) : null,
+              h('button', { type: 'button', class: 'pvs-igb', onclick: () => igDialog(dm) }, dm.instagram ? 'trocar' : '＋ Instagram dela')),
             dm.want_clicks || dm.ig_clicks ? h('div', { class: 'pvs-sig' }, dm.want_clicks ? h('span', { class: 'pill confirmado' }, '🔥 Tocou em "Quero a minha"' + (dm.want_clicks > 1 ? ' (' + dm.want_clicks + 'x)' : '')) : null, dm.ig_clicks ? h('span', { class: 'pill' }, '📸 Visitou seu Instagram' + (dm.ig_clicks > 1 ? ' (' + dm.ig_clicks + 'x)' : '')) : null) : null,
             (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
             dm.theme && data.themes?.[dm.theme] ? h('small', { class: 'pvs-cor' }, h('i', { style: `background:linear-gradient(135deg,${data.themes[dm.theme].accent} 50%,${data.themes[dm.theme].bg} 50%)` }), 'Cor: ' + data.themes[dm.theme].name) : null,
@@ -1696,6 +1733,8 @@
             h('a', { class: 'btn btn-line btn-sm', href: '/mensagens?' + new URLSearchParams({ nome: dm.person || lastOf(dm)?.nome || '', negocio: dm.name, link: urlOf(dm.code), wa: lastOf(dm)?.wa || '' }) }, icon(IC.chat, 14), 'Mensagens'),
             dm.converted_slug ? null : h('button', { type: 'button', class: 'btn btn-main btn-sm', onclick: () => convertDialog(dm) }, icon(IC.plus, 14), 'Criar conta'),
             h('button', { type: 'button', class: 'btn btn-line btn-sm', 'aria-label': 'Apagar prévia de ' + dm.name, onclick: async () => { if (!confirm('Apagar a prévia de ' + dm.name + '?')) return; try { await api('/api/demos/' + dm.code, { method: 'DELETE' }); drawList(); } catch (x) { toast(x.message, true); } } }, icon(IC.trash, 14)))))));
+      };
+      rerender();
     }
     // ---- painel de números: quantas prévias, quantas abertas, conversas e clientes ----
     function drawDash(people) {
@@ -1743,7 +1782,7 @@
     function convertDialog(dm) {
       const o = h('input', { id: 'cvO', type: 'text', maxlength: 80, value: dm.person || '', 'data-focus': '' });
       const w = h('input', { id: 'cvW', type: 'text', inputmode: 'tel', maxlength: 20, placeholder: '(67) 99999-9999' });
-      const sl = h('input', { id: 'cvS', type: 'text', maxlength: 30, value: slugOf(dm.name) });
+      const sl = h('input', { id: 'cvS', type: 'text', maxlength: 30, value: dm.slug || slugOf(dm.name) });
       const pw = h('input', { id: 'cvP', type: 'text', maxlength: 8, placeholder: '4 a 8 caracteres' });
       const er = h('p', { role: 'alert', style: 'margin:0;color:var(--neg)' });
       agModal('Criar a conta de ' + dm.name, (close) => [

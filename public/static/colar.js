@@ -6,6 +6,7 @@
   const CIDADES_MS = ['Campo Grande', 'Corumbá', 'Ladário', 'Dourados', 'Três Lagoas', 'Ponta Porã', 'Aquidauana', 'Anastácio', 'Miranda', 'Bonito', 'Naviraí', 'Nova Andradina', 'Sidrolândia', 'Maracaju', 'Coxim', 'Rio Brilhante', 'Paranaíba', 'Amambai', 'Jardim', 'Chapadão do Sul', 'Cassilândia', 'Terenos', 'Rio Verde de Mato Grosso', 'Bela Vista', 'Caarapó', 'Ivinhema'];
   const BIZ = /\b(studio|st[uú]dio|sal[aã]o|espa[cç]o|ateli[eê]|nails?|unhas?|beauty|beleza|design|designer|est[eé]tica|cabelos?|cabeleireira?|hair|barbearia|barber|lash|c[ií]lios|sobrancelhas?|brows?|makeup|maquiagem|manicure|pedicure|spa|cl[ií]nica|massagem|depila[cç][aã]o|esmalteria|ink|tattoo|store|loja|boutique|&)\b/i;
   const LABELS = [
+    ['ig', /^(instagram|insta|ig)\s*[:\-–]\s*/i],
     ['wa', /^(whats(app)?|wpp|zap|telefone|fone|cel(ular)?|contato|n[uú]mero)\s*[:\-–]\s*/i],
     ['person', /^(nome( da pessoa| da profissional| dela)?|pessoa|respons[aá]vel|profissional|dona|propriet[aá]ria)\s*[:\-–]\s*/i],
     ['name', /^(neg[oó]cio|empresa|nome do neg[oó]cio|studio|sal[aã]o|loja|marca|perfil)\s*[:\-–]\s*/i],
@@ -58,7 +59,7 @@
     // só blocos com dados de verdade (rótulos ou telefone); textos de conversa ficam de fora
     const items = blocks.filter((b) => LABELS.some(([, re]) => b.split('\n').some((x) => re.test(x.trim())))).map((b) => {
       const head = b.split('\n')[0];
-      const r = parse(b.split('\n').filter((x) => LABELS.some(([, re]) => re.test(x.trim()))).join('\n') || b);
+      const r = parse(b.split('\n').filter((x) => LABELS.some(([, re]) => re.test(x.trim())) || /^\s*@[\w.]+\s*$|instagram\.com\//i.test(x)).join('\n') || b);
       if (!r.person && looksPerson(head)) r.person = cap(head).split(/\s+/).slice(0, 2).join(' ');
       if (!r.name) r.name = head.slice(0, 60);
       return r;
@@ -66,9 +67,10 @@
     return items;
   }
 
-  /** Lê o texto colado e devolve { name, person, wa, city, ramo } */
+  /** Lê o texto colado e devolve { name, person, wa, city, ramo, ig } */
+  function igOf(x) { const t = String(x || '').trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').split(/[/?#\s]/)[0]; return /^[\w.]{1,30}$/.test(t) ? t.toLowerCase() : ''; }
   function parse(text) {
-    const out = { name: '', person: '', wa: '', city: '', ramo: '' };
+    const out = { name: '', person: '', wa: '', city: '', ramo: '', ig: '' };
     // linhas com rótulo (Negócio:, Nome:…) ficam inteiras; as outras se dividem em "·", "•", "|"
     const lines = String(text || '').split(/\r?\n/).flatMap((l) => { const t = l.replace(/^\*+|\*+$/g, '').trim(); return LABELS.some(([, re]) => re.test(t)) ? [t] : t.split(/\s{3,}|\s+[•|·]\s+/); })
       .map((l) => l.replace(/^[\s\-–•*>]+|[\s]+$/g, '')).filter(Boolean);
@@ -111,8 +113,11 @@
     out.city = out.city ? fixCity(out.city) : '';
     const all = norm(text);
     out.ramo = /\b(unha|nail|manicur|pedicur|esmalt|gel|alongamento|blindagem)/.test(all) ? 'unhas' : /\b(cilio|lash|extensao de cilios)/.test(all) ? 'cilios' : /\b(barbearia|barber|barba)/.test(all) ? 'barbearia' : /\b(cabel|hair|cachos|loiro|mechas|escova|progressiva)/.test(all) ? 'cabelo' : /\b(sobrancelha|brow|makeup|maquiag|estetica|beauty)/.test(all) ? 'beleza' : '';
+    out.ig = igOf(out.ig) || igOf(out._ig);
+    // "Perfil: instagram.com/…" veio no lugar do nome
+    if (/instagram\.com\/|^@[\w.]+$/i.test(out.name)) { out.ig = out.ig || igOf(out.name); out.name = cap(out.ig.replace(/[._]+/g, ' ').trim()); }
     delete out._ig;
     return out;
   }
-  root.ssColar = { parse, parseMany, fixPhone, fixCity };
+  root.ssColar = { parse, parseMany, fixPhone, fixCity, igOf };
 })(typeof window !== 'undefined' ? window : globalThis);
