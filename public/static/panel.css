@@ -859,3 +859,10 @@ h1,h2,h3,.sub,.sec-sum{overflow-wrap:anywhere}
 @media(max-width:560px){.pvs-br{grid-template-columns:auto minmax(0,1fr)}.pvs-br select{grid-column:2}}
 .pvs-first{background:#25D366!important;color:#06301A!important;border-color:#25D366!important;font-weight:700}
 .pvs-sent{background:#F2F2F2!important;color:#555!important;border-color:#E2E2E2!important;font-weight:600}
+.pvs-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;margin-bottom:2px;scrollbar-width:none}
+.pvs-chips::-webkit-scrollbar{display:none}
+.pvs-chip{flex:none;border:1px solid var(--line,#e3e3e3);background:var(--card,#fff);color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.pvs-chip span{font-size:11px;background:rgba(0,0,0,.07);border-radius:999px;padding:1px 7px}
+.pvs-chip.on{background:#1f1f1f;color:#fff;border-color:#1f1f1f}
+.pvs-chip.on span{background:rgba(255,255,255,.2)}
+.pvs-empty{padding:16px 4px}

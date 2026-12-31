@@ -1623,6 +1623,7 @@
       h('div', { class: 'f' }, h('span', { class: 'pvs-l' }, 'Cores'), themeRow, h('small', { class: 'muted' }, 'Na prévia ela também pode experimentar as cores. A que ela escolher aparece aqui na lista.')),
       h('button', { type: 'submit', class: 'btn btn-main' }, icon(IC.eye, 16), 'Gerar prévia'));
     const listBox = h('section', {});
+    let pvFilter = (() => { try { return sessionStorage.getItem('ss_pvf') || 'all'; } catch (_) { return 'all'; } })();
     const dash = h('section', { class: 'pvd' });
     box.append(dash, form, result, listBox);
     async function drawList() {
@@ -1662,8 +1663,25 @@
       const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
       drawDash(people);
       if (!data.demos.length) { listBox.replaceChildren(); return; }
-      listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))),
-        h('div', { class: 'pvs-list' }, data.demos.slice(0, 60).map((dm) => h('div', { class: 'card pvs-item' },
+      // filtros: quem abriu / não abriu / interessadas / ainda não mandei
+      const FILT = [
+        ['all', 'Todas', () => true],
+        ['open', 'Abriram', (dm) => dm.views > 0],
+        ['closed', 'Não abriram', (dm) => !dm.views && !!lastOf(dm)?.last],
+        ['hot', '🔥 Interessadas', (dm) => dm.want_clicks > 0 || dm.ig_clicks > 0],
+        ['unsent', 'Ainda não mandei', (dm) => !lastOf(dm)?.last && !dm.views],
+      ];
+      const active = data.demos.filter((dm) => !dm.converted_slug);
+      if (!FILT.some((f) => f[0] === pvFilter)) pvFilter = 'all';
+      const fOf = FILT.find((f) => f[0] === pvFilter);
+      const shown = (pvFilter === 'all' ? data.demos : active.filter(fOf[2]));
+      const chips = h('div', { class: 'pvs-chips' }, FILT.map(([k, label, fn]) => {
+        const n = k === 'all' ? data.demos.length : active.filter(fn).length;
+        return h('button', { type: 'button', class: 'pvs-chip' + (k === pvFilter ? ' on' : ''), onclick: () => { pvFilter = k; try { sessionStorage.setItem('ss_pvf', k); } catch (_) {} drawList(); } }, label, h('span', {}, String(n)));
+      }));
+      listBox.replaceChildren(h('div', { class: 'sec-t' }, h('h2', {}, 'Prévias enviadas'), h('span', { class: 'cnt' }, String(data.demos.length))), chips,
+        shown.length ? null : h('p', { class: 'muted pvs-empty' }, pvFilter === 'closed' ? 'Todo mundo que recebeu já abriu. 👏' : 'Ninguém aqui por enquanto.'),
+        h('div', { class: 'pvs-list' }, shown.slice(0, 150).map((dm) => h('div', { class: 'card pvs-item' },
           h('div', { class: 'pvs-main' }, h('b', {}, dm.name), h('small', { class: 'muted' }, [dm.person, dm.city, 'modelo: ' + (dm.base_name || '—'), 'criada ' + when(dm.created_at)].filter(Boolean).join(' · ')),
             dm.want_clicks || dm.ig_clicks ? h('div', { class: 'pvs-sig' }, dm.want_clicks ? h('span', { class: 'pill confirmado' }, '🔥 Tocou em "Quero a minha"' + (dm.want_clicks > 1 ? ' (' + dm.want_clicks + 'x)' : '')) : null, dm.ig_clicks ? h('span', { class: 'pill' }, '📸 Visitou seu Instagram' + (dm.ig_clicks > 1 ? ' (' + dm.ig_clicks + 'x)' : '')) : null) : null,
             (() => { const lp = lastOf(dm); return lp && lp.last ? h('small', { class: 'pvs-last' }, icon(IC.chat, 13), 'Última mensagem: ' + lp.last + ' · ' + when(String(lp.at).replace('T', ' ').slice(0, 19))) : null; })(),
