@@ -72,10 +72,10 @@ export function demoBanner(demo, root, whatsapp, seller, insta, privacy) {
   const addr = `${demo.slug || demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
-  // a faixa fica escondida no começo (a pessoa vê só a página dela) e desce, pequena, quando ela começa a rolar
-  return `<div class="ssdemo" role="note" aria-label="Prévia da página ${esc(demo.name)}">
-<span class="ssd-t">Prévia · <b>${esc(demo.name)}</b><span class="ssd-addr"> · ${esc(addr)}</span></span>
-${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Conheça o ${esc(seller || 'perfil')}</a>` : ''}
+  // cabeçalho fino no lugar do da página: nome no meio; ao rolar entram o Instagram (esq.) e "Quero a minha" (dir.)
+  return `<div class="ssdemo" role="note" aria-label="Prévia da página ${esc(demo.name)} · ${esc(addr)}">
+<span class="ssd-t" title="${esc(addr)}">${esc(demo.name)}</span>
+${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><span class="ssd-igl">Conheça o </span>${esc(seller || 'perfil')}</a>` : ''}
 <a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
 </div>
 <div class="ssd-colors" id="ssdColors">
@@ -83,14 +83,18 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
 <div class="ssd-pal" id="ssdPal" hidden><p>Toque para ver a página com outra cor:</p><div class="ssd-sw">${themes.map((t) => `<button type="button" data-k="${t.k}" data-a="${t.accent}" data-a2="${t.accent2}" data-bg="${t.bg}" data-c="${t.cream}" aria-pressed="${demo.theme === t.k}"><i style="background:linear-gradient(135deg,${t.accent} 50%,${t.bg} 50%)"></i>${esc(t.name)}</button>`).join('')}</div><small>A cor final você escolhe junto com o ${esc(seller || 'atendente')}, do jeito que quiser.</small></div>
 </div>
 <style>
-.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));background:rgba(17,17,17,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:500 12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .35s ease;pointer-events:none}
-.ssdemo.on{transform:none;pointer-events:auto}
-.ssdemo b{font-weight:700}.ssd-addr{color:#CDF56A}
-.ssd-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ssd-ig{flex:none;display:inline-flex;align-items:center;gap:5px;color:#fff!important;text-decoration:none;font-weight:700;white-space:nowrap;padding:5px 10px;border-radius:999px;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4)}
-.ssd-want{flex:none;background:#CDF56A;color:#111!important;border-radius:999px;padding:5px 10px;font-weight:700;text-decoration:none;white-space:nowrap}
-@media (max-width:600px){.ssd-addr{display:none}}
-@media (max-width:420px){.ssd-t{display:none}}
+header.top,body>header#top{display:none!important}
+body{padding-top:calc(44px + env(safe-area-inset-top))!important}
+.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:44px;box-sizing:content-box;display:grid;grid-template-columns:0 minmax(0,1fr) 0;align-items:center;gap:0;transition:grid-template-columns .3s ease;padding:0 10px;padding-top:env(safe-area-inset-top);background:rgba(17,17,17,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(255,255,255,.08)}
+.ssd-t{grid-column:2;grid-row:1;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:Georgia,'Bodoni Moda',serif;font-size:16px;font-weight:700;letter-spacing:.01em}
+.ssd-ig,.ssd-want{grid-row:1;display:inline-flex;align-items:center;gap:5px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;padding:6px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
+.ssd-ig{grid-column:1;justify-self:start;color:#fff!important;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4);transform:translateX(-8px)}
+.ssd-want{grid-column:3;justify-self:end;background:#CDF56A;color:#111!important;transform:translateX(8px)}
+.ssdemo.on{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+.ssdemo.on .ssd-ig,.ssdemo.on .ssd-want{opacity:1;pointer-events:auto;transform:none}
+.ssd-ig,.ssd-want{min-width:0;overflow:hidden}
+.ssdemo.on .ssd-t{font-size:13px}
+@media (max-width:400px){.ssdemo.on .ssd-ig .ssd-igl{display:none}}
 .ssd-colors{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483001;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ssd-cbtn{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
 .ssd-dots{display:flex}.ssd-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #111;margin-left:-5px}.ssd-dots i:first-child{margin-left:0}
@@ -122,9 +126,26 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
     });
   }
   window.addEventListener('load', function(){ tag(); setTimeout(tag, 1500); });
-  // faixa de cima: aparece só quando a pessoa começa a rolar
+  // 4 tamanhos de letra na prévia inteira: miúdo, texto, subtítulo e título
+  var FS = ['13px', '16px', '22px', 'clamp(38px, 6vw, 56px)'];
+  var snapped = [];
+  function snap(){
+    snapped.forEach(function(el){ el.style.removeProperty('font-size'); });
+    snapped = [];
+    var list = [];
+    document.querySelectorAll('body *').forEach(function(el){
+      if (/^(SCRIPT|STYLE|SVG|PATH|NOSCRIPT|BR|IMG|VIDEO|IFRAME)$/i.test(el.tagName) || el.closest('.ssdemo,.ssd-colors,.ssd-photo,svg')) return;
+      var own = false; for (var n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3 && n.nodeValue.trim()) { own = true; break; }
+      if (!own && !/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(el.tagName)) return;
+      list.push([el, parseFloat(getComputedStyle(el).fontSize) || 16]);
+    });
+    list.forEach(function(x){ var px = x[1]; var v = px < 14.5 ? FS[0] : px < 19 ? FS[1] : px < 31 ? FS[2] : FS[3]; x[0].style.setProperty('font-size', v, 'important'); snapped.push(x[0]); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', snap); else snap();
+  var lw = window.innerWidth, rt; window.addEventListener('resize', function(){ if (Math.abs(window.innerWidth - lw) < 60) return; lw = window.innerWidth; clearTimeout(rt); rt = setTimeout(snap, 200); });
+  // cabeçalho: ao rolar, entram o Instagram e o "Quero a minha"
   var bar = document.querySelector('.ssdemo');
-  function onScroll(){ if (bar) bar.classList.toggle('on', (window.scrollY || document.documentElement.scrollTop) > 140); }
+  function onScroll(){ if (bar) bar.classList.toggle('on', (window.scrollY || document.documentElement.scrollTop) > 120); }
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   // conta a abertura: só depois de 3 s com a página na tela, uma vez por aparelho (e não conta o aparelho do vendedor)
   (function(){
