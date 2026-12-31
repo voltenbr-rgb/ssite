@@ -184,6 +184,13 @@ async function currentCtx(env, request) {
 }
 // Página + config para as consultas de agenda; "previa-<código>" = demonstração (sem agendamentos)
 async function bookingTarget(env, slug) {
+  if (String(slug).startsWith('previa-livre-')) {
+    // prévia na hora: horários da página modelo (só modelos de conta master)
+    const b = await getTenantBySlug(env, slug.slice(13));
+    if (!b || !isMasterId(env, b.parent_id || b.id)) return null;
+    const row = await env.DB.prepare('SELECT config FROM pages WHERE tenant_id = ?').bind(b.id).first();
+    return row ? { t: { id: 0, slug }, c: JSON.parse(row.config) } : null;
+  }
   if (String(slug).startsWith('previa-')) {
     const d = await loadDemo(env, slug.slice(7));
     return d ? { t: { id: 0, slug }, c: d.cfg } : null;
@@ -198,6 +205,9 @@ async function loadDemo(env, code) {
   if (!/^[a-z0-9]{6,12}$/.test(code || '')) return null;
   const d = await env.DB.prepare('SELECT * FROM demos WHERE code = ?').bind(code).first();
   if (!d) return null;
+  return demoFromRow(env, d);
+}
+async function demoFromRow(env, d) {
   const base = await env.DB.prepare('SELECT t.*, p.config FROM tenants t JOIN pages p ON p.tenant_id = t.id WHERE t.id = ?').bind(d.base_id).first();
   const seller = await env.DB.prepare('SELECT owner_name, whatsapp FROM tenants WHERE id = ?').bind(d.account_id).first();
   if (!base || !seller) return null;
@@ -239,11 +249,42 @@ async function freeDemoSlug(env, person, name) {
 }
 const demoLink = (env, url, code, slug) => { const r = rootDomain(env); return r && slug ? `https://${slug}.${r}` : (r ? 'https://' + r : url.origin) + '/previa/' + code; };
 const cleanIg = (x) => { const s0 = String(x || '').trim().replace(/^.*instagram\.com\//i, '').replace(/^@/, '').split(/[/?#\s]/)[0]; return /^[\w.]{1,30}$/.test(s0) ? s0.toLowerCase() : ''; };
-async function serveDemo(env, request, url, code) {
-  const d = await loadDemo(env, code);
+// Prévia na hora (página de vendas): a pessoa digita o nome e a área e vê a página dela. Nada é salvo.
+const FREE_AREAS = {
+  manicure: { base: 'exemplo', label: 'Nail Designer' },
+  cilios: { base: 'modelo-cilios', label: 'Lash Designer' },
+  sobrancelha: { base: 'modelo-cilios', label: 'Sobrancelhas' },
+  cabelo: { base: 'modelo-cabelo', label: 'Cabelos' },
+  maquiagem: { base: 'exemplo', label: 'Makeup' },
+  estetica: { base: 'exemplo', label: 'Estética' },
+  barbearia: { base: 'studioerick', label: 'Barbearia', prefix: true },
+};
+async function serveFreeDemo(env, request, url) {
+  const q = url.searchParams;
+  const page = await getTenantBySlug(env, clean(q.get('de'), 40));
+  const nf = () => html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><p style="font-family:system-ui;padding:24px">Prévia indisponível.</p>', 404);
+  if (!page) return nf();
+  const accId = page.parent_id || page.id;
+  if (!isMasterId(env, accId)) return nf();
+  const area = FREE_AREAS[q.get('area')] || FREE_AREAS.manicure;
+  const nome = clean(q.get('nome'), 30).replace(/[<>]/g, '');
+  if (nome.length < 2) return nf();
+  const cap = (x) => x.replace(/(^|\s)(\p{L})/gu, (m0, a, b) => a + b.toUpperCase());
+  const first = cap(nome.toLowerCase()).split(/\s+/)[0];
+  const negocio = clean(q.get('negocio'), 50).replace(/[<>]/g, '') || (area.prefix ? `${area.label} ${first}` : `${first} ${area.label}`);
+  const acc = await env.DB.prepare('SELECT * FROM tenants WHERE id = ?').bind(accId).first();
+  const base = (await accountPages(env, acc)).find((x) => x.slug === area.base);
+  if (!base) return nf();
+  const row = { code: 'xlivre', account_id: accId, base_id: base.id, name: negocio, city: '', person: cap(nome.toLowerCase()), theme: null, slug: null, views: 0, free: true };
+  const d = await demoFromRow(env, row);
+  if (!d) return nf();
+  return serveDemo(env, request, url, null, d);
+}
+async function serveDemo(env, request, url, code, pre) {
+  const d = pre || await loadDemo(env, code);
   if (!d) return html('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prévia não encontrada</title><p style="font-family:system-ui;padding:24px">Essa prévia não existe mais.</p>', 404);
   // a abertura é contada pela própria página (só gente de verdade, uma vez por aparelho): ver /api/previa/<código>/visto
-  const fake = { ...d.base, id: 0, slug: 'previa-' + code, business_name: d.demo.name, whatsapp: d.wa };
+  const fake = { ...d.base, id: 0, slug: d.demo.free ? 'previa-livre-' + d.base.slug : 'previa-' + d.demo.code, business_name: d.demo.name, whatsapp: d.wa };
   let doc = renderPage(fake, d.cfg, { preview: true });
   const seller = String(d.seller.owner_name || '').trim().split(/\s+/)[0];
   doc = doc.replace(/<body([^>]*)>/i, (m0) => m0 + demoBanner(d.demo, rootDomain(env) || 'ssite.com.br', d.wa, seller, d.seller.instagram, !!d.cfg.demo?.privacy));
@@ -1036,6 +1077,7 @@ export default {
       });
       if (p.startsWith('/api/')) return await api(request, env, url);
 
+      if (p === '/previa-livre' && request.method === 'GET') return await serveFreeDemo(env, request, url);
       // subdomínio do assinante: slug.ssite.com.br
       if (root && host.endsWith('.' + root)) {
         const sub = host.slice(0, -(root.length + 1));

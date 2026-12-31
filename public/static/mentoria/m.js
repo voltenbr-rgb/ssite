@@ -247,3 +247,43 @@
   var y = document.getElementById('year');
   if (y) y.textContent = new Date().getFullYear();
 })();
+
+/* Gerador de prévia: abre a página com o nome da pessoa numa janela, sem sair da página */
+(function () {
+  var f = document.querySelector('[data-gen]');
+  if (!f) return;
+  var sec = f.closest('.gen'), modal = sec.querySelector('.gen-modal'), frame = modal.querySelector('.gen-frame'), ifr = frame.querySelector('iframe');
+  var nameEl = modal.querySelector('[data-gen-name]'), waEl = modal.querySelector('[data-gen-wa]');
+  var labels = {}; Array.prototype.forEach.call(f.area.options, function (o) { labels[o.value] = o.textContent; });
+  var lastFocus = null;
+  function close() {
+    modal.classList.remove('on'); document.documentElement.style.overflow = '';
+    setTimeout(function () { modal.hidden = true; ifr.removeAttribute('src'); frame.classList.remove('ok'); }, 300);
+    if (lastFocus) lastFocus.focus();
+  }
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var nome = f.nome.value.trim();
+    if (nome.length < 2) { f.nome.classList.add('err'); f.nome.focus(); return; }
+    f.nome.classList.remove('err');
+    var area = f.area.value, neg = f.negocio.value.trim();
+    var qs = new URLSearchParams({ de: f.dataset.de, nome: nome, area: area });
+    if (neg) qs.set('negocio', neg);
+    frame.classList.remove('ok');
+    ifr.onload = function () { if (ifr.getAttribute('src')) frame.classList.add('ok'); };
+    ifr.src = '/previa-livre?' + qs.toString();
+    var first = nome.split(/\s+/)[0];
+    nameEl.textContent = neg || first;
+    var msg = (f.dataset.msg || '').replace('{nome}', first).replace('{negocio}', neg || ('de ' + labels[area].toLowerCase())).replace('{area}', labels[area].toLowerCase());
+    if (f.dataset.wa) waEl.href = 'https://wa.me/' + f.dataset.wa + '?text=' + encodeURIComponent(msg);
+    lastFocus = document.activeElement;
+    modal.hidden = false; document.documentElement.style.overflow = 'hidden';
+    requestAnimationFrame(function () { modal.classList.add('on'); modal.querySelector('.gen-x').focus(); });
+    try { var b = JSON.stringify({ type: 'service', slug: (window.__SS || {}).slug, label: 'Prévia gerada · ' + labels[area] }); navigator.sendBeacon ? navigator.sendBeacon('/api/t', new Blob([b], { type: 'application/json' })) : fetch('/api/t', { method: 'POST', body: b, headers: { 'Content-Type': 'application/json' } }); } catch (e) {}
+  });
+  modal.querySelector('.gen-x').addEventListener('click', close);
+  modal.querySelector('.gen-again').addEventListener('click', function () { close(); setTimeout(function () { f.nome.focus(); f.nome.select(); }, 320); });
+  modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
+  waEl.addEventListener('click', function () { try { var b = JSON.stringify({ type: 'whatsapp', slug: (window.__SS || {}).slug, label: 'WhatsApp · prévia' }); navigator.sendBeacon('/api/t', new Blob([b], { type: 'application/json' })); } catch (e) {} });
+})();

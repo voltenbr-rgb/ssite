@@ -37,7 +37,7 @@ const ALERT = S('<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13
 const INFO = S('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', '1.7');
 const UP = S('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', '2');
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='24' fill='%230A0A0A'%3EEA%3C/text%3E%3C/svg%3E";
-const V = 18; // aumente a cada mudança em /static/mentoria/
+const V = 19; // aumente a cada mudança em /static/mentoria/
 
 export const MENTORIA_DEFAULT = {
   template: 'mentoria',
@@ -268,6 +268,7 @@ export const MENTORIA_DEFAULT = {
     more: 'Ficou com outra pergunta?',
     moreLink: 'Chame no WhatsApp',
   },
+  gen: { enabled: false },
   footer: { line: 'Erick Arruda – Mentoria do Afiliado', owner: 'Erick Arruda', waText: 'WhatsApp: (67) 99606-2521', fab: 'Falar com o Erick' },
 };
 
@@ -384,7 +385,7 @@ export function makeMentoria(H) {
         <p>com <b>${e(h.author)}</b>${h.authorRole ? ` · ${e(h.authorRole)}` : ''}</p>
       </div>` : ''}
       <div>
-        ${wa('capa', 'btn btn-primary', `${WA} ${e(h.ctaText || 'Quero começar')}`)}
+        ${/^#[\w-]+$/.test(h.ctaHref || '') ? `<a class="btn btn-primary" href="${e(h.ctaHref)}">${e(h.ctaText || 'Quero começar')} ${ARROW}</a>` : wa('capa', 'btn btn-primary', `${WA} ${e(h.ctaText || 'Quero começar')}`)}
         ${h.micro ? `<p class="micro">${e(h.micro)}</p>` : ''}
       </div>
       ${list(h.checks).length ? `<ul class="hero-checks">${list(h.checks).map((x) => `<li>${CHECK}${e(x)}</li>`).join('')}</ul>` : ''}
@@ -397,6 +398,29 @@ export function makeMentoria(H) {
     const words = list(c.marquee?.words);
     const group = words.map((w) => `<span>${e(w)}</span><em>◆</em>`).join('');
     const marquee = on(c.marquee) && words.length ? `<div class="marquee" aria-hidden="true"><div class="mq-track"><div class="mq-group">${group}</div><div class="mq-group">${group}</div></div></div>` : '';
+
+    /* ---------- gerador de prévia: a pessoa vê a página com o nome dela, numa janela ---------- */
+    const g = c.gen || {};
+    const areas = list(g.areas).filter((a) => a && a.k && a.t);
+    const gen = !on(g) || !areas.length ? '' : `<section class="sec gen" id="gerar">
+  <div class="wrap">
+    ${head(g, true)}
+    <form class="gen-card reveal" style="--d:.15s" data-gen data-de="${e(tenant.slug)}" data-wa="${e(digits)}" data-msg="${e(g.waMsg || 'Oi Erick! Vi a prévia da página {negocio} e quero a minha.')}" novalidate>
+      <label class="gen-f"><span>${e(g.nameLabel || 'Seu nome')}</span><input name="nome" type="text" maxlength="30" autocomplete="given-name" placeholder="${e(g.namePh || 'Ex.: Juliana')}" required></label>
+      <label class="gen-f"><span>${e(g.areaLabel || 'Sua área')}</span><select name="area">${areas.map((a, i) => `<option value="${e(a.k)}"${i === 0 ? ' selected' : ''}>${e(a.t)}</option>`).join('')}</select></label>
+      <label class="gen-f gen-wide"><span>${e(g.bizLabel || 'Nome do seu negócio')} <i>(opcional)</i></span><input name="negocio" type="text" maxlength="50" placeholder="${e(g.bizPh || 'Ex.: Studio Juliana Nails')}"></label>
+      <button class="btn btn-primary btn-block gen-wide" type="submit">${e(g.ctaText || 'Ver a minha página')} ${ARROW}</button>
+      ${g.micro ? `<p class="micro gen-wide">${e(g.micro)}</p>` : ''}
+    </form>
+  </div>
+  <div class="gen-modal" hidden role="dialog" aria-modal="true" aria-label="Prévia da sua página">
+    <div class="gen-sheet">
+      <div class="gen-top"><span class="gen-tt">Sua prévia · <b data-gen-name></b></span><button type="button" class="gen-x" aria-label="Fechar prévia">✕</button></div>
+      <div class="gen-frame"><div class="gen-load" aria-hidden="true"><i></i>Montando a sua página…</div><iframe title="Prévia da sua página" loading="lazy"></iframe></div>
+      <div class="gen-foot"><a class="btn btn-primary btn-block" data-gen-wa target="_blank" rel="noopener">${WA} ${e(g.waText || 'Gostei! Quero a minha')}</a><button type="button" class="gen-again">${e(g.againText || 'Testar outro nome')}</button></div>
+    </div>
+  </div>
+</section>`;
 
     /* ---------- quem sou eu ---------- */
     const chips = list(q.chips).map((x) => `<div class="stat-chip"><strong>${e(x.t)}</strong><span>${e(x.d)}</span></div>`).join('');
@@ -636,6 +660,7 @@ ${wa('flutuante', 'fab', `${WA}${ft.fab ? `<span class="fab-tip">${e(ft.fab)}</s
 <main>
 ${hero}
 ${marquee}
+${gen}
 ${quem}
 ${[results, fit, map, tools, errors, incl, bonus, invest, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec( alt)?"/, `<section class="sec${i % 2 ? ' alt' : ''}"`)).join('\n')}
 </main>
