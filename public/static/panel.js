@@ -1531,8 +1531,7 @@
     let insta = '';
     api('/api/notas/perfil').then((r) => { insta = String(r.data?.instagram || '').replace(/[^\w.]/g, ''); }).catch(() => {});
     const first1 = (n) => String(n || '').trim().split(/\s+/)[0] || '';
-    const OPEN_TPL = "Oi [nome] tudo bem?";
-    const FIRST_TPL = "Que bom! 😊\n\nMe chamo *Erick* e crio páginas profissionais para quem trabalha com beleza.\n\nSeu perfil me chamou atenção, mas vi que você ainda não tem uma página que apresente você e o seu trabalho. Por isso, preparei uma *prévia* do *[nome do negócio]* 👇\n[link da prévia]\n\n🎨 É só uma amostra: a sua fica *totalmente personalizada*, com suas fotos, cores e serviços. As clientes marcam o horário sozinhas ou falam com você no WhatsApp ✨\n\nMeu Instagram: [meu instagram]\n\nMe conta o que achou? 😉";
+    const FIRST_TPL = "Oi, [nome]! Tudo bem? 😊\n\nMe chamo *Erick* e crio páginas profissionais para quem trabalha com beleza.\n\nSeu perfil me chamou atenção, mas vi que você ainda não tem uma página que apresente você e o seu trabalho. Por isso, preparei uma *prévia* do *[nome do negócio]* 👇\n[link da prévia]\n\n🎨 É só uma amostra: a sua fica *totalmente personalizada*, com suas fotos, cores e serviços. As clientes marcam o horário sozinhas ou falam com você no WhatsApp ✨\n\nMeu Instagram: [meu instagram]\n\nMe conta o que achou? 😉";
     const msgFor = (dm) => { const t = FIRST_TPL.replace(/\[nome do negócio\]/g, dm.name).replace(/\[link da prévia\]/g, urlOf(dm.code, dm.slug)).replace(/\[nome\]/g, first1(dm.person)); return (insta ? t.replace(/\[meu instagram\]/g, 'instagram.com/' + insta) : t.replace(/\n*[^\n]*\[meu instagram\][^\n]*/g, '')).replace(/^Oi, !/, 'Oi!'); };
     const shareBox = (dm) => {
       const msg = h('textarea', { rows: 4, 'aria-label': 'Mensagem para o WhatsApp' }); msg.value = msgFor(dm);
@@ -1680,45 +1679,35 @@
       let people = [], myMsgs = null;
       try { [data, people, myMsgs] = await Promise.all([api('/api/demos'), api('/api/notas/contatos').then((r) => r.data || []).catch(() => []), api('/api/notas/mensagens').then((r) => r.data).catch(() => null)]); } catch (_) { return; }
       // 1ª mensagem: a sua versão (página Mensagens) ou a padrão, já com os dados da pessoa
-      // 1º passo = só o "oi"; 2º passo = apresentação com a prévia (a sua versão da página Mensagens, se tiver)
-      const mine = (re) => (Array.isArray(myMsgs) ? myMsgs.find((x) => x && re.test(x.t || '')) : null);
-      const OPEN_T = mine(/^1º passo/)?.t || '1º passo: só o oi';
-      const openMsg = (dm, lp) => (mine(/^1º passo/)?.m || OPEN_TPL).replace(/\[nome\]\s*/gi, (m0) => { const n = first1(dm.person || lp?.nome || ''); return n ? n + m0.slice(6) : ''; }).replace(/^Oi\s+tudo/i, 'Oi, tudo');
       const firstMsg = (dm, lp) => {
-        const tpl = mine(/^2º passo/)?.m;
+        const tpl = Array.isArray(myMsgs) && myMsgs[0] && myMsgs[0].m;
         if (!tpl) return msgFor({ ...dm, person: dm.person || lp?.nome || '' });
         const t = tpl.replace(/\[nome do negócio\]/gi, dm.name).replace(/\[link da prévia\]/gi, urlOf(dm.code)).replace(/\[nome\]/gi, first1(dm.person || lp?.nome || ''));
         return (insta ? t.replace(/\[meu instagram\]/gi, 'instagram.com/' + insta) : t.replace(/\n*[^\n]*\[meu instagram\][^\n]*/gi, '')).replace(/^Oi, !/, 'Oi!');
       };
-      const FIRST = mine(/^2º passo/)?.t || '2º passo: depois que ela responder (com a prévia)';
-      const markSent = async (dm, lp, what) => {
+      const FIRST = (Array.isArray(myMsgs) && myMsgs[0]?.t) || 'Primeiro contato (com a prévia pronta)';
+      const markSent = async (dm, lp) => {
         const now = new Date().toISOString();
         let p = lp; if (!p) { p = { created: now, nome: dm.person || '', negocio: dm.name, link: urlOf(dm.code), wa: '', code: dm.code }; people.unshift(p); }
-        Object.assign(p, { last: what || FIRST, at: now });
+        Object.assign(p, { last: FIRST, at: now });
         people.sort((a, b) => String(b.at).localeCompare(String(a.at)));
         try { await api('/api/notas/contatos', { method: 'PUT', body: JSON.stringify({ data: people }) }); } catch (_) {}
       };
-      const isOpen = (lp) => !!lp && /^1º passo/.test(lp.last || '');
       const firstBtn = (dm) => {
         const lp = (people || []).find((p) => p.code === dm.code);
         const wa = String(lp?.wa || '').replace(/\D/g, '');
-        // etapa: 1 = mandar o "oi"; 2 = ela respondeu, mandar a prévia; 3 = prévia já enviada
-        const stage = !lp?.last ? 1 : isOpen(lp) ? 2 : 3;
-        const text = stage === 1 ? openMsg(dm, lp) : firstMsg(dm, lp);
-        const what = stage === 1 ? OPEN_T : FIRST;
-        const label = stage === 1 ? '👋 Oi, tudo bem?' : stage === 2 ? 'Respondeu? Mandar a prévia' : '✓ Prévia enviada';
-        const cls = 'btn btn-wa btn-sm ' + (stage === 3 ? 'pvs-sent' : stage === 2 ? 'pvs-first pvs-step2' : 'pvs-first');
-        const tip = stage === 1 ? 'Só o oi. Quando ela responder, volte aqui e mande a prévia.' : stage === 2 ? 'Ela respondeu o oi? Mande a apresentação com a prévia.' : 'Já enviada: toque para mandar de novo';
+        const sent = lp && lp.last;
+        const label = (sent ? '✓ ' : '') + (wa.length >= 10 ? '1ª mensagem' : dm.instagram ? '1ª mensagem no direct' : 'Copiar 1ª mensagem');
         if (wa.length >= 10) {
           const num = wa.startsWith('55') ? wa : '55' + wa;
-          return h('a', { class: cls, href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(text), target: '_blank', rel: 'noopener', title: tip, onclick: () => { if (stage < 3) markSent(dm, lp, what).then(drawList); } }, icon(IC.chat, 14), label);
+          return h('a', { class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), href: 'https://wa.me/' + num + '?text=' + encodeURIComponent(firstMsg(dm, lp)), target: '_blank', rel: 'noopener', title: sent ? 'Já enviada: toque para mandar de novo' : 'Abre o WhatsApp dela com a mensagem pronta', onclick: () => { if (!sent) markSent(dm, lp).then(drawList); } }, icon(IC.chat, 14), label);
         }
-        return h('button', { type: 'button', class: cls, title: tip + (dm.instagram ? '' : ' (copia para colar no Instagram)'), onclick: async () => {
-          const tx = text;
+        return h('button', { type: 'button', class: 'btn btn-wa btn-sm ' + (sent ? 'pvs-sent' : 'pvs-first'), title: 'Sem WhatsApp: copia para você mandar no Instagram', onclick: async () => {
+          const tx = firstMsg(dm, lp);
           try { await navigator.clipboard.writeText(tx); } catch (_) { const ta = h('textarea'); ta.value = tx; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
           if (dm.instagram) { window.open('https://ig.me/m/' + dm.instagram, '_blank', 'noopener'); toast('Mensagem copiada! Abrindo o direct dela: é só colar.'); }
           else toast('Mensagem copiada! Cole no direct do Instagram dela.');
-          if (stage < 3) { await markSent(dm, lp, what); drawList(); }
+          if (!sent) { await markSent(dm, lp); drawList(); }
         } }, icon(IC.copy, 14), label);
       };
       const lastOf = (dm) => (people || []).find((p) => p.code === dm.code);
@@ -1730,8 +1719,7 @@
       const FILT = [
         ['all', 'Todas', () => true],
         ['open', 'Abriram', (dm) => dm.views > 0],
-        ['wait', '👋 Esperando resposta', (dm) => isOpen(lastOf(dm))],
-        ['closed', 'Não abriram', (dm) => !dm.views && !!lastOf(dm)?.last && !isOpen(lastOf(dm))],
+        ['closed', 'Não abriram', (dm) => !dm.views && !!lastOf(dm)?.last],
         ['hot', '🔥 Interessadas', (dm) => dm.want_clicks > 0 || dm.ig_clicks > 0],
         ['unsent', 'Ainda não mandei', (dm) => !lastOf(dm)?.last && !dm.views],
       ];
