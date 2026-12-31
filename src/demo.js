@@ -72,10 +72,10 @@ export function demoBanner(demo, root, whatsapp, seller, insta, privacy) {
   const addr = `${demo.slug || demoSlug(demo.name)}.${root}`;
   const msg = `Oi${seller ? ', ' + seller : ''}! Vi a prévia da página do ${demo.name} e quero a minha.`;
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
-  return `<div class="ssdemo" role="note">
-<span>Prévia da página <b>${esc(demo.name)}</b> · <span class="ssd-addr">${esc(addr)}</span></span>
-<span class="ssd-sub">${privacy ? 'As fotos ficam embaçadas porque são de outra profissional: na sua página entram as suas.' : 'As fotos são de demonstração: na sua página entram as suas fotos.'}</span>
-${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Conheça ${esc(seller || 'quem fez')} no Instagram</a>` : ''}
+  // a faixa fica escondida no começo (a pessoa vê só a página dela) e desce, pequena, quando ela começa a rolar
+  return `<div class="ssdemo" role="note" aria-label="Prévia da página ${esc(demo.name)}">
+<span class="ssd-t">Prévia · <b>${esc(demo.name)}</b><span class="ssd-addr"> · ${esc(addr)}</span></span>
+${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>Conheça o ${esc(seller || 'perfil')}</a>` : ''}
 <a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
 </div>
 <div class="ssd-colors" id="ssdColors">
@@ -83,11 +83,14 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
 <div class="ssd-pal" id="ssdPal" hidden><p>Toque para ver a página com outra cor:</p><div class="ssd-sw">${themes.map((t) => `<button type="button" data-k="${t.k}" data-a="${t.accent}" data-a2="${t.accent2}" data-bg="${t.bg}" data-c="${t.cream}" aria-pressed="${demo.theme === t.k}"><i style="background:linear-gradient(135deg,${t.accent} 50%,${t.bg} 50%)"></i>${esc(t.name)}</button>`).join('')}</div><small>A cor final você escolhe junto com o ${esc(seller || 'atendente')}, do jeito que quiser.</small></div>
 </div>
 <style>
-.ssdemo{position:relative;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 12px;padding:9px 14px;background:#111;color:#fff;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top));background:rgba(17,17,17,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;font:500 12px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .35s ease;pointer-events:none}
+.ssdemo.on{transform:none;pointer-events:auto}
 .ssdemo b{font-weight:700}.ssd-addr{color:#CDF56A}
-.ssd-sub{flex-basis:100%;order:3;color:#bbb;font-size:12px}
-.ssd-ig{display:inline-flex;align-items:center;gap:5px;color:#fff!important;text-decoration:underline;text-underline-offset:3px;font-weight:600;white-space:nowrap}
-.ssd-want{background:#CDF56A;color:#111!important;border-radius:999px;padding:6px 14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.ssd-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssd-ig{flex:none;display:inline-flex;align-items:center;gap:5px;color:#fff!important;text-decoration:none;font-weight:700;white-space:nowrap;padding:5px 10px;border-radius:999px;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4)}
+.ssd-want{flex:none;background:#CDF56A;color:#111!important;border-radius:999px;padding:5px 10px;font-weight:700;text-decoration:none;white-space:nowrap}
+@media (max-width:600px){.ssd-addr{display:none}}
+@media (max-width:420px){.ssd-t{display:none}}
 .ssd-colors{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147483001;font:500 13px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif}
 .ssd-cbtn{display:flex;align-items:center;gap:8px;padding:9px 14px 9px 10px;border-radius:999px;border:0;background:#111;color:#fff;font:600 13px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
 .ssd-dots{display:flex}.ssd-dots i{width:14px;height:14px;border-radius:50%;border:2px solid #111;margin-left:-5px}.ssd-dots i:first-child{margin-left:0}
@@ -119,6 +122,10 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
     });
   }
   window.addEventListener('load', function(){ tag(); setTimeout(tag, 1500); });
+  // faixa de cima: aparece só quando a pessoa começa a rolar
+  var bar = document.querySelector('.ssdemo');
+  function onScroll(){ if (bar) bar.classList.toggle('on', (window.scrollY || document.documentElement.scrollTop) > 140); }
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   // conta a abertura: só depois de 3 s com a página na tela, uma vez por aparelho (e não conta o aparelho do vendedor)
   (function(){
     var k = 'ss_pv_${esc(demo.code)}', seller = false;
