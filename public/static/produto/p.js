@@ -104,4 +104,12 @@
       });
     }).catch(function () {});
   }
+
+  /* grupo VIP: evento opcional para pixel/gtag (não quebra se não existirem) */
+  document.querySelectorAll('[data-grupo]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      try { if (typeof window.fbq === 'function') window.fbq('trackCustom', 'GrupoVIPWhatsApp'); } catch (_) {}
+      try { if (typeof window.gtag === 'function') window.gtag('event', 'join_group', { method: 'whatsapp' }); } catch (_) {}
+    });
+  });
 })();

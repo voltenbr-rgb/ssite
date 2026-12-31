@@ -23,7 +23,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 16; // aumente a cada mudança em /static/produto/
+const V = 17; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -42,6 +42,8 @@ export const PRODUTO_DEFAULT = {
   faq: { enabled: true, eyebrow: 'Dúvidas', title: 'Perguntas', highlight: 'rápidas', items: [] },
   contact: { enabled: false, whatsapp: '', text: 'Ainda ficou com dúvida?', linkText: 'Fale comigo no WhatsApp', message: '', note: '' },
   final: { title: '', text: '', ctaText: '' },
+  // Bloco secundário no fim da página: convite para o grupo VIP do WhatsApp (para quem não comprou agora).
+  grupo: { enabled: false, url: '', title: 'Ainda não é a hora?', text: 'Entre no grupo VIP no WhatsApp e receba achadinhos e ofertas selecionadas todos os dias.', button: 'Entrar no grupo VIP', note: 'Gratuito. Você sai do grupo quando quiser.' },
   sticky: { text: '' },
   footer: { disclaimer: 'Este site é um canal independente de recomendações. A compra, entrega e garantia são realizadas integralmente pela plataforma do Mercado Livre.', owner: '' },
 };
@@ -241,6 +243,20 @@ export function makeProduto(H) {
   </div>
 </section>`;
 
+    /* ---------- grupo VIP (secundário, depois do fechamento) ---------- */
+    const gp = c.grupo || {};
+    const WHATSAPP_GROUP_URL = /^https:\/\//.test(String(gp.url || '').trim()) ? String(gp.url).trim() : '';
+    const grupo = gp.enabled === true && WHATSAPP_GROUP_URL ? `<section class="sec grupo" id="grupo" aria-label="Grupo VIP no WhatsApp">
+  <div class="wrap narrow">
+    <div class="grp-card reveal" data-whatsapp-group-url="${e(WHATSAPP_GROUP_URL)}">
+      ${gp.title ? `<h2>${rich(gp.title)}</h2>` : ''}
+      ${gp.text ? `<p>${rich(gp.text)}</p>` : ''}
+      <a class="btn btn-grp" href="${e(WHATSAPP_GROUP_URL)}" target="_blank" rel="noopener" data-track="service" data-label="Grupo VIP WhatsApp · rodapé" data-grupo>${WA}<span>${e(gp.button || 'Entrar no grupo VIP')}</span></a>
+      ${gp.note ? `<small>${e(gp.note)}</small>` : ''}
+    </div>
+  </div>
+</section>` : '';
+
     const ft = c.footer || {};
     const footer = `<footer class="foot">
   <div class="wrap narrow">
@@ -262,6 +278,7 @@ export function makeProduto(H) {
 ${hero}
 ${[video, benefits, sizes, social, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec"/, `<section class="sec${i % 2 ? '' : ' alt'}"`)).join('\n')}
 ${final}
+${grupo}
 </main>
 ${footer}
 <script>window.__SS=${json({ slug: tenant.slug, preview, booking: false })}</script>
