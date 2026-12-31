@@ -74,7 +74,7 @@ export function demoBanner(demo, root, whatsapp, seller, insta, privacy) {
   const themes = Object.entries(DEMO_THEMES).map(([k, t]) => ({ k, ...t }));
   // cabeçalho fino no lugar do da página: nome no meio; ao rolar entram o Instagram (esq.) e "Quero a minha" (dir.)
   return `<div class="ssdemo" role="note" aria-label="Prévia da página ${esc(demo.name)} · ${esc(addr)}">
-<span class="ssd-t" title="${esc(addr)}">${esc(demo.name)}</span>
+<span class="ssd-t" title="${esc(addr)}">${(() => { const w = String(demo.name).trim().split(/\s+/); return w.length > 1 ? `${esc(w[0])} <em>${esc(w.slice(1).join(' '))}</em>` : `<em>${esc(w[0])}</em>`; })()}</span>
 ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" target="_blank" rel="noopener"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg><span class="ssd-igl">Conheça o </span>${esc(seller || 'perfil')}</a>` : ''}
 <a class="ssd-want" href="https://wa.me/${esc(whatsapp)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Quero a minha</a>
 </div>
@@ -84,9 +84,10 @@ ${insta ? `<a class="ssd-ig" href="https://www.instagram.com/${esc(insta)}/" tar
 </div>
 <style>
 header.top,body>header#top{display:none!important}
-body{padding-top:calc(44px + env(safe-area-inset-top))!important}
-.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:44px;box-sizing:content-box;display:flex;align-items:center;justify-content:center;padding:0 10px;padding-top:env(safe-area-inset-top);background:rgba(17,17,17,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(255,255,255,.08)}
-.ssd-t{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:Georgia,'Bodoni Moda',serif;font-size:16px;font-weight:700;letter-spacing:.01em}
+body{padding-top:calc(60px + env(safe-area-inset-top))!important}
+.ssdemo{position:fixed;top:0;left:0;right:0;z-index:2147483000;height:60px;box-sizing:content-box;display:flex;align-items:center;justify-content:center;padding:0 10px;padding-top:env(safe-area-inset-top);background:linear-gradient(180deg,rgba(12,9,12,.94),rgba(12,9,12,.86));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font:600 13px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid color-mix(in srgb,var(--ssd-ac,#CDF56A) 45%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.ssd-t{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-family:var(--ssd-ff,Georgia,serif);font-size:22px;font-weight:600;letter-spacing:.01em;color:#F7F0E6}
+.ssd-t em{font-style:italic;color:var(--ssd-ac,#E8B4C4)}
 .ssd-ig,.ssd-want{position:absolute;top:calc(100% + 8px);display:inline-flex;box-shadow:0 6px 18px rgba(0,0,0,.3);align-items:center;gap:5px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap;padding:6px 10px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease}
 .ssd-ig{left:10px;color:#fff!important;background:linear-gradient(45deg,#F58529,#DD2A7B 45%,#8134AF 75%,#515BD4);transform:translateY(-6px)}
 .ssd-want{right:10px;background:#CDF56A;color:#111!important;transform:translateY(-6px)}
@@ -140,6 +141,20 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', snap); else snap();
   var lw = window.innerWidth, rt; window.addEventListener('resize', function(){ if (Math.abs(window.innerWidth - lw) < 60) return; lw = window.innerWidth; clearTimeout(rt); rt = setTimeout(snap, 200); });
+  // nome do cabeçalho com a mesma letra e a mesma cor do título da página
+  (function(){
+    function look(){
+      var hd = document.querySelector('h1'); if (!hd || !bar) return;
+      var acc = hd.querySelector('em,i,.hl,span[style*=color]') || hd;
+      var cs = getComputedStyle(hd), ca = getComputedStyle(acc);
+      bar.style.setProperty('--ssd-ff', cs.fontFamily);
+      if (acc !== hd && ca.color && ca.color !== cs.color) bar.style.setProperty('--ssd-ac', ca.color);
+      else { var a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); if (a) bar.style.setProperty('--ssd-ac', a); }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', look); else look();
+    window.addEventListener('load', look);
+    window.__ssdLook = look;
+  })();
   // cabeçalho: ao rolar, entram o Instagram e o "Quero a minha"
   var bar = document.querySelector('.ssdemo');
   function onScroll(){ if (bar) bar.classList.toggle('on', (window.scrollY || document.documentElement.scrollTop) > 120); }
@@ -167,7 +182,7 @@ ${privacy ? `img:not([src*="sua-foto"]),video{filter:blur(14px) saturate(.85) br
   box.querySelectorAll('.ssd-sw button').forEach(function(b){
     b.addEventListener('click', function(){
       var s = document.documentElement.style;
-      s.setProperty('--accent', b.dataset.a); s.setProperty('--accent2', b.dataset.a2); s.setProperty('--bg', b.dataset.bg); s.setProperty('--cream', b.dataset.c);
+      s.setProperty('--accent', b.dataset.a); s.setProperty('--accent2', b.dataset.a2); s.setProperty('--bg', b.dataset.bg); s.setProperty('--cream', b.dataset.c); setTimeout(function(){ if (window.__ssdLook) window.__ssdLook(); }, 30);
       var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = b.dataset.bg;
       box.querySelectorAll('.ssd-sw button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
       try { navigator.sendBeacon('/api/previa/${esc(demo.code)}/cor', new Blob([JSON.stringify({ cor: b.dataset.k })], { type: 'application/json' })); } catch (e) {}
