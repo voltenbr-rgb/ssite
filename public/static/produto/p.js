@@ -47,7 +47,7 @@
   });
 
   /* vídeo: começa mudo quando aparece; tocar liga o som */
-  var box = $('.vbox');
+  var box = $('.vbox:not(.vbox-auto)');
   if (box) {
     var v = $('video', box), play = $('.v-play', box), snd = $('.v-snd', box);
     function withSound() { v.muted = false; snd.hidden = true; box.classList.add('playing'); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
@@ -112,4 +112,43 @@
       try { if (typeof window.gtag === 'function') window.gtag('event', 'join_group', { method: 'whatsapp' }); } catch (_) {}
     });
   });
+
+  /* vídeos curtos sem som: tocam só quando aparecem na tela */
+  var autos = $$('video[data-auto]');
+  if (autos.length) {
+    if (IO) {
+      var vo = new IntersectionObserver(function (en) {
+        en.forEach(function (x) {
+          var v = x.target;
+          if (x.isIntersecting) { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+          else v.pause();
+        });
+      }, { threshold: 0.35 });
+      autos.forEach(function (v) { vo.observe(v); });
+    }
+  }
+
+  /* outras opções: preço de cada produto buscado quando o carrossel chega perto da tela */
+  var oc = $('[data-oc]');
+  if (oc) {
+    var tr2 = $('.oc-track', oc);
+    var step = function (d) { var it = $('.oc-item', oc); if (it) tr2.scrollBy({ left: d * (it.getBoundingClientRect().width + 12), behavior: 'smooth' }); };
+    var pv = $('.oc-prev', oc), nx = $('.oc-next', oc);
+    if (pv) pv.addEventListener('click', function () { step(-1); });
+    if (nx) nx.addEventListener('click', function () { step(1); });
+    var money2 = function (v) { v = String(v || '').trim(); return !v ? '' : /^r\$/i.test(v) ? v : 'R$ ' + v; };
+    var load = function () {
+      $$('[data-oc-link]', oc).forEach(function (el) {
+        if (!window.fetch) return;
+        fetch('/api/preco?link=' + encodeURIComponent(el.getAttribute('data-oc-link'))).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok || !j.preco) return;
+          if (j.em && Date.now() - Date.parse(j.em) > 6 * 3600 * 1000) return;
+          el.querySelector('.oc-v').textContent = money2(j.preco);
+          var de = el.querySelector('.oc-de');
+          if (j.de) { de.textContent = money2(j.de); de.hidden = false; }
+        }).catch(function () {});
+      });
+    };
+    if (IO) { var oo = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { oo.disconnect(); load(); } }, { rootMargin: '600px 0px' }); oo.observe(oc); } else load();
+  }
 })();

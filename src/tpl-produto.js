@@ -14,6 +14,12 @@ export const PRODUTO_ICONS = {
   caminhao: '<path d="M1 6h13v10H1z"/><path d="M14 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
   estrela: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  kit: '<path d="M4 8h16l-1.5 12h-13z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  top: '<path d="M8 3c0 4 1.5 6 4 6s4-2 4-6"/><path d="M8 3 5 6v9h14V6l-3-3"/><path d="M5 15h14"/>',
+  legging: '<path d="M7 3h10l1 18h-4l-2-11-2 11H6z"/><path d="M7 6h10"/>',
+  regua: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+  nadador: '<path d="M8 3c0 5 2 7 4 7s4-2 4-7"/><path d="M8 3 6 13h12L16 3"/>',
+  cintura: '<path d="M7 3c1 5 1 9-1 18"/><path d="M17 3c-1 5-1 9 1 18"/><path d="M6.5 9h11"/>',
 };
 const STAR_F = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/></svg>';
 const ARROW = S('<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>', '2.2');
@@ -23,7 +29,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 17; // aumente a cada mudança em /static/produto/
+const V = 18; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -72,7 +78,7 @@ export function makeProduto(H) {
     const c = merge(PRODUTO_DEFAULT, cfg || {});
     const b = c.brand || {};
     const name = b.name || tenant.business_name;
-    const look = ['nude', 'rosa'].includes(c.look) ? c.look : '';
+    const look = ['nude', 'rosa', 'cacau'].includes(c.look) ? c.look : '';
     const nude = look === 'nude';
     const link = safeUrl(c.link) || (c.searchFallback ? ML_SEARCH + encodeURIComponent(String(c.searchFallback).trim().replace(/\s+/g, '-')) : '#');
     const cta = (label, cls, text) => `<a class="${cls}" href="${e(link)}" target="_blank" rel="nofollow sponsored noopener" data-track="whatsapp" data-label="${e('Mercado Livre · ' + label)}"><span>${e(text || c.ctaText)}</span>${ARROW}</a>`;
@@ -143,7 +149,18 @@ export function makeProduto(H) {
     /* ---------- vídeo ---------- */
     const vd = c.video || {};
     const vsrc = safeUrl(vd.src);
-    const video = !on(vd) || !vsrc ? '' : `<section class="sec" id="video">
+    const vItems = list(vd.items).filter((x) => x && safeUrl(x.src));
+    const videos = !on(vd) || !vItems.length ? '' : `<section class="sec" id="video">
+  <div class="wrap narrow">
+    ${head(vd)}
+    <div class="vids">${vItems.map((x, i) => `<figure class="vbox vbox-auto reveal" style="--d:${(i * 0.08).toFixed(2)}s">
+      <video class="vid" data-auto src="${e(safeUrl(x.src))}"${safeUrl(x.poster) ? ` poster="${e(safeUrl(x.poster))}"` : ''} muted loop playsinline preload="none" aria-label="${e(x.alt || 'Vídeo do produto')}"></video>
+      ${x.caption ? `<figcaption>${e(x.caption)}</figcaption>` : ''}
+    </figure>`).join('')}</div>
+    ${vd.phrase ? `<p class="v-phrase reveal">${rich(vd.phrase)}</p>` : ''}
+  </div>
+</section>`;
+    const video = videos || (!on(vd) || !vsrc ? '' : `<section class="sec" id="video">
   <div class="wrap narrow">
     ${head(vd)}
     <div class="vbox reveal">
@@ -153,7 +170,7 @@ export function makeProduto(H) {
     </div>
     ${vd.phrase ? `<p class="v-phrase reveal">${rich(vd.phrase)}</p>` : ''}
   </div>
-</section>`;
+</section>`);
 
     /* ---------- benefícios ---------- */
     const bf = c.benefits || {};
@@ -169,7 +186,24 @@ export function makeProduto(H) {
     const sz = c.sizes || {};
     const rows = list(sz.rows).filter((x) => x && x.size);
     const tips = list(sz.tips).filter((x) => x && x.t);
-    const sizes = !on(sz) || !rows.length ? '' : `<section class="sec" id="medidas">
+    const tables = list(sz.tables).filter((x) => x && Array.isArray(x.cols) && Array.isArray(x.rows) && x.rows.length);
+    const howto = list(sz.howto).filter((x) => x && x.t);
+    const BODY = (y) => `<svg viewBox="0 0 80 120" aria-hidden="true"><circle cx="40" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M40 21c-10 0-15 4-16 12l-3 26 6 1 2-19c1 10 2 16-3 30l3 44h7l4-34 4 34h7l3-44c-5-14-4-20-3-30l2 19 6-1-3-26c-1-8-6-12-16-12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M17 ${y}h46" stroke="var(--acc)" stroke-width="3.2" stroke-linecap="round" stroke-dasharray="1 5.5"/></svg>`;
+    const LEVEL = { busto: 38, cintura: 52, quadril: 66 };
+    const sizesNew = !on(sz) || !tables.length ? '' : `<section class="sec" id="medidas">
+  <div class="wrap narrow">
+    ${head(sz)}
+    ${sz.intro ? `<p class="sec-intro reveal">${rich(sz.intro)}</p>` : ''}
+    ${tables.map((tb) => `<div class="szt reveal">
+      ${tb.title ? `<h3 class="szt-t">${e(tb.title)}</h3>` : ''}
+      <table class="szt-tb"><thead><tr>${tb.cols.map((h) => `<th scope="col">${e(h)}</th>`).join('')}</tr></thead>
+      <tbody>${tb.rows.map((r) => `<tr>${(Array.isArray(r) ? r : []).map((v, j) => j ? `<td>${e(v)}</td>` : `<th scope="row">${e(v)}</th>`).join('')}</tr>`).join('')}</tbody></table>
+    </div>`).join('')}
+    ${sz.note ? `<p class="sz-note reveal">${rich(sz.note)}</p>` : ''}
+    ${howto.length ? `<div class="how reveal"><h3 class="how-t">${e(sz.howtoTitle || 'Como medir em 3 passos')}</h3><ol class="how-l">${howto.map((x, i) => `<li><span class="how-fig">${BODY(LEVEL[x.at] || 52)}<b>${i + 1}</b></span><div><strong>${e(x.t)}</strong>${x.d ? `<p>${rich(x.d)}</p>` : ''}</div></li>`).join('')}</ol></div>` : ''}
+  </div>
+</section>`;
+    const sizes = sizesNew || (!on(sz) || !rows.length ? '' : `<section class="sec" id="medidas">
   <div class="wrap narrow">
     ${head(sz)}
     ${sz.intro ? `<p class="sec-intro reveal">${rich(sz.intro)}</p>` : ''}
@@ -180,7 +214,7 @@ export function makeProduto(H) {
     ${tips.length ? `<div class="tips">${tips.map((t) => `<div class="tip tip-${['warn', 'no', 'ok'].includes(t.kind) ? t.kind : 'ok'} reveal">${TIP[t.kind] || TIP.ok}<div><strong>${e(t.t)}</strong>${t.d ? `<p>${rich(t.d)}</p>` : ''}</div></div>`).join('')}</div>` : ''}
     ${sz.note ? `<p class="sz-note reveal">${rich(sz.note)}</p>` : ''}
   </div>
-</section>`;
+</section>`);
 
     /* ---------- prova social (só dados reais) ---------- */
     const rv = c.reviews || {};
@@ -192,10 +226,17 @@ export function makeProduto(H) {
       st.seal ? `<div class="stat reveal" style="--d:.18s"><span class="stat-ic">${ico('escudo')}</span><b class="stat-seal">${e(st.seal)}</b><small>selo do anúncio</small></div>` : '',
     ].filter(Boolean);
     const stars = (n) => { const k = Math.max(1, Math.min(5, Math.round(Number(n) || 5))); return `<span class="rv-stars" aria-label="${k} de 5 estrelas">${STAR_F.repeat(k)}</span>`; };
-    const social = !on(st) || (!statCards.length && !rvItems.length) ? '' : `<section class="sec" id="avaliacoes">
+    const rs = c.resumo || {};
+    const good = on(rs) ? list(rs.good) : [], bad = on(rs) ? list(rs.bad) : [];
+    const resumo = !good.length && !bad.length ? '' : `<div class="rsm reveal">
+      ${good.length ? `<div class="rsm-b rsm-good"><h3>${e(rs.goodTitle || 'O que mais elogiam')}</h3><ul>${good.map((x) => `<li>${TIP.ok}<span>${rich(x)}</span></li>`).join('')}</ul></div>` : ''}
+      ${bad.length ? `<div class="rsm-b rsm-bad"><h3>${e(rs.badTitle || 'O que mais criticam')}</h3><ul>${bad.map((x) => `<li>${TIP.warn}<span>${rich(x)}</span></li>`).join('')}</ul></div>` : ''}
+    </div>`;
+    const social = !on(st) || (!statCards.length && !rvItems.length && !resumo) ? '' : `<section class="sec" id="avaliacoes">
   <div class="wrap narrow">
     ${head(st)}
     ${statCards.length ? `<div class="stats">${statCards.join('')}</div>` : ''}
+    ${resumo}
     ${st.note ? `<p class="stats-note reveal">${e(st.note)}</p>` : ''}
     ${rvItems.length ? `<h3 class="rv-title reveal">${e(rv.title || 'Quem comprou')}</h3><div class="rvs">${rvItems.map((x) => `<figure class="rv reveal">
       <div class="rv-top">${stars(x.stars)}${x.date ? `<small>${e(x.date)}</small>` : ''}</div>
@@ -243,6 +284,24 @@ export function makeProduto(H) {
   </div>
 </section>`;
 
+    /* ---------- outras opções (carrossel, preço buscado na hora) ---------- */
+    const ou = c.outros || {};
+    const oItems = list(ou.items).filter((x) => x && /^https:\/\/([a-z0-9-]+\.)*(mercadolivre\.com(\.br)?|mercadolibre\.com|meli\.la)\//i.test(String(x.link || '')) && x.title);
+    const outros = ou.enabled !== true || !oItems.length ? '' : `<section class="sec outros" id="outras-opcoes">
+  <div class="wrap narrow">
+    ${head(ou)}
+    <div class="oc" data-oc>
+      <div class="oc-track" tabindex="0" aria-label="Outras opções">${oItems.map((x, i) => `<article class="oc-item">
+        ${safeUrl(x.image) ? `<img src="${e(safeUrl(x.image))}" alt="" width="300" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}
+        <h3>${e(x.title)}</h3>
+        <p class="oc-pz" data-oc-link="${e(x.link)}"><span class="oc-de" hidden></span><b class="oc-v">Ver preço</b></p>
+        <a class="btn btn-oc" href="${e(x.link)}" target="_blank" rel="nofollow sponsored noopener" data-track="service" data-label="${e('Outras opções · ' + (i + 1) + ' · ' + x.title.slice(0, 40))}"><span>${e(ou.button || 'VER NO MERCADO LIVRE')}</span></a>
+      </article>`).join('')}</div>
+      ${oItems.length > 1 ? `<div class="oc-nav"><button type="button" class="oc-prev" aria-label="Anterior">‹</button><button type="button" class="oc-next" aria-label="Próximo">›</button></div>` : ''}
+    </div>
+  </div>
+</section>`;
+
     /* ---------- grupo VIP (secundário, depois do fechamento) ---------- */
     const gp = c.grupo || {};
     const WHATSAPP_GROUP_URL = /^https:\/\//.test(String(gp.url || '').trim()) ? String(gp.url).trim() : '';
@@ -278,6 +337,7 @@ export function makeProduto(H) {
 ${hero}
 ${[video, benefits, sizes, social, faq].filter(Boolean).map((s, i) => s.replace(/^<section class="sec"/, `<section class="sec${i % 2 ? '' : ' alt'}"`)).join('\n')}
 ${final}
+${outros}
 ${grupo}
 </main>
 ${footer}
@@ -291,7 +351,7 @@ ${footer}
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${e(docTitle)}</title>
 <meta name="description" content="${e(desc)}">
-<meta name="theme-color" content="${look === 'rosa' ? '#FBEDEA' : nude ? '#F7EFE7' : '#0A0A0A'}">
+<meta name="theme-color" content="${look === 'rosa' ? '#FBEDEA' : look === 'cacau' ? '#F3EEF0' : nude ? '#F7EFE7' : '#0A0A0A'}">
 <meta property="og:title" content="${e(docTitle)}">
 <meta property="og:description" content="${e(desc)}">
 <meta property="og:type" content="website">

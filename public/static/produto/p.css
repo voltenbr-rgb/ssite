@@ -293,3 +293,90 @@ b.g{color:var(--acc);font-weight:800}
 .look-rosa .grp-card{border-radius:8px}
 .look-rosa .grp-card h2{font-family:var(--serif);font-weight:600;font-size:clamp(24px,6.4vw,30px);line-height:1.1}
 @media(min-width:768px){.sec.grupo{padding:8px 0 84px}}
+
+/* ===== paleta "cacau" (fitness feminino): fundo claro lilás-acinzentado como o estúdio das fotos,
+   botão chocolate e destaque amora, tirados das cores do próprio conjunto. Texto a partir de 16px. ===== */
+.look-cacau{
+  --bg:#F6F2F3;--bg2:#EEE8EB;--card:#FFFFFF;--card2:#FBF8F9;--line:rgba(45,25,30,.10);
+  --tx:#22161A;--tx2:#3F3136;--mut:#62535A;--dim:#85767C;
+  --acc:#7C2A63;--acc-soft:rgba(124,42,99,.08);--acc-line:rgba(124,42,99,.24);
+  --btn:#5A2A20;--btn-hover:#6B3327;--btn-tx:#FFFFFF;--glow:rgba(90,42,32,.26);
+  --badge:#7C2A63;--badge-tx:#FFFFFF;--thead:#22161A;--thead-tx:#FFFFFF;--star:#C08A2E;
+  --w-yellow:#A16207;--w-red:#B42318;--w-green:#2F7D4F;--chip:rgba(255,255,255,.9);--chip-tx:#22161A;
+  --dot:rgba(34,22,26,.18);--stripe:rgba(124,42,99,.03);
+  --hero-glow:rgba(124,42,99,.09);--shadow:0 22px 50px rgba(45,25,30,.13)}
+.look-cacau body{font-size:16px}
+.look-cacau .h1{font-size:clamp(34px,9.6vw,60px);letter-spacing:-.035em;line-height:1.02}
+.look-cacau .sec h2{letter-spacing:-.03em}
+.look-cacau .lead{font-size:17px}
+.look-cacau .micro{font-size:16px;line-height:1.45}
+.look-cacau .btn-main{font-size:16px;border-radius:999px;padding:18px 18px}
+.look-cacau .ben p,.look-cacau .fq-a p,.look-cacau .final-card p:not(.micro),.look-cacau .sec-intro,.look-cacau .sz-note{font-size:16px}
+.look-cacau .ben strong{font-size:17px}
+.look-cacau .fq-q{font-size:17px}
+.look-cacau .pz-de{font-size:16px}.look-cacau .pz-off{font-size:14px}.look-cacau .pz-av{font-size:14px}
+.look-cacau .stats-note,.look-cacau .disc{font-size:14px}
+.look-cacau .gal-item img{aspect-ratio:4/5}
+.look-cacau .sec{padding:64px 0}
+/* barra fixa fina, colada embaixo */
+.look-cacau .sticky{left:0;right:0;bottom:0}
+.look-cacau .sticky.has-pz{border-radius:0;border-width:1px 0 0;padding:8px 14px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(45,25,30,.10)}
+.look-cacau .sticky.has-pz .pz-v{font-size:19px}
+.look-cacau .sticky.has-pz .pz-de{font-size:13px}
+.look-cacau .sticky.has-pz .btn{font-size:14px;padding:13px 10px}
+.look-cacau .foot{padding-bottom:96px}
+@media (max-width:440px){.look-cacau .btn-main{font-size:15.5px}}
+
+/* vídeos curtos sem som, tocando só quando aparecem */
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.vbox-auto{max-width:none;margin:0;aspect-ratio:auto;background:var(--card2)}
+.vbox-auto .vid{aspect-ratio:4/5}
+.vbox-auto figcaption{padding:10px 12px;font-size:15px;color:var(--mut);text-align:center;background:var(--card)}
+
+/* tabelas de medidas em texto */
+.szt{margin-top:22px}
+.szt-t{font-size:19px;font-weight:800;margin-bottom:10px}
+.szt-tb{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:16px;font-variant-numeric:tabular-nums}
+.szt-tb th,.szt-tb td{padding:12px 6px;text-align:center;border-bottom:1px solid var(--line)}
+.szt-tb thead th{background:var(--thead);color:var(--thead-tx);font-size:12.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.szt-tb tbody th{font-weight:800;color:var(--tx)}
+.szt-tb tbody tr:last-child>*{border-bottom:0}
+.szt-tb tbody tr:nth-child(even)>*{background:var(--card2)}
+.how{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 18px}
+.how-t{font-size:19px;font-weight:800;margin-bottom:14px}
+.how-l{list-style:none;display:grid;gap:14px}
+.how-l li{display:flex;gap:14px;align-items:center}
+.how-fig{position:relative;flex:none;width:58px;height:86px;color:var(--mut)}
+.how-fig svg{width:100%;height:100%}
+.how-fig b{position:absolute;top:-4px;left:-6px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:13px}
+.how-l strong{display:block;font-size:17px}
+.how-l p{color:var(--mut);font-size:16px;line-height:1.5;margin-top:2px}
+
+/* resumo das avaliações (texto próprio) */
+.rsm{display:grid;gap:12px;margin-top:16px}
+.rsm-b{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.rsm-b h3{font-size:17px;margin-bottom:10px}
+.rsm-b ul{list-style:none;display:grid;gap:10px}
+.rsm-b li{display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.5;color:var(--tx2)}
+.rsm-b li svg{width:20px;height:20px;flex:none;margin-top:2px}
+.rsm-good li svg{color:var(--w-green)}.rsm-bad li svg{color:var(--w-yellow)}
+@media(min-width:700px){.rsm{grid-template-columns:1fr 1fr}}
+
+/* carrossel "outras opções" */
+.oc{position:relative}
+.oc-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.oc-track::-webkit-scrollbar{display:none}
+.oc-item{flex:0 0 72%;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;gap:8px}
+.oc-item img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:10px}
+.oc-item h3{font-size:16px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.oc-pz{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-height:28px}
+.oc-de{color:var(--mut);text-decoration:line-through;font-size:15px}
+.oc-v{font-size:20px;font-weight:900;color:var(--tx)}
+.btn-oc{margin-top:auto;padding:13px 10px;font-size:14.5px;border:1.5px solid var(--tx);color:var(--tx);border-radius:999px}
+.btn-oc:hover{background:var(--tx);color:var(--bg)}
+.oc-nav{display:flex;justify-content:center;gap:10px;margin-top:4px}
+.oc-nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;line-height:1;color:var(--tx)}
+@media(min-width:700px){.oc-item{flex-basis:calc(33.33% - 8px)}}
+.look-cacau .h-rating{font-size:16px}
+.szt-tb td{white-space:nowrap}
+.ben p strong{display:inline;font-size:inherit;margin:0}
