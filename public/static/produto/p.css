@@ -380,3 +380,7 @@ b.g{color:var(--acc);font-weight:800}
 .look-cacau .h-rating{font-size:16px}
 .szt-tb td{white-space:nowrap}
 .ben p strong{display:inline;font-size:inherit;margin:0}
+
+/* foto do carrossel: todas na mesma moldura, preenchendo por igual */
+.oc-ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:10px;background:#fff}
+.oc-item .oc-ph img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center top;border-radius:0}

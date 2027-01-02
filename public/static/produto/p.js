@@ -40,10 +40,15 @@
     function set(k) { cur = k; dots.forEach(function (d, j) { d.classList.toggle('on', j === k); d.setAttribute('aria-current', j === k ? 'true' : 'false'); }); }
     tr.addEventListener('scroll', function () { var k = Math.round(tr.scrollLeft / tr.clientWidth); if (k !== cur) set(k); }, { passive: true });
     dots.forEach(function (d, j) { d.addEventListener('click', function () { tr.scrollTo({ left: j * tr.clientWidth, behavior: reduce ? 'auto' : 'smooth' }); }); });
-    /* passa sozinha até a pessoa mexer */
-    var touched = false;
-    ['pointerdown', 'wheel', 'touchstart'].forEach(function (n) { tr.addEventListener(n, function () { touched = true; }, { passive: true }); });
-    if (!reduce) setInterval(function () { if (touched || document.hidden) return; var r = tr.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; tr.scrollTo({ left: ((cur + 1) % dots.length) * tr.clientWidth, behavior: 'smooth' }); }, 3800);
+    /* passa sozinha até a pessoa mexer; com data-gal-auto (opção do painel) volta a passar 1 s depois de soltar */
+    var touched = false, again = g.hasAttribute('data-gal-auto'), rt = 0;
+    var hold = function () { touched = true; clearTimeout(rt); };
+    var free = function () { if (!again) return; clearTimeout(rt); rt = setTimeout(function () { touched = false; }, 1000); };
+    ['pointerdown', 'touchstart'].forEach(function (n) { tr.addEventListener(n, hold, { passive: true }); });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach(function (n) { tr.addEventListener(n, free, { passive: true }); });
+    tr.addEventListener('wheel', function () { hold(); free(); }, { passive: true });
+    dots.forEach(function (d) { d.addEventListener('click', function () { hold(); free(); }); });
+    if (!reduce) setInterval(function () { if (touched || document.hidden) return; var r = tr.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; tr.scrollTo({ left: ((cur + 1) % dots.length) * tr.clientWidth, behavior: 'smooth' }); }, again ? 3000 : 3800);
   });
 
   /* vídeo: começa mudo quando aparece; tocar liga o som */

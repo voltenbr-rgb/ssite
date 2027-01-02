@@ -29,7 +29,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 19; // aumente a cada mudança em /static/produto/
+const V = 20; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {
@@ -126,7 +126,7 @@ export function makeProduto(H) {
   ${st.sold ? `<span class="h-sep" aria-hidden="true">|</span><span>${e(st.sold)}</span>` : ''}
   ${st.shares ? `<span class="h-sep h-hide" aria-hidden="true">|</span><span class="h-hide">${e(st.shares)}</span>` : ''}
 </div>` : '';
-    const gallery = photos.length ? `<div class="gal" data-gal>
+    const gallery = photos.length ? `<div class="gal" data-gal${h.autoplay ? ' data-gal-auto' : ''}>
   <div class="gal-track" tabindex="0" aria-label="Fotos do produto">${photos.map((p, i) => `<figure class="gal-item"><img src="${e(safeUrl(p.src))}" alt="${e(p.alt || name)}" width="900" height="900"${i ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}>${p.tag ? `<figcaption class="gal-tag">${e(p.tag)}</figcaption>` : ''}</figure>`).join('')}</div>
   ${photos.length > 1 ? `<div class="gal-dots" role="tablist" aria-label="Escolher foto">${photos.map((_, i) => `<button type="button" class="gal-dot${i ? '' : ' on'}" aria-label="Foto ${i + 1} de ${photos.length}"></button>`).join('')}</div>` : ''}
 </div>` : '';
@@ -292,7 +292,7 @@ export function makeProduto(H) {
     ${head(ou)}
     <div class="oc" data-oc>
       <div class="oc-track" tabindex="0" aria-label="Outras opções">${oItems.map((x, i) => `<article class="oc-item">
-        ${safeUrl(x.image) ? `<img src="${e(safeUrl(x.image))}" alt="" width="300" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}
+        ${safeUrl(x.image) ? `<span class="oc-ph"><img src="${e(safeUrl(x.image))}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>` : ''}
         <h3>${e(x.title)}</h3>
         <p class="oc-pz" data-oc-link="${e(x.link)}"><span class="oc-de" hidden></span><b class="oc-v">Ver preço</b></p>
         <a class="btn btn-oc" href="${e(x.link)}" target="_blank" rel="nofollow sponsored noopener" data-track="service" data-label="${e('Outras opções · ' + (i + 1) + ' · ' + x.title.slice(0, 40))}"><span>${e(ou.button || 'VER NO MERCADO LIVRE')}</span></a>
