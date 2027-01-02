@@ -384,3 +384,11 @@ b.g{color:var(--acc);font-weight:800}
 /* foto do carrossel: todas na mesma moldura, preenchendo por igual */
 .oc-ph{display:block;width:100%;aspect-ratio:4/5;overflow:hidden;border-radius:10px;background:#fff}
 .oc-item .oc-ph img{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center top;border-radius:0}
+/* cacau: "o que tem no kit" mais compacto, em 2 colunas */
+.look-cacau #beneficios .sec-head{margin-bottom:20px}
+.look-cacau .bens{grid-template-columns:1fr 1fr;gap:10px}
+.look-cacau .ben{flex-direction:column;gap:8px;padding:14px 12px;border-radius:14px}
+.look-cacau .ben-ic{width:34px;height:34px}
+.look-cacau .ben-ic svg{width:18px;height:18px}
+.look-cacau .ben strong{font-size:16px;margin:0 0 2px;line-height:1.25}
+.look-cacau .ben p{font-size:16px;line-height:1.4}
