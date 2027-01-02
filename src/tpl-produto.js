@@ -29,7 +29,7 @@ const WA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>';
 const TIP = { warn: S('<circle cx="12" cy="12" r="10"/><path d="M12 7v6"/><path d="M12 17h.01"/>', '2.2'), no: S('<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>', '2.2'), ok: S('<circle cx="12" cy="12" r="10"/><path d="m8 12.3 2.6 2.6L16 9.5"/>', '2.2') };
 const FAVICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322C55E'/%3E%3C/svg%3E";
-const V = 18; // aumente a cada mudança em /static/produto/
+const V = 19; // aumente a cada mudança em /static/produto/
 const ML_SEARCH = 'https://lista.mercadolivre.com.br/';
 
 export const PRODUTO_DEFAULT = {

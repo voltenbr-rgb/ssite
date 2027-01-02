@@ -150,5 +150,21 @@
       });
     };
     if (IO) { var oo = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { oo.disconnect(); load(); } }, { rootMargin: '600px 0px' }); oo.observe(oc); } else load();
+    /* anda sozinho a cada 2 s; parado enquanto a pessoa segura com o dedo; volta 1 s depois de soltar; sem fim */
+    var held = false, resumeT = 0, visible = false;
+    var hold = function () { held = true; clearTimeout(resumeT); };
+    var release = function () { clearTimeout(resumeT); resumeT = setTimeout(function () { held = false; }, 1000); };
+    ['pointerdown', 'touchstart'].forEach(function (n) { tr2.addEventListener(n, hold, { passive: true }); });
+    ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseleave'].forEach(function (n) { tr2.addEventListener(n, release, { passive: true }); });
+    tr2.addEventListener('wheel', function () { hold(); release(); }, { passive: true });
+    [pv, nx].forEach(function (b) { if (b) b.addEventListener('click', function () { hold(); release(); }); });
+    if (IO) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; }).observe(oc); else visible = true;
+    if (!reduce) setInterval(function () {
+      if (held || !visible || document.hidden) return;
+      var it = $('.oc-item', oc); if (!it) return;
+      var w = it.getBoundingClientRect().width + 12;
+      if (tr2.scrollLeft + tr2.clientWidth >= tr2.scrollWidth - 4) tr2.scrollTo({ left: 0, behavior: 'smooth' });
+      else tr2.scrollBy({ left: w, behavior: 'smooth' });
+    }, 2000);
   }
 })();
